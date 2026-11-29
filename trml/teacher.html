@@ -131,6 +131,20 @@ button.ghost{background:transparent;color:var(--indigo)}
 .acct td,.acct th{vertical-align:middle}
 .acct input[type=checkbox]{width:18px;height:18px}
 .perm-tbl td:first-child{white-space:nowrap;font-weight:700}
+.an-t{border-collapse:collapse;width:100%;font-size:.9rem}
+.an-t th,.an-t td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+.an-t th{font-weight:500;color:var(--muted);white-space:nowrap}
+.an-t .n{text-align:right;font-variant-numeric:tabular-nums}
+.an-b{display:inline-block;border-radius:10px;padding:0 8px;font-size:.8rem;white-space:nowrap;border:1px solid transparent}
+.an-0{background:var(--indigo-soft);color:var(--indigo)} .an-1{background:var(--ochre-soft);color:var(--ochre)} .an-2{background:var(--moss-soft);color:var(--moss)}
+.an-3{background:var(--danger);color:var(--card)} .an-4{background:var(--card);color:var(--danger);border-color:var(--danger)} .an-5{background:var(--blank);color:var(--muted)}
+.an-bar{display:block;width:160px;height:10px;background:var(--blank);border-radius:5px;overflow:hidden}.an-bar i{display:block;height:100%}
+.an-bar i.an-0{background:var(--indigo)}.an-bar i.an-1{background:var(--ochre)}.an-bar i.an-2{background:var(--moss)}.an-bar i.an-3{background:var(--danger)}.an-bar i.an-4{background:var(--danger);opacity:.45}.an-bar i.an-5{background:var(--muted);opacity:.5}
+.an-row{cursor:pointer}.an-row:hover,.an-row.on{background:var(--indigo-soft)}
+.an-wk{white-space:nowrap}.an-wk span{display:inline-block;min-width:3.2em;text-align:center;border-left:1px solid var(--line);font-variant-numeric:tabular-nums}
+.an-det>td{background:var(--paper)}
+.an-box{display:flex;flex-direction:column;gap:10px;padding:6px 0}
+.an-par{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}.an-par textarea{font:inherit;width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink)}
 </style>
 </head>
 <body>
@@ -259,6 +273,19 @@ button.ghost{background:transparent;color:var(--indigo)}
       </div>
       <div id="wkOut" style="display:flex;flex-direction:column;gap:16px"></div>
     </div>
+    <div id="vAna" hidden style="display:flex;flex-direction:column;gap:16px">
+      <div class="sheet">
+        <div class="row">
+          <button type="button" id="anPrev" class="ghost">◀ 上一週</button>
+          <label class="f" for="anFrom">從<input type="date" id="anFrom"></label>
+          <label class="f" for="anTo">到<input type="date" id="anTo"></label>
+          <button type="button" id="anNext" class="ghost">下一週 ▶</button>
+          <span class="sub" id="anMsg" style="padding-bottom:8px"></span>
+        </div>
+        <div class="sub" id="anNote"></div>
+      </div>
+      <div id="anOut" style="display:flex;flex-direction:column;gap:16px"></div>
+    </div>
     <div id="vLec" hidden style="display:flex;flex-direction:column;gap:16px">
       <div class="sheet">
         <div class="row">
@@ -337,7 +364,7 @@ function isManual(spec){return /^人工/.test(String(spec||'').trim());}
 function showAns(a){ if(isManual(a)) return '（證明題）'+String(a).replace(/^人工[:：]?/,''); return String(a||'').split('|').map(function(x){return x.trim().replace(/^set:/i,'');}).join(' 或 ');}
 
 var data=null, qinfo={}, tab=lget('trml-tab')||'競速';
-var TABS=[['卷子','卷子開關'],['週報','週報'],['講解','講解'],['競速','競速賽'],['個人','個人賽'],['團體','團體賽'],['總表','全隊總表'],['學生','學生檔案'],['回饋','學生回饋'],['批改','證明題批改'],['試題','試題下載'],['帳號','老師帳號']];
+var TABS=[['卷子','卷子開關'],['週報','週報'],['分析','每週分析'],['講解','講解'],['競速','競速賽'],['個人','個人賽'],['團體','團體賽'],['總表','全隊總表'],['學生','學生檔案'],['回饋','學生回饋'],['批改','證明題批改'],['試題','試題下載'],['帳號','老師帳號']];
 
 /* ---------- 讀資料 ---------- */
 /* ---------- 登入（2026-11-24）：學校 Google 帳號（Firebase，和探索島同一個專案），或備用密碼 ----------
@@ -392,7 +419,7 @@ var PERM_UI={
   lec:{name:'講解排題與分組',desc:'講解分頁的老師名字、哪邊誰講與主題、移題、這題不講、只點到、學生換邊、鎖定學生、更新詳解圖（換成自己的版本、還原原版）',views:['vLec'],
     sel:'#lT0,#lT1,#lockGrid select,#btnSplitReset,#vLec [data-mv],#vLec [data-off],#vLec [data-brief],#vLec [data-tsel],#vLec [data-topic],#tSplit .who'},
   sol:{name:'開放詳解',desc:'學生「看詳解」的開放與關閉',views:['vLec'],sel:'#btnSolOn,#btnSolOff,#solList button'},
-  grade:{name:'批改與另解',desc:'證明題存分數、AI 建議、公開另解、把學生回饋分享給同學',views:['vGrade','vNotes'],sel:'#gradeList button,#gradeList input,#gradeList textarea,#noteList [data-sh]'},
+  grade:{name:'批改與另解',desc:'證明題存分數、AI 建議、公開另解、把學生回饋分享給同學、在「每週分析」改判錯因',views:['vGrade','vNotes','vAna'],sel:'#gradeList button,#gradeList input,#gradeList textarea,#noteList [data-sh],#anOut select[data-tag]'},
   board:{name:'投入榜開關',desc:'學生在「我的分析」看不看得到投入榜',views:['vWeek'],sel:'#wkBoardOn'}
 };
 function can(p){ return !!ME&&(ME.role==='admin'||(ME.perms||[]).indexOf(p)>=0); }
@@ -422,7 +449,7 @@ function applyPerms(){
       });
       u.views.forEach(function(v){ (notes[v]=notes[v]||[]).push(u.name); });
     });
-    ['vSets','vLec','vGrade','vNotes','vWeek'].forEach(function(v){
+    ['vSets','vLec','vGrade','vNotes','vWeek','vAna'].forEach(function(v){
       var root=$(v); if(!root) return; var el=$('pn-'+v);
       if(!notes[v]){ if(el) el.remove(); return; }
       var txt='你沒有「'+notes[v].join('」「')+'」權限，這一頁相關的按鈕是灰的，只能看。要開權限請找管理者（'+adminName()+'）。';
@@ -502,7 +529,7 @@ function refill(){
   var kindTab=['競速','個人','團體'].indexOf(tab)>=0, y=$('fYear').value;
   $('wSet').hidden=!kindTab&&tab!=='批改'&&tab!=='回饋'; $('wTeam').hidden=tab==='學生'; $('wFirst').hidden=!kindTab; $('wStu').hidden=tab!=='學生'; $('wDone').hidden=tab!=='批改';
   $('filters').hidden=tab==='卷子'||tab==='帳號'; $('vSets').hidden=tab!=='卷子'; $('vAcct').hidden=tab!=='帳號';
-  $('vStats').hidden=!kindTab; $('vWeek').hidden=tab!=='週報'; $('vLec').hidden=tab!=='講解'; $('wTeam').hidden=$('wTeam').hidden||tab==='講解'||tab==='週報'; $('vStudent').hidden=tab!=='學生'; $('vTotal').hidden=tab!=='總表'; $('wTeam').hidden=$('wTeam').hidden||tab==='總表'; $('vGrade').hidden=tab!=='批改'; $('vNotes').hidden=tab!=='回饋'; $('vPaper').hidden=tab!=='試題'; $('filters').hidden=tab==='試題'||tab==='帳號'||tab==='卷子';
+  $('vStats').hidden=!kindTab; $('vWeek').hidden=tab!=='週報'; $('vAna').hidden=tab!=='分析'; $('vLec').hidden=tab!=='講解'; $('wTeam').hidden=$('wTeam').hidden||tab==='講解'||tab==='週報'; $('vStudent').hidden=tab!=='學生'; $('vTotal').hidden=tab!=='總表'; $('wTeam').hidden=$('wTeam').hidden||tab==='總表'; $('vGrade').hidden=tab!=='批改'; $('vNotes').hidden=tab!=='回饋'; $('vPaper').hidden=tab!=='試題'; $('filters').hidden=tab==='試題'||tab==='帳號'||tab==='卷子';
   var kind=tab==='批改'?'團體':tab;
   if(tab==='回饋'){
     var ns=(data.notes||[]).filter(function(n){return n.year===y;}), cnt={}; ns.forEach(function(n){cnt[n.setId]=(cnt[n.setId]||0)+1;});
@@ -539,6 +566,7 @@ function render(){
   if(!data) return;
   if(tab==='卷子') return renderSets();
   if(tab==='週報') return renderWeek();
+  if(tab==='分析') return renderAna();
   if(tab==='講解') return renderLec();
   if(tab==='學生') return renderStudent();
   if(tab==='總表') return renderTotal();
@@ -1153,6 +1181,161 @@ $('wkBoardOn').addEventListener('change',function(){ var on=this.checked, cb=thi
   postJ(API,{action:'boardSet',key:tkey(),on:on}).then(function(d){ cb.disabled=false; if(!d.ok) throw new Error(d.error); data.boardOn=d.on; $('wkMsg').textContent=on?'學生在「我的分析」看得到投入榜了。':'已對學生隱藏投入榜。'; })
   .catch(function(e){ cb.disabled=false; cb.checked=!on; $('wkMsg').textContent='沒存成功：'+e.message; }); });
 ['wkFrom','wkTo'].forEach(function(id){$(id).addEventListener('change',function(){ if(tab==='週報') renderWeek(); });});
+
+/* ---------- 每週分析（2026-11-29）：每位學生的作答、錯因、近四週走勢，直接在頁面上看；可印家長版 ----------
+ * 只算競速、個人的第一次作答（團體賽是全隊一份，不拆到個人）；不含測試組。
+ * 錯因四類＋兩種還沒分好的狀態，判定順序：
+ *   1. 老師標記（存在試算表 errtags 工作表，兩位老師共用；要「批改與另解」權限）
+ *   2. 學生在詳解下方勾的「卡在哪裡」：方法對但算錯／粗心 → 會但算錯；沒有想法／看不懂題目 → 題型沒見過；時間不夠 → 時間不夠；
+ *      看完詳解還是不懂 → 待老師判斷（最可能是概念誤解）。勾了好幾個時，依 待判斷 > 題型沒見過 > 時間不夠 > 會但算錯 取一個。
+ *   3. 空白沒作答 → 時間不夠（系統推定）
+ *   4. 其餘 → 未分類 */
+var ANA_TYPES=['會但算錯','題型沒見過','時間不夠','概念誤解'];
+var ANA_COLS=ANA_TYPES.concat(['待判斷','未分類']);
+var ANA_DESC={
+  '會但算錯':'方法會，計算或抄寫出錯',
+  '題型沒見過':'沒有想法或看不懂題目，這類題型接觸得少',
+  '時間不夠':'沒寫完或空白',
+  '概念誤解':'觀念本身有誤（老師判定）',
+  '待判斷':'學生勾了「看完詳解還是不懂」，請老師判斷是不是概念誤解',
+  '未分類':'學生沒填回饋，老師也還沒標'
+};
+var ANA_FROM_STUCK=[['看完詳解還是不懂','待判斷'],['沒有想法','題型沒見過'],['看不懂題目','題型沒見過'],['時間不夠','時間不夠'],['方法對但算錯','會但算錯'],['粗心','會但算錯']];
+var anaOpen={};
+function anaTagMap(){ var m={}; (data.errTags||[]).forEach(function(t){ if(t.type) m[t.attemptId+'|'+t.qid]=t; }); return m; }
+function anaNoteMap(y){ var m={}; (data.notes||[]).forEach(function(n){ if(!n.year||n.year===y) m[n.sid+'|'+n.qid]=n; }); return m; }
+function anaErr(r,tags,notes){
+  var t=tags[r.attemptId+'|'+r.qid]; if(t) return {type:t.type,src:'老師',by:t.by||''};
+  var n=notes[r.sid+'|'+r.qid], st=(n&&n.stuck)||[];
+  for(var i=0;i<ANA_FROM_STUCK.length;i++) if(st.indexOf(ANA_FROM_STUCK[i][0])>=0) return {type:ANA_FROM_STUCK[i][1],src:'學生'};
+  if(!String(r.answer==null?'':r.answer).trim()) return {type:'時間不夠',src:'空白'};
+  return {type:'未分類',src:''};
+}
+function anaAddDays(s,k){ var p=s.split('-'), d=new Date(+p[0],+p[1]-1,+p[2]); d.setDate(d.getDate()+k); return ymd(d); }
+function anaDefaults(){ if($('anFrom').value) return; var now=new Date(), d=now.getDay(), back=(d-3+7)%7; if(d===3||d===4) back+=7;
+  var f=new Date(now); f.setDate(now.getDate()-back); $('anFrom').value=ymd(f); $('anTo').value=anaAddDays(ymd(f),6); }
+// 整理：這一年、第一次作答、競速／個人的每一題，附上錯因
+function anaRows(){
+  var y=$('fYear').value, team=$('fTeam').value, tags=anaTagMap(), notes=anaNoteMap(y);
+  var subs={}; data.submissions.forEach(function(s){ if(s.year===y&&s.attemptNo===1&&s.team!=='測試'&&(s.kind==='競速'||s.kind==='個人')&&(!team||s.team===team)) subs[s.attemptId]=s; });
+  var rows=[];
+  data.responses.forEach(function(r){
+    var s=subs[r.attemptId]; if(!s) return;
+    var info=qinfo[r.qid]||{}; if(isManual(info.answer)) return;
+    var x={r:r,s:s,day:dayOf(s.time),qid:r.qid,sid:s.sid,ok:!!r.correct,sec:r.seconds||0,topic:info.topic||'未分類',blank:!String(r.answer==null?'':r.answer).trim()};
+    if(!x.ok) x.err=anaErr(r,tags,notes);
+    rows.push(x);
+  });
+  return {rows:rows,subs:subs};
+}
+function anaCount(list){ var c={n:list.length,ok:0,sec:0,ans:0,t:{}}; ANA_COLS.forEach(function(k){c.t[k]=0;});
+  list.forEach(function(x){ if(x.ok) c.ok++; else c.t[x.err.type]++; if(!x.blank){ c.ans++; c.sec+=x.sec; } }); return c; }
+function anaFrac(a,b){ return b?a+'/'+b:'—'; }
+function anaPct(a,b){ return b>=3?Math.round(a/b*100)+'%':(b?anaFrac(a,b):'—'); }
+function anaBadge(e){ if(!e) return ''; return '<span class="an-b an-'+ANA_COLS.indexOf(e.type)+'">'+esc(e.type)+'</span>'+(e.src?'<span class="sub"> '+esc(e.src==='空白'?'空白推定':e.src==='老師'?'老師標'+(e.by?'（'+e.by+'）':''):'學生勾')+'</span>':''); }
+// 近四週（含選的這一週）每週答對
+function anaWeeks(rows,sid){ var to=$('anTo').value, out=[];
+  for(var k=3;k>=0;k--){ var t=anaAddDays(to,-7*k), f=anaAddDays(t,-6), n=0, ok=0;
+    rows.forEach(function(x){ if(x.sid===sid&&x.day>=f&&x.day<=t){ n++; if(x.ok) ok++; } }); out.push({f:f,t:t,n:n,ok:ok}); }
+  return out; }
+function renderAna(){
+  anaDefaults();
+  var from=$('anFrom').value, to=$('anTo').value, y=$('fYear').value, team=$('fTeam').value;
+  var A=anaRows(), all=A.rows, wk=all.filter(function(x){return x.day>=from&&x.day<=to;});
+  var roster=data.roster.filter(function(r){return r.year===y&&r.team!=='測試'&&(!team||r.team===team);});
+  var C=anaCount(wk), wrong=C.n-C.ok, nsub=uniq(wk.map(function(x){return x.r.attemptId;})).length;
+  var noBack=!('errTags' in data);
+  $('anNote').innerHTML='只算競速、個人的第一次作答（團體賽是全隊一份，不拆到個人），不含測試組。題數少於 3 題的格子直接寫「答對／題數」，不換成百分比。'+
+    (noBack?'<br><span class="err">後端還是舊版：錯因分析可以看，但老師的標記存不了。請到 Apps Script 部署新版本。</span>':'');
+  var h='<div class="sheet"><div class="kpis">'+kpi(nsub,'交卷份數')+kpi(C.n,'作答題數')+kpi(anaPct(C.ok,C.n),'答對率')+kpi(wrong,'錯題數')+
+    kpi(wrong?Math.round((wrong-C.t['未分類']-C.t['待判斷'])/wrong*100)+'%':'—','錯題已分類')+kpi(C.ans?fmt(C.sec/C.ans):'—','平均每題用時')+'</div></div>';
+  // 一、錯因分布＋說明
+  h+='<div class="sheet"><h2>一、錯在哪一類</h2><div class="tbl-wrap"><table class="an-t"><tr><th>錯因</th><th class="n">題數</th><th>占錯題</th><th>怎麼判斷的</th></tr>'+
+    ANA_COLS.map(function(k,i){ var v=C.t[k]; return '<tr><td><span class="an-b an-'+i+'">'+k+'</span></td><td class="n">'+v+'</td><td><span class="an-bar"><i class="an-'+i+'" style="width:'+(wrong?v/wrong*100:0)+'%"></i></span></td><td class="sub">'+esc(ANA_DESC[k])+'</td></tr>'; }).join('')+
+    '</table></div><div class="sub">判定順序：老師標記 → 學生勾的「卡在哪裡」（方法對但算錯、粗心＝會但算錯；沒有想法、看不懂題目＝題型沒見過）→ 空白沒作答＝時間不夠。</div></div>';
+  // 二、題型 × 錯因
+  var topics=uniq(wk.map(function(x){return x.topic;})).sort();
+  h+='<div class="sheet"><h2>二、哪個題型、錯在哪</h2>'+(topics.length?'<div class="tbl-wrap"><table class="an-t"><tr><th>題型</th><th class="n">作答</th><th class="n">答對</th>'+ANA_COLS.map(function(k,i){return '<th class="n"><span class="an-b an-'+i+'">'+k+'</span></th>';}).join('')+'</tr>'+
+    topics.map(function(tp){ var c=anaCount(wk.filter(function(x){return x.topic===tp;}));
+      return '<tr><td>'+esc(tp)+'</td><td class="n">'+c.n+'</td><td class="n">'+anaPct(c.ok,c.n)+'</td>'+ANA_COLS.map(function(k){return '<td class="n">'+(c.t[k]||'<span class="muted">·</span>')+'</td>';}).join('')+'</tr>'; }).join('')+
+    '</table></div>':'<div class="muted">這段期間還沒有人交競速或個人賽。</div>')+'</div>';
+  // 三、每位學生
+  h+='<div class="sheet"><h2>三、每位學生</h2><div class="sub">點一列展開他這段期間的錯題，可以改錯因、印家長版。「近四週」是到 '+esc(to.slice(5))+' 為止、每週的答對／題數。</div>'+
+    '<div class="tbl-wrap"><table class="an-t an-stu"><tr><th>學生</th><th class="n">卷數</th><th class="n">答對</th>'+ANA_COLS.map(function(k,i){return '<th class="n"><span class="an-b an-'+i+'">'+k+'</span></th>';}).join('')+'<th class="n">每題用時</th><th>近四週</th></tr>';
+  roster.forEach(function(p){
+    var mine=wk.filter(function(x){return x.sid===p.id;}), c=anaCount(mine), ns=uniq(mine.map(function(x){return x.r.attemptId;})).length, W=anaWeeks(all,p.id), open=!!anaOpen[p.id];
+    h+='<tr class="an-row'+(open?' on':'')+'" data-sid="'+esc(p.id)+'"><td>'+(open?'▾ ':'▸ ')+esc(p.team+'・'+p.name)+'</td><td class="n">'+(ns||'<span class="low">0</span>')+'</td><td class="n">'+anaPct(c.ok,c.n)+'</td>'+
+      ANA_COLS.map(function(k){return '<td class="n">'+(c.t[k]||'<span class="muted">·</span>')+'</td>';}).join('')+
+      '<td class="n">'+(c.ans?fmt(c.sec/c.ans):'—')+'</td><td class="an-wk">'+W.map(function(w){return '<span title="'+esc(w.f.slice(5)+'～'+w.t.slice(5))+'">'+(w.n?w.ok+'/'+w.n:'—')+'</span>';}).join('')+'</td></tr>';
+    if(open) h+='<tr class="an-det"><td colspan="'+(5+ANA_COLS.length)+'">'+anaDetail(p,mine,all,W)+'</td></tr>';
+  });
+  h+='</table></div></div>';
+  $('anOut').innerHTML=h;
+  wireAna(roster,all);
+}
+function anaDetail(p,mine,all,W){
+  var bad=mine.filter(function(x){return !x.ok;}).sort(function(a,b){return a.day<b.day?-1:a.day>b.day?1:(a.qid<b.qid?-1:1);});
+  var setsDone=uniq(mine.map(function(x){return x.s.setId;})).map(function(id){ var s=mine.filter(function(x){return x.s.setId===id;})[0].s; return esc(wkSetName(id))+'（'+s.score+'/'+s.max+'）'; });
+  var h='<div class="an-box"><div><b>這段期間寫了：</b>'+(setsDone.length?setsDone.join('、'):'<span class="low">沒有交卷</span>')+'</div>';
+  if(bad.length){
+    h+='<div class="tbl-wrap"><table class="an-t"><tr><th>日期</th><th>題目</th><th>題型</th><th>他的答案</th><th>正確答案</th><th class="n">用時</th><th>學生勾的</th><th>錯因</th><th>老師改判</th></tr>'+
+      bad.map(function(x){ var info=qinfo[x.qid]||{}, n=anaNoteMap($('fYear').value)[x.sid+'|'+x.qid], t=(anaTagMap()[x.r.attemptId+'|'+x.qid]||{}).type||'';
+        return '<tr><td>'+esc(x.day.slice(5))+'</td><td><a href="'+esc(imgSrc(x.qid))+'" target="_blank" rel="noopener">'+esc(qLabel(x.qid))+'</a></td><td>'+esc(x.topic)+'</td>'+
+          '<td>'+(x.blank?'<span class="muted">（空白）</span>':esc(x.r.answer))+'</td><td>'+esc(showAns(info.answer))+'</td><td class="n">'+fmt(x.sec)+'</td>'+
+          '<td class="sub">'+esc(((n&&n.stuck)||[]).join('、')||'—')+'</td><td>'+anaBadge(x.err)+'</td>'+
+          '<td><select data-tag="'+esc(x.r.attemptId+'|'+x.qid)+'"><option value="">自動判定</option>'+ANA_TYPES.map(function(k){return '<option'+(t===k?' selected':'')+'>'+k+'</option>';}).join('')+'</select></td></tr>'; }).join('')+
+      '</table></div>';
+  } else if(mine.length) h+='<div class="muted">這段期間全對。</div>';
+  h+='<div class="an-par"><label class="f" style="flex:1">給家長的一段話（只放進列印，不會存檔）<textarea data-pmsg="'+esc(p.id)+'" rows="2" placeholder="例如：這週題型沒見過的題目較多，下週會加練數論。">'+esc(anaPmsg[p.id]||'')+'</textarea></label>'+
+    '<label class="chk"><input type="checkbox" data-pavg="'+esc(p.id)+'"'+(anaPavg?' checked':'')+'> 附全體平均</label>'+
+    '<button type="button" class="ghost" data-pprint="'+esc(p.id)+'">印家長版</button></div></div>';
+  return h;
+}
+var anaPmsg={}, anaPavg=false;
+function wireAna(roster,all){
+  Array.prototype.forEach.call($('anOut').querySelectorAll('tr.an-row'),function(tr){ tr.onclick=function(){ var k=tr.getAttribute('data-sid'); anaOpen[k]=!anaOpen[k]; renderAna(); }; });
+  Array.prototype.forEach.call($('anOut').querySelectorAll('[data-pmsg]'),function(ta){ ta.oninput=function(){ anaPmsg[ta.getAttribute('data-pmsg')]=ta.value; }; });
+  Array.prototype.forEach.call($('anOut').querySelectorAll('[data-pavg]'),function(cb){ cb.onchange=function(){ anaPavg=cb.checked; }; });
+  Array.prototype.forEach.call($('anOut').querySelectorAll('[data-pprint]'),function(b){ b.onclick=function(){ var p=roster.filter(function(r){return r.id===b.getAttribute('data-pprint');})[0]; if(p) anaParentPrint(p,all); }; });
+  Array.prototype.forEach.call($('anOut').querySelectorAll('select[data-tag]'),function(sel){ sel.onchange=function(){
+    var k=sel.getAttribute('data-tag').split('|'), type=sel.value; sel.disabled=true; $('anMsg').textContent='儲存中…';
+    postJ(API,{action:'errTag',key:tkey(),attemptId:k[0],qid:k.slice(1).join('|'),type:type}).then(function(d){
+      if(!d.ok) throw new Error(d.error==='unknown action'?'後端還是舊版，請先部署新版本':d.error);
+      data.errTags=(data.errTags||[]).filter(function(t){return !(t.attemptId===k[0]&&t.qid===k.slice(1).join('|'));});
+      if(type) data.errTags.push({attemptId:k[0],qid:k.slice(1).join('|'),type:type,by:(ME&&ME.name)||''});
+      $('anMsg').textContent=type?'已標成「'+type+'」，另一位老師重新讀取就看得到。':'已改回自動判定。'; renderAna();
+    }).catch(function(e){ sel.disabled=false; $('anMsg').innerHTML='<span class="err">沒存成功：'+esc(e.message)+'</span>'; });
+  }; });
+}
+// 家長版：只有這位學生自己的資料；可選附全體平均
+function anaParentPrint(p,all){
+  var from=$('anFrom').value, to=$('anTo').value, mine=all.filter(function(x){return x.sid===p.id&&x.day<=to;});
+  var wk=mine.filter(function(x){return x.day>=from&&x.day<=to;}), c=anaCount(wk), W=anaWeeks(all,p.id), wrong=c.n-c.ok;
+  var md=function(d){return Number(d.slice(5,7))+'/'+Number(d.slice(8));};
+  var sets=uniq(wk.map(function(x){return x.s.setId;})).map(function(id){ var s=wk.filter(function(x){return x.s.setId===id;})[0].s; return '<tr><td>'+esc(md(dayOf(s.time)))+'</td><td>'+esc(wkSetName(id))+'</td><td class="n">'+s.score+' / '+s.max+'</td></tr>'; });
+  var topics=uniq(mine.map(function(x){return x.topic;})).sort();
+  var everyone=all.filter(function(x){return x.day>=from&&x.day<=to;});
+  var tRows=topics.map(function(tp){ var a=anaCount(wk.filter(function(x){return x.topic===tp;})), b=anaCount(mine.filter(function(x){return x.topic===tp;})), e=anaCount(everyone.filter(function(x){return x.topic===tp;}));
+    return '<tr><td>'+esc(tp)+'</td><td class="n">'+anaFrac(a.ok,a.n)+'</td><td class="n">'+anaFrac(b.ok,b.n)+'</td>'+(anaPavg?'<td class="n">'+anaPct(e.ok,e.n)+'</td>':'')+'</tr>'; });
+  var unk=(c.t['未分類']||0)+(c.t['待判斷']||0);
+  var eRows=ANA_TYPES.filter(function(k){return c.t[k];}).map(function(k){return '<tr><td>'+k+'</td><td class="n">'+c.t[k]+'</td><td>'+esc(ANA_DESC[k])+'</td></tr>';});
+  if(unk) eRows.push('<tr><td>尚未分類</td><td class="n">'+unk+'</td><td>還沒確認原因的題目</td></tr>');
+  var msg=String(anaPmsg[p.id]||'').trim();
+  var w=window.open('','_blank'); if(!w) return;
+  w.document.write('<!doctype html><meta charset="utf-8"><title>'+esc(p.name)+' TRML 練習摘要</title><style>body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;margin:14mm;color:#111;font-size:13.5px;line-height:1.6}h1{font-size:20px;margin:0 0 2px}h2{font-size:15px;margin:16px 0 4px}p{margin:0 0 6px}.sub{color:#555;font-size:12px}table{border-collapse:collapse;width:100%;margin-top:4px}th,td{border:1px solid #aaa;padding:4px 8px;text-align:left;vertical-align:top}th{background:#eee;font-weight:500}.n{text-align:right}.box{border:1px solid #888;border-radius:4px;padding:8px 12px;margin-top:6px;white-space:pre-wrap}.wk{display:flex;gap:0}.wk div{flex:1;border:1px solid #aaa;padding:6px;text-align:center}.wk b{display:block;font-size:16px}</style>'+
+    '<h1>'+esc(p.name)+'　TRML 練習摘要</h1><div class="sub">'+esc(md(from))+' ～ '+esc(md(to))+'　｜　只算競速、個人賽的第一次作答</div>'+
+    '<h2>這一週</h2><p>交了 '+sets.length+' 份卷子，作答 '+c.n+' 題，答對 '+c.ok+' 題'+(c.ans?'，平均每題用時 '+fmt(c.sec/c.ans):'')+'。</p>'+
+    (sets.length?'<table><tr><th>日期</th><th>卷子</th><th class="n">得分</th></tr>'+sets.join('')+'</table>':'<p>這一週沒有交卷。</p>')+
+    '<h2>近四週答對（答對／題數）</h2><div class="wk">'+W.map(function(x){return '<div><span class="sub">'+esc(md(x.f))+'～'+esc(md(x.t))+'</span><b>'+(x.n?x.ok+' / '+x.n:'—')+'</b></div>';}).join('')+'</div>'+
+    (topics.length?'<h2>各題型（答對／題數）</h2><table><tr><th>題型</th><th class="n">這一週</th><th class="n">今年累計（到這週）</th>'+(anaPavg?'<th class="n">這一週全體</th>':'')+'</tr>'+tRows.join('')+'</table>':'')+
+    (wrong?'<h2>這一週答錯的 '+wrong+' 題，原因</h2><table><tr><th>原因</th><th class="n">題數</th><th>意思</th></tr>'+eRows.join('')+'</table>':'')+
+    (msg?'<h2>老師的話</h2><div class="box">'+esc(msg)+'</div>':'')+
+    '<p class="sub" style="margin-top:14px">競賽題本身就難，答對率比一般考試低是正常的；看的重點是有沒有持續練習，以及錯的原因有沒有慢慢改變。</p>');
+  w.document.close(); w.focus(); setTimeout(function(){w.print();},300);
+}
+$('anPrev').onclick=function(){ $('anFrom').value=anaAddDays($('anFrom').value,-7); $('anTo').value=anaAddDays($('anTo').value,-7); renderAna(); };
+$('anNext').onclick=function(){ $('anFrom').value=anaAddDays($('anFrom').value,7); $('anTo').value=anaAddDays($('anTo').value,7); renderAna(); };
+['anFrom','anTo'].forEach(function(id){$(id).addEventListener('change',function(){ if(tab==='分析') renderAna(); });});
 
 /* ---------- 開放詳解：學生到「看詳解」頁登入就能讀 ---------- */
 function curSet(){ return data.sets.filter(function(x){return x.id===$('lSet').value;})[0]; }
