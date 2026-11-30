@@ -441,7 +441,7 @@ body {
   <p class="lede">往回走會出事，出事的地方就是這一章所有規定的來源。</p>
   <ul>
     <li><b>出事一　可能沒有答案</b>：沒有實數的平方是負的，所以 √(−4) 在實數裡不存在。</li>
-    <li><b>出事二　可能有兩個答案</b>：<span class="math">x</span><sup>2</sup>＝9 有兩解，但「√9」必須只代表一個數，所以規定只取正根。</li>
+    <li><b>出事二　可能有兩個答案</b>：<span class="math">x</span><sup>2</sup>＝9 有兩解，但我們用 √9 指 3，用 −√9 指 −3。√a 表示 a 的非負平方根（a ≥ 0），所以 √0 ＝ 0。</li>
     <li><b>出事三　所以 √(<span class="math">a</span><sup>2</sup>) ＝ |<span class="math">a</span>|</b>，不是 <span class="math">a</span>。這是整章最容易錯的一行。</li>
   </ul>
 
@@ -652,15 +652,15 @@ body {
   </ol>
   <div class="scrollx"><table>
     <tr><th>這一章的規定</th><th>是被誰逼出來的</th></tr>
-    <tr><td>√ 只取正根</td><td>一個符號只能代表一個數（不准分岔）</td></tr>
+    <tr><td>√ 取非負平方根</td><td>一個符號只能代表一個數（不准分岔）</td></tr>
     <tr><td>√(<span class="math">a</span><sup>2</sup>) ＝ |<span class="math">a</span>|</td><td>同上，因為 √ 的結果規定非負</td></tr>
-    <tr><td>√<span class="math">a</span>×√<span class="math">b</span> ＝ √(<span class="math">ab</span>)</td><td>平方回去剛好相等，而且兩邊都是正的</td></tr>
+    <tr><td>√<span class="math">a</span>×√<span class="math">b</span> ＝ √(<span class="math">ab</span>)</td><td>平方回去剛好相等，而且兩邊都非負</td></tr>
     <tr><td>√<span class="math">a</span>＋√<span class="math">b</span> ≠ √(<span class="math">a</span>＋<span class="math">b</span>)</td><td><span class="math">(a+b)</span><sup>2</sup> 有交叉項 2<span class="math">ab</span></td></tr>
     <tr><td>分母有理化的做法</td><td>平方差公式 <span class="math">(a+b)(a−b)</span> ＝ <span class="math">a</span><sup>2</sup>−<span class="math">b</span><sup>2</sup></td></tr>
     <tr><td><span class="math">a</span><sup>1／2</sup> ＝ √<span class="math">a</span></td><td>指數律不准壞掉</td></tr>
     <tr><td>畢氏逆定理要另外證</td><td>「所有 A 都有 P」≠「有 P 的都是 A」</td></tr>
   </table></div>
-  <div class="note"><b>規則不是規定的，是被某條律不准壞掉逼出來的。</b>這句話你在這個系列裡已經看過好幾次：分配律逼出負負得正、指數律逼出 <span class="math">a</span><sup>0</sup>＝1、唯一分解逼出 1 不是質數、倒數能抵消逼出顛倒相乘、消去律逼出「不互質不能消去」，現在是「一個符號只能代表一個數」逼出 √ 只取正根。</div>
+  <div class="note"><b>規則不是規定的，是被某條律不准壞掉逼出來的。</b>這句話你在這個系列裡已經看過好幾次：分配律逼出負負得正、指數律逼出 <span class="math">a</span><sup>0</sup>＝1、唯一分解逼出 1 不是質數、倒數能抵消逼出顛倒相乘、消去律逼出「不互質不能消去」，現在是「一個符號只能代表一個數」逼出 √ 取非負平方根。</div>
 </section>
 
 <footer class="ft">
@@ -749,7 +749,7 @@ body {
         sv.appendChild(txt(320, 172, "回到原地了", { size: 13, fill: "var(--green)", bold: true }));
       }
       O.innerHTML = a < 0
-        ? '<b class="no">√(a²) ＝ |a| ＝ −a，不是 a。</b>平方把負號吃掉了，開方規定只吐正的出來，所以走一圈回不到原點。這就是為什麼答案要寫絕對值。'
+        ? '<b class="no">√(a²) ＝ |a| ＝ −a，不是 a。</b>平方把負號吃掉了，開方規定輸出非負，所以走一圈回不到原點。這就是為什麼答案要寫絕對值。'
         : (a === 0 ? '<b class="ok">a ＝ 0 是分界點。</b>從這裡開始往左，等式 √(a²) ＝ a 就會壞掉。'
           : '<b class="ok">√(a²) ＝ a，這一半沒問題。</b>把滑桿拉到 0 的左邊看看。');
     }
