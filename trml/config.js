@@ -3,7 +3,7 @@
  * 加 ?api=gas 換回 Apps Script。走 Cloudflare 時左下角有小標籤。 */
 window.TRML_CONFIG = {
   apiUrl: 'https://script.google.com/macros/s/AKfycbwcR5SkhrdtuGQxRmoh73ine3F5EcPA9lznwWVEX_DtQKOyxrWmsUqtW9Kmu_X4YUY/exec',
-  cfUrl: '__CF_URL__',
+  cfUrl: 'https://trml.kb5936.workers.dev',
   imgBase: 'img/'
 };
 (function () {
