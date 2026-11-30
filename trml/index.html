@@ -24,6 +24,133 @@
     <a href="me.html"><span class="tag">練習紀錄</span><b>我的分析</b><span>各題型答對率、和大家比、寫錯的題目一次看。</span></a>
     <a href="sol.html"><span class="tag">老師開放後</span><b>看詳解</b><span>講解完老師開放的卷子，整份答案、核心關鍵和詳解都在這裡。</span></a>
   </div>
+  <style>
+  .fold{background:var(--card);border:1px solid var(--line);border-radius:6px}
+  .fold>summary{cursor:pointer;list-style:none;padding:16px 18px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .fold>summary::-webkit-details-marker{display:none}
+  .fold>summary::before{content:"＋";font-family:var(--f-mono);color:var(--indigo);font-weight:700}
+  .fold[open]>summary::before{content:"－"}
+  .fold>summary b{font-family:var(--f-display);font-size:1.15rem}
+  .fold>summary span{font-size:.88rem;color:var(--muted)}
+  .fold .body{padding:0 18px 18px;display:flex;flex-direction:column;gap:14px}
+  .fold h3{font-family:var(--f-display);font-size:1.02rem;margin:6px 0 0;color:var(--indigo)}
+  .fold ul,.fold ol{margin:0;padding-left:1.3em}
+  .fold li{margin:3px 0}
+  .fold p{margin:0}
+  .fold table td,.fold table th{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:top}
+  .fold table th{color:var(--muted);font-weight:500;font-size:.85rem}
+  .fold .note{background:var(--ochre-soft);border-radius:4px;padding:10px 12px;font-size:.92rem}
+  </style>
+
+  <details class="fold">
+    <summary><b>比賽策略</b><span>七、八、九年級學過的不一樣，打法也不一樣</span></summary>
+    <div class="body">
+      <h3>一、先看懂計分</h3>
+      <ul>
+        <li><b>競速賽、個人賽是四個人的分數加總。</b>每個人都在替隊伍拿分，把自己會的題目全部拿穩，就是最好的策略。</li>
+        <li><b>個人賽一回合兩題：全對 3 分，只對一題 1 分。</b>第二題值 2 分。不要兩題都趕到全錯：先把一題做到確定對，再拚第二題，留最後 1 分鐘檢查。</li>
+        <li><b>團體賽第 9、10 題要寫證明，各 8 分</b>，大約佔團體賽三分之一。開賽就要有人接，不要留到最後。</li>
+        <li><b>題目的圖都是示意圖。</b>不能量，也不能用看的判斷。</li>
+      </ul>
+
+      <h3>二、照年級打</h3>
+      <table>
+        <tr><th style="width:4.5em">年級</th><th>先做</th><th>先跳過、留到最後</th></tr>
+        <tr><td><b>七年級</b></td><td>因數倍數、餘數、計數（一個一個數）、找規律、方程式應用、平均數。很多題不需要新工具，用列舉、畫圖、代數字就做得出來。</td><td>要用到圓、相似、二次方程式的題目。跳過不是放棄，是把時間留給拿得到的分數。</td></tr>
+        <tr><td><b>八年級</b></td><td>乘法公式變形、因式分解、根號、畢氏定理、數列。幾何先拿面積題：「等高三角形，面積比＝底的比」很好用。</td><td>需要圓的角與弧、相似比的題目。</td></tr>
+        <tr><td><b>九年級</b></td><td>圓（圓周角、切線、圓冪）、相似、幾何證明。三年的內容只有你都學過。</td><td>算到一半卡住的長計算，先標記，回頭再算。</td></tr>
+      </table>
+
+      <h3>三、團體賽 20 分鐘怎麼分工</h3>
+      <ol>
+        <li><b>前 1 分鐘</b>：一起掃過 10 題，照題型分給各年級；九年級直接接第 9、10 題證明。</li>
+        <li><b>中段</b>：各自解題。卡住超過 3 分鐘就喊出來，換人看或兩人一起看。</li>
+        <li><b>最後 3 分鐘</b>：交叉驗算。七年級最適合當驗算員：把答案代回原題、用簡單的數字試試看。</li>
+        <li>證明題沒寫完，也要把想到的步驟寫上去。</li>
+      </ol>
+
+      <h3>四、賽前怎麼練</h3>
+      <ul>
+        <li><b>歷屆題寫熟。</b>TRML 常常同一個情境換數字再考、同一招隔幾年又出現，寫過越多，考場上遇到的「老朋友」越多。</li>
+        <li><b>只補自己年級最有效的一兩招</b>：七年級——質因數分解、列舉時不漏也不重；八年級——面積比、乘法公式變形；九年級——圓的那幾條工具、證明怎麼寫。</li>
+        <li>到「我的分析」看自己哪一類題型最常失分，也看競速的「停損點」：寫多久還沒想法，就該先跳過。</li>
+      </ul>
+      <p class="note">正式比賽個人賽每回合 6 分鐘；這裡練習給 7 分鐘，是因為在電腦上輸入比手寫慢。</p>
+    </div>
+  </details>
+
+  <details class="fold">
+    <summary><b>系統使用說明</b><span>密碼、每週要做的事、答案怎麼輸入、遇到狀況</span></summary>
+    <div class="body">
+      <h3>一、三組密碼，各用在哪裡</h3>
+      <table>
+        <tr><th>密碼</th><th>誰有</th><th>用在哪裡</th></tr>
+        <tr><td><b>隊伍代碼</b></td><td>全隊共用</td><td>寫競速、個人賽、團體賽；「看詳解」</td></tr>
+        <tr><td><b>分析密碼</b></td><td>每人不同，不要給別人</td><td>「我的分析」（投入榜、錯題小複習、自己的強弱項）</td></tr>
+        <tr><td><b>通關密碼</b></td><td>老師上課時才唸</td><td>午休的團體賽，或卡片上有鎖頭的卷子</td></tr>
+      </table>
+      <p class="note">第一次交卷時，畫面會出現自己的<b>分析密碼</b>，只出現這一次。馬上抄下來或截圖；忘了問老師。</p>
+
+      <h3>二、每週要做的事</h3>
+      <ul>
+        <li>一週從週三開始，<b>週二晚上 11:59 截止</b>。</li>
+        <li>每週基本量：<b>同一個年度的競速賽、個人賽各寫一份</b>，回家寫。想多寫可以提前做其他年度，一樣算數。</li>
+        <li>團體賽在午休全隊一起寫，不用在家寫。</li>
+        <li>講解課聽完，回家在「看詳解」對照自己寫的答案。</li>
+        <li>年度順序：2025 → 2023 → 2022 → 2021。2024 留到最後一週當模擬測驗；2015～2019 給想多練的人自由寫。</li>
+      </ul>
+
+      <h3>三、各個按鈕</h3>
+      <table>
+        <tr><th>按這個</th><th>要知道的事</th></tr>
+        <tr><td><b>競速練習</b></td><td>前半、後半各 13 題 23 分鐘，或全卷 26 題 45 分鐘。一題一頁，可以跳題。</td></tr>
+        <tr><td><b>個人賽</b></td><td>4 回合，每回合 2 題 7 分鐘。時間到自動進下一回合，前面的回合不能再改。</td></tr>
+        <tr><td><b>團體賽</b></td><td>輸入老師唸的通關密碼。一隊交一份：第一個按「開始計時」的人作答，其他人到他的裝置一起討論。證明題可以打字，也可以寫在紙上拍照上傳（最多 3 張）。</td></tr>
+        <tr><td><b>我的分析</b></td><td>用分析密碼登入（不是隊伍代碼）。</td></tr>
+        <tr><td><b>看詳解</b></td><td>選卷子、用隊伍代碼登入，不用作答就能看答案、核心關鍵和詳解。老師開放後才看得到。</td></tr>
+      </table>
+
+      <h3>四、答案怎麼輸入</h3>
+      <table>
+        <tr><th>類型</th><th>例子</th><th>說明</th></tr>
+        <tr><td>分數</td><td>2/3</td><td>不用約分，4/6 也算對；帶分數寫 1又1/2 也可以</td></tr>
+        <tr><td>根號、圓周率</td><td>3√2、4π</td><td>用畫面上的 √、π 鍵，也可打「根號」、sqrt、pi</td></tr>
+        <tr><td>數對、坐標</td><td>(9,-10)</td><td>依順序寫，用逗號隔開</td></tr>
+        <tr><td>不只一個答案</td><td>1,3</td><td>用逗號隔開，也可以寫「1 或 3」</td></tr>
+        <tr><td>單位、度數</td><td>115</td><td>單位可寫可不寫，115° 或 115 度也算對</td></tr>
+      </table>
+
+      <h3>五、交卷之後做兩件事</h3>
+      <ol>
+        <li>看對錯和每題用時。點題號展開詳解；先自己再想一次，真的想不出來再看。</li>
+        <li>在詳解下面勾「卡在哪裡」，用選的就好。每題勾了投入榜 +1 點，老師也靠這個決定講解課講哪幾題。沒卡住就不用勾。</li>
+      </ol>
+
+      <h3>六、「我的分析」裡有什麼</h3>
+      <table>
+        <tr><th>投入榜怎麼得點（老師開放時才看得到；排的是練習量，不是分數）</th><th>點數</th></tr>
+        <tr><td>有效卷：競速或個人賽的第一次作答，至少一半題目有寫</td><td>+5</td></tr>
+        <tr><td>詳解下面勾了「卡在哪裡」（每題只算一次）</td><td>每題 +1</td></tr>
+        <tr><td>錯題小複習答對</td><td>每題 +2</td></tr>
+      </table>
+      <ul>
+        <li>名字旁的 ✓＝這週競速、個人賽都至少交一份；隊伍旁的 ★＝全隊都 ✓。隊伍榜用全隊平均點數排。團體賽不算點數。</li>
+        <li><b>錯題小複習</b>：每週最多 3 題，從之前寫錯的題目挑。不計時，每題這週只能送出一次。答對就不再出現，答錯下週可能再出現。</li>
+        <li>下面還有各題型答對率（和大家比）、寫錯的題目、強弱項圖，以及競速的「停損點」。</li>
+      </ul>
+
+      <h3>七、遇到狀況</h3>
+      <table>
+        <tr><th>狀況</th><th>怎麼辦</th></tr>
+        <tr><td>寫到一半關掉網頁</td><td>用同一台裝置回到清單，按「繼續作答」。時間不會暫停。</td></tr>
+        <tr><td>畫面出現「沒送出去」</td><td>答案存在這台裝置上，回清單按「重新送出」。送出前不要換裝置、不要清除瀏覽紀錄。</td></tr>
+        <tr><td>「輸錯太多次，暫時鎖住了」</td><td>連錯 5 次會鎖 10 分鐘。等時間到，再確認隊伍和姓名有沒有選錯。</td></tr>
+        <tr><td>想重寫同一份</td><td>可以，但老師的統計和投入榜都看第一次，第一次請認真寫，不要先看詳解。</td></tr>
+      </table>
+      <p class="muted" style="font-size:.88rem">只能用自己的名字作答，不可以替別人交卷。</p>
+    </div>
+  </details>
+
   <div class="muted" style="text-align:center;font-size:13px"><a href="teacher.html" style="color:inherit">老師入口</a></div>
 </div>
 </body>
