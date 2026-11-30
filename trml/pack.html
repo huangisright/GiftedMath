@@ -218,6 +218,7 @@ function stuSheet(s){
       '<div class="kpi"><b>'+(s.year.n?pct(s.year.ok/s.year.n):'—')+'</b><span>今年累積（全體 '+(s.clsRate!=null?pct(s.clsRate):'—')+'）</span></div>'+
       '<div class="kpi"><b>'+(s.speedSec!=null?mmss(s.speedSec):'—')+'</b><span>競速每題平均（全體 '+(s.clsSpeed!=null?mmss(s.clsSpeed):'—')+'）</span></div>'+
     '</div>'+
+    (s.radar||'')+
     (s.advice.length?'<div class="adv"><b>這週建議</b>　'+s.advice.map(esc).join('　')+'</div>':'')+
     (s.sets.length?'<div><h3>這段期間寫的卷子（第一次作答）</h3><div class="tbl"><table><tr><th>日期</th><th>卷子</th><th class="n">得分</th><th class="n">用時</th></tr>'+
       s.sets.map(function(x){return '<tr><td>'+esc(x.date)+'</td><td>'+esc(x.title)+(x.kind==='團體'?'（全隊）':'')+'</td><td class="n">'+esc(x.score)+'/'+esc(x.max)+'</td><td class="n">'+mmss(x.usedSec)+'</td></tr>';}).join('')+'</table></div></div>':'<div class="sub">這段期間沒有交卷。</div>')+

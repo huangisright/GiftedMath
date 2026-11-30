@@ -279,6 +279,9 @@ function render(el,data,opts){
         (P.slow.length?'<div style="margin-top:6px;font-size:.88rem">寫得比較慢：'+P.slow.map(function(x){return esc(x.t)+'（每題 '+fmt(x.avg)+'，平均 '+fmt(x.cavg)+'）';}).join('、')+'</div>':'')+'</div>'+
     '</div>';
 
+    if(root.TRMLRadar) h+='<div class="sheet stack"><h2>優弱勢五角形</h2>'+root.TRMLRadar.html({subs:data.subs,resps:data.resps,
+      topicOf:function(q){return ((data.qinfo||{})[q]||{}).topic||'';},clsTopics:(data.cls&&data.cls.topics)||{},asOf:opts.asOf,me:opts.teacher?me.name:'我'})+'</div>';
+
     h+='<div class="sheet stack"><h2>各題型答對率</h2>'+
       '<div class="legend"><span><i style="width:18px;height:10px;border-radius:2px;background:var(--indigo)"></i>'+esc(opts.teacher?me.name:'我')+'</span><span><i style="width:2px;height:14px;background:var(--ink);opacity:.7"></i>同年度所有人的平均</span><span>右邊是答對題數與每題平均用時</span></div>'+
       '<div class="tp">'+P.topics.slice().sort(function(a,b){return b.rate-a.rate||b.n-a.n;}).map(function(x){

@@ -344,7 +344,8 @@ button.ghost{background:transparent;color:var(--indigo)}
 
 <script src="config.js"></script>
 <script src="note.js?v=20261119a"></script>
-<script src="profile.js?v=20261126a"></script>
+<script src="radar.js?v=20261130a"></script>
+<script src="profile.js?v=20261130a"></script>
 <script>
 (function(){
 'use strict';
@@ -1321,12 +1322,21 @@ function anaParentPrint(p,all){
   var eRows=ANA_TYPES.filter(function(k){return c.t[k];}).map(function(k){return '<tr><td>'+k+'</td><td class="n">'+c.t[k]+'</td><td>'+esc(ANA_DESC[k])+'</td></tr>';});
   if(unk) eRows.push('<tr><td>尚未分類</td><td class="n">'+unk+'</td><td>還沒確認原因的題目</td></tr>');
   var msg=String(anaPmsg[p.id]||'').trim();
+  var radar='';
+  if(window.TRMLRadar){
+    var py=(data.roster.filter(function(r){return r.id===p.id;}).pop()||{}).year||data.year, ct={}, test={};
+    data.roster.forEach(function(r){ if(r.team==='測試') test[r.id]=1; });
+    var pSubs=data.submissions.filter(function(s){return s.sid===p.id&&s.year===py&&s.kind!=='團體'&&dayOf(s.time)<=to;}), pIds={}; pSubs.forEach(function(s){pIds[s.attemptId]=1;});
+    data.responses.forEach(function(r){ if(r.year!==py||r.attemptNo!==1||r.kind==='團體'||test[r.sid]) return; var t=(qinfo[r.qid]||{}).topic||'未分類', c=ct[t]||(ct[t]={n:0,ok:0}); c.n++; if(r.correct) c.ok++; });
+    radar=TRMLRadar.html({subs:pSubs,resps:data.responses.filter(function(r){return pIds[r.attemptId];}),topicOf:function(q){return (qinfo[q]||{}).topic||'';},clsTopics:anaPavg?ct:{},asOf:to,me:p.name});
+  }
   var w=window.open('','_blank'); if(!w) return;
   w.document.write('<!doctype html><meta charset="utf-8"><title>'+esc(p.name)+' TRML 練習摘要</title><style>body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;margin:14mm;color:#111;font-size:13.5px;line-height:1.6}h1{font-size:20px;margin:0 0 2px}h2{font-size:15px;margin:16px 0 4px}p{margin:0 0 6px}.sub{color:#555;font-size:12px}table{border-collapse:collapse;width:100%;margin-top:4px}th,td{border:1px solid #aaa;padding:4px 8px;text-align:left;vertical-align:top}th{background:#eee;font-weight:500}.n{text-align:right}.box{border:1px solid #888;border-radius:4px;padding:8px 12px;margin-top:6px;white-space:pre-wrap}.wk{display:flex;gap:0}.wk div{flex:1;border:1px solid #aaa;padding:6px;text-align:center}.wk b{display:block;font-size:16px}</style>'+
     '<h1>'+esc(p.name)+'　TRML 練習摘要</h1><div class="sub">'+esc(md(from))+' ～ '+esc(md(to))+'　｜　只算競速、個人賽的第一次作答</div>'+
     '<h2>這一週</h2><p>交了 '+sets.length+' 份卷子，作答 '+c.n+' 題，答對 '+c.ok+' 題'+(c.ans?'，平均每題用時 '+fmt(c.sec/c.ans):'')+'。</p>'+
     (sets.length?'<table><tr><th>日期</th><th>卷子</th><th class="n">得分</th></tr>'+sets.join('')+'</table>':'<p>這一週沒有交卷。</p>')+
     '<h2>近四週答對（答對／題數）</h2><div class="wk">'+W.map(function(x){return '<div><span class="sub">'+esc(md(x.f))+'～'+esc(md(x.t))+'</span><b>'+(x.n?x.ok+' / '+x.n:'—')+'</b></div>';}).join('')+'</div>'+
+    (radar?'<h2>優弱勢五角形（今年累計，到這週）</h2>'+radar:'')+
     (topics.length?'<h2>各題型（答對／題數）</h2><table><tr><th>題型</th><th class="n">這一週</th><th class="n">今年累計（到這週）</th>'+(anaPavg?'<th class="n">這一週全體</th>':'')+'</tr>'+tRows.join('')+'</table>':'')+
     (wrong?'<h2>這一週答錯的 '+wrong+' 題，原因</h2><table><tr><th>原因</th><th class="n">題數</th><th>意思</th></tr>'+eRows.join('')+'</table>':'')+
     (msg?'<h2>老師的話</h2><div class="box">'+esc(msg)+'</div>':'')+
@@ -1467,7 +1477,9 @@ function buildPack(){
     if(!mySubs.length) advice.push('這段期間沒有交卷，先把這週的卷子補寫。');
     var self=wrong.filter(function(w){return w.where==='self';}).length;
     if(self) advice.push('有 '+self+' 題講解不會講到，回家打開詳解自己看。');
-    return {name:r.name,team:r.team,side:side,
+    var ySubs=data.submissions.filter(function(x){return x.sid===r.id&&x.year===D.y&&x.kind!=='團體';}), yIds={}; ySubs.forEach(function(x){yIds[x.attemptId]=1;});
+    var radar=window.TRMLRadar?TRMLRadar.html({subs:ySubs,resps:data.responses.filter(function(q){return yIds[q.attemptId];}),topicOf:function(q){return (qinfo[q]||{}).topic||'';},clsTopics:cls,asOf:D.to,me:r.name}):'';
+    return {name:r.name,team:r.team,side:side,radar:radar,
       sets:mySubs.map(function(x){return {date:dayOf(x.time),title:titles[x.setId]||x.setId,kind:x.kind,score:x.score,max:x.max||x.total,usedSec:x.usedSec};}).sort(function(a,b){return a.date<b.date?-1:1;}),
       period:{sets:mySubs.length,n:per.n,ok:per.ok},year:yr,clsRate:clsAll.n?clsAll.ok/clsAll.n:null,
       speedSec:spd,clsSpeed:cspd,topics:topics,wrong:wrong,advice:advice};
