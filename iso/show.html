@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>金門有多大？成果展示</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://huangisright.github.io/fonts/isright-hand.css" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.lead{font-size:1.08rem;max-width:46ch;margin:0}
+.works{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px}
+.work{display:flex;flex-direction:column;gap:10px;padding:16px 18px}
+.work img{width:100%;height:auto;max-height:none;cursor:zoom-in;border:2px solid var(--ink);border-radius:var(--wob2)}
+.work .blk{margin:0}
+.work .blk b{display:block;font-family:var(--hand);color:var(--orange);font-weight:700}
+.work .blk span{white-space:pre-wrap}
+.cls{font-size:.85rem;color:var(--ink-3)}
+.mod{display:flex;flex-direction:column;gap:14px}
+.mod h3{font-size:1.2rem}
+.qq{display:flex;flex-direction:column;gap:10px;padding-left:14px;border-left:3px solid var(--edge-soft)}
+.qq .prompt{margin:0;color:var(--ink-2)}
+.ans{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.a{display:flex;flex-direction:column;gap:6px;padding:12px 14px}
+.a .ch{display:inline-block;border:2px solid var(--ink);border-radius:var(--wob2);padding:0 10px;font-size:.9rem;align-self:flex-start}
+.a p{margin:0;white-space:pre-wrap}
+.a img{width:100%;height:auto;cursor:zoom-in;border:1.5px solid var(--edge);border-radius:6px}
+#zoom{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
+#zoom img{max-width:100%;max-height:100%}
+footer{margin-top:24px}
+@media print{#zoom{display:none!important}.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap wide stack">
+  <header class="stack" style="gap:8px">
+    <div class="eyebrow">從金城國中出發　等時線單元</div>
+    <h1>金門有多大？</h1>
+    <p class="lead">用公里量，答案只有一個；用「幾分鐘到得了」來量，答案跟著怎麼走、什麼時候出發、潮水和大橋而改變。這是學生這學期的回答。</p>
+  </header>
+  <p class="demo" id="demo" hidden>範例模式：這裡只看得到這台裝置上公開的回答。</p>
+  <p class="muted" id="status">讀取中…</p>
+
+  <section class="stack" id="finalSec" hidden>
+    <h2>我的金門有多大</h2>
+    <p class="small muted" style="margin:0">每個人從自己的出發點、用自己會用的交通方式，畫出自己的時間地圖。</p>
+    <div class="works" id="works"></div>
+  </section>
+
+  <section class="stack" id="pathSec" hidden>
+    <h2>一路上的回答</h2>
+    <p class="small muted" style="margin:0">各節課裡被挑出來的回答，照上課順序排。</p>
+    <div class="stack" id="mods" style="gap:28px"></div>
+  </section>
+
+  <footer class="small muted">只顯示班級，不顯示名字。<a href="./">回答單</a></footer>
+</div>
+<div id="zoom" hidden><img alt="放大的照片"></div>
+
+<script src="config.js"></script>
+<script src="questions.js"></script>
+<script src="api.js"></script>
+<script>
+(function () {
+  var Q = window.ISO_QUESTIONS, API = window.ISO_API;
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function img(p, alt) {
+    var src = API.photoSrc(p); if (!src) return null;
+    var i = el('img'); i.src = src; i.alt = alt; i.loading = 'lazy';
+    i.onclick = function () { $('zoom').querySelector('img').src = src; $('zoom').hidden = false; };
+    return i;
+  }
+  $('zoom').onclick = function () { $('zoom').hidden = true; };
+  if (API.demo) $('demo').hidden = false;
+
+  API.call({ action: 'showcase' }).then(function (r) {
+    if (!r.ok) throw new Error(r.error);
+    var rows = r.answers || [];
+    $('status').hidden = rows.length > 0;
+    if (!rows.length) $('status').textContent = '還沒有公開的作品。';
+
+    /* 成果：同一位學生（g）的四塊排在同一張卡 */
+    var fin = Q.filter(function (m) { return m.id === 'FINAL'; })[0], by = {}, order = [];
+    rows.filter(function (a) { return a.module === 'FINAL'; }).forEach(function (a) {
+      if (!by[a.g]) { by[a.g] = { cls: a.cls, q: {} }; order.push(a.g); }
+      by[a.g].q[a.qid] = a;
+    });
+    order.sort(function (x, y) { return String(by[x].cls).localeCompare(String(by[y].cls)); });
+    order.forEach(function (g) {
+      var w = by[g], c = el('div', 'card work');
+      var a3 = w.q.fin_a3; if (a3 && a3.photo) { var i = img(a3.photo, w.cls + ' 班一位同學的 A3'); if (i) c.appendChild(i); }
+      fin.questions.forEach(function (x) {
+        var a = w.q[x.id]; if (x.id === 'fin_a3' || !a || !a.text) return;
+        var b = el('p', 'blk'); b.appendChild(el('b', null, x.label)); b.appendChild(el('span', null, a.text)); c.appendChild(b);
+      });
+      c.appendChild(el('span', 'cls', w.cls ? w.cls + ' 班' : ''));
+      $('works').appendChild(c);
+    });
+    $('finalSec').hidden = !order.length;
+
+    /* 一路上的回答 */
+    var any = false;
+    Q.forEach(function (m) {
+      if (m.id === 'FINAL') return;
+      var mine = rows.filter(function (a) { return a.module === m.id; }); if (!mine.length) return;
+      any = true;
+      var box = el('div', 'mod');
+      var h = el('div'); h.appendChild(el('div', 'eyebrow', m.sub)); h.appendChild(el('h3', null, m.title)); box.appendChild(h);
+      m.questions.forEach(function (x) {
+        var list = mine.filter(function (a) { return a.qid === x.id; }); if (!list.length) return;
+        var qq = el('div', 'qq');
+        qq.appendChild(el('div', 'small eyebrow', x.label));
+        qq.appendChild(el('p', 'prompt', x.prompt));
+        var g = el('div', 'ans');
+        list.forEach(function (a) {
+          if (!a.text && !a.photo) return;
+          var c = el('div', 'card a');
+          if (a.choice && x.kind === 'choice') c.appendChild(el('span', 'ch', a.choice));
+          if (a.text) c.appendChild(el('p', null, a.text));
+          var i = img(a.photo, x.label + ' 的照片'); if (i) c.appendChild(i);
+          c.appendChild(el('span', 'cls', a.cls ? a.cls + ' 班' : ''));
+          g.appendChild(c);
+        });
+        if (g.children.length) qq.appendChild(g);
+        box.appendChild(qq);
+      });
+      $('mods').appendChild(box);
+    });
+    $('pathSec').hidden = !any;
+  }).catch(function (e) { $('status').textContent = '讀不到：' + e.message; });
+})();
+</script>
+</body>
+</html>

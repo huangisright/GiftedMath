@@ -84,6 +84,12 @@ window.ISO_QUESTIONS = (function () {
       { id: 'f_gps', kind: 'text', label: 'GPS 軌跡', prompt: '實際走的路線，和你猜的最快路線一樣嗎？哪裡不一樣？', photo: true },
       { id: 'f_tide', kind: 'text', label: '觀察潮位', prompt: '步道隨潮位露出多少？你注意到什麼？', photo: true },
       { id: 'f_ask', kind: 'text', label: '回教室驗證', prompt: '今天有沒有什麼讓你想再算一次、或再量一次的？' }
+    ] },
+    { id: 'FINAL', title: '我的金門有多大？', sub: '成果', questions: [
+      { id: 'fin_a3', kind: 'text', label: 'A3', prompt: '把整張 A3 拍清楚上傳。地圖上不要有門牌。這一格可以不寫字。', photo: true },
+      { id: 'fin_ans', kind: 'text', label: '② 我的金門有多大', prompt: '用＿＿，＿＿分鐘內，我的金門到得了＿＿；到不了＿＿。這個答案在什麼時候會變？' },
+      { id: 'fin_why', kind: 'text', label: '③ 為什麼會這樣', prompt: '你挑的形狀或變化，和你的理由。' },
+      { id: 'fin_was', kind: 'text', label: '④ 原本以為……後來發現……', prompt: '我原本以為……讓我改變想法的是……' }
     ] }
   ];
 })();
