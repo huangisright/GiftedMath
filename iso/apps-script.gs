@@ -13,10 +13,15 @@
  */
 
 var SHEET = 'answers';
+var SHEET_ID = '';  // 獨立的 Apps Script 專案才需要填試算表 ID；從試算表「擴充功能」開的不用填
+
+function ss_() {
+  return SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : SpreadsheetApp.getActive();
+}
 var HEAD = ['id', 'time', 'cls', 'seat', 'name', 'module', 'qid', 'choice', 'text', 'photo', 'star', 'rev'];
 
 function setup() {
-  var ss = SpreadsheetApp.getActive();
+  var ss = ss_();
   var sh = ss.getSheetByName(SHEET) || ss.insertSheet(SHEET);
   if (sh.getLastRow() === 0) { sh.appendRow(HEAD); sh.setFrozenRows(1); }
   folder_();
@@ -64,7 +69,7 @@ function teacher_(b) {
 function clean_(s, n) { return String(s == null ? '' : s).replace(/[\u0000-\u001f]/g, ' ').slice(0, n); }
 
 function rows_() {
-  var sh = SpreadsheetApp.getActive().getSheetByName(SHEET);
+  var sh = ss_().getSheetByName(SHEET);
   var v = sh.getDataRange().getValues();
   return { sh: sh, v: v };
 }
