@@ -48,12 +48,18 @@ th:first-child,td:first-child{text-align:left;white-space:nowrap}
 <div class="wrap wide stack">
   <header class="row" style="justify-content:space-between">
     <div class="stack" style="gap:6px"><div class="eyebrow">從金城國中出發　等時線單元</div><h1>金門有多大？回答牆</h1></div>
+    <span class="small muted" id="meBar" hidden><span id="meName"></span>　<button id="out" type="button" style="padding:2px 10px;font-size:.85rem">登出</button></span>
   </header>
   <p class="demo" id="demo" hidden>範例模式：這裡只看得到這台裝置上的學生頁送出的答案。可以在同一個瀏覽器另開學生頁，送幾份答案試試看。</p>
 
-  <section class="card row" id="login">
-    <label class="f" style="flex:0 1 260px">老師代碼<input type="password" id="code" autocomplete="off"></label>
-    <button class="primary" id="enter">進入</button><span class="small err" id="loginMsg"></span>
+  <section class="card stack" id="login" hidden>
+    <div class="row"><button class="primary" id="gBtn">用學校 Google 帳號登入</button><span class="small err" id="loginMsg"></span></div>
+    <details id="codeBox"><summary class="small muted" style="cursor:pointer">Google 登入不了時：用備用代碼（等同管理者）</summary>
+      <div class="row" style="margin-top:10px">
+        <label class="f" style="flex:0 1 260px">備用代碼<input type="password" id="code" autocomplete="off"></label>
+        <button id="enter">進入</button>
+      </div>
+    </details>
   </section>
 
   <section class="stack" id="main" hidden>
@@ -66,6 +72,8 @@ th:first-child,td:first-child{text-align:left;white-space:nowrap}
       <span style="flex:1"></span>
       <button id="tabQ" class="primary">看回答</button>
       <button id="tabP">誰交了</button>
+      <button id="tabS">學生名單</button>
+      <button id="tabT" hidden>老師帳號</button>
       <button id="csv">匯出表格</button>
     </div>
 
@@ -87,6 +95,8 @@ th:first-child,td:first-child{text-align:left;white-space:nowrap}
     </div>
 
     <div class="card tbl" id="viewP" hidden></div>
+    <div class="card stack" id="viewS" hidden></div>
+    <div class="card stack" id="viewT" hidden></div>
   </section>
 </div>
 
@@ -118,24 +128,41 @@ th:first-child,td:first-child{text-align:left;white-space:nowrap}
 
   Q.forEach(function (m) { var o = el('option', null, m.sub); o.value = m.id; $('mod').appendChild(o); });
   $('mod').value = store('iso-board-mod') || Q[0].id; S.mod = $('mod').value;
-  $('code').value = store('iso-board-code') || '';
 
-  $('enter').onclick = function () {
-    var c = $('code').value.trim(); if (!c && !API.demo) { $('loginMsg').textContent = '填老師代碼。'; return; }
+  function entered(r) {
+    S.me = r; $('login').hidden = true; $('main').hidden = false;
+    $('meBar').hidden = API.demo; $('meName').textContent = (r.name || '') + (r.via === 'code' ? '' : '（' + (r.role === 'admin' ? '管理者' : '老師') + '）');
+    $('tabT').hidden = r.role !== 'admin';
+    load();
+  }
+  function tryLogin(viaCode) {
     $('loginMsg').textContent = '確認中…';
-    API.call({ action: 'login', code: c }).then(function (r) {
+    return API.call({ action: 'login' }).then(function (r) {
       if (!r.ok) throw new Error(r.error);
-      S.code = c; store('iso-board-code', c); $('login').hidden = true; $('main').hidden = false; load();
-    }).catch(function (e) { $('loginMsg').textContent = e.message === 'teacher_code' ? '代碼不對。' : '連不上：' + e.message; });
+      if (viaCode) API.keepCode();
+      $('loginMsg').textContent = ''; entered(r);
+    }).catch(function (e) {
+      $('login').hidden = false; $('loginMsg').textContent = e.message;
+      if (viaCode) API.logout();
+    });
+  }
+  $('gBtn').onclick = function () {
+    $('loginMsg').textContent = '開啟 Google 登入視窗…';
+    API.google().then(function () { return tryLogin(false); }).catch(function (e) { $('loginMsg').textContent = 'Google 登入沒有完成：' + e.message; });
+  };
+  $('enter').onclick = function () {
+    var c = $('code').value.trim(); if (!c) { $('loginMsg').textContent = '填備用代碼。'; return; }
+    API.useCode(c); $('code').value = ''; tryLogin(true);
   };
   $('code').onkeydown = function (e) { if (e.key === 'Enter') $('enter').click(); };
+  $('out').onclick = function () { API.logout().then(function () { location.reload(); }); };
 
   function mod() { return Q.filter(function (m) { return m.id === S.mod; })[0]; }
   function q() { return mod().questions.filter(function (x) { return x.id === S.qid; })[0]; }
 
   function load() {
     $('stamp').textContent = '讀取中…';
-    API.call({ action: 'list', code: S.code, module: S.mod }).then(function (r) {
+    API.call({ action: 'list', module: S.mod }).then(function (r) {
       if (!r.ok) throw new Error(r.error);
       S.rows = r.answers || [];
       var cs = {}; S.rows.forEach(function (a) { cs[a.cls] = 1; });
@@ -181,12 +208,12 @@ th:first-child,td:first-child{text-align:left;white-space:nowrap}
       var w = el('div', 'who'); w.appendChild(el('span', null, a.cls + '・' + a.seat + ' 號　' + (a.name || '')));
       var st = el('button', 'star' + (a.star ? ' on' : ''), a.star ? '★' : '☆'); st.title = '打星號，之後可以投影';
       st.onclick = function () { st.disabled = true; var v = !a.star;
-        API.call({ action: 'star', code: S.code, id: a.id, star: v }).then(function (r) { if (r.ok) { a.star = v; render(); } }).catch(function () {}).then(function () { st.disabled = false; }); };
+        API.call({ action: 'star', id: a.id, star: v }).then(function (r) { if (r.ok) { a.star = v; render(); } }).catch(function () {}).then(function () { st.disabled = false; }); };
       w.appendChild(st); c.appendChild(w);
       if (a.choice) c.appendChild(el('span', 'ch', a.choice));
       if (a.text) c.appendChild(el('p', 'tx', a.text));
       var src = API.photoSrc(a.photo, 600);
-      if (src) { var im = el('img', 'thumb'); im.src = src; im.alt = a.name + ' 的照片'; im.loading = 'lazy'; im.onclick = function () { zoom(API.photoSrc(a.photo, 1600)); }; c.appendChild(im); }
+      if (src) { var im = el('img', 'thumb'); im.src = src; im.alt = a.name + ' 的照片'; im.loading = 'lazy'; im.onclick = function () { zoom(API.photoSrc(a.photo)); }; c.appendChild(im); }
       if (a.rev > 1) c.appendChild(el('span', 'small muted', '改過 ' + (a.rev - 1) + ' 次'));
       g.appendChild(c);
     });
@@ -227,7 +254,7 @@ th:first-child,td:first-child{text-align:left;white-space:nowrap}
     if (a.choice) col.appendChild(el('div', 'ch', a.choice));
     if (a.text) col.appendChild(el('p', 'big', a.text));
     st.appendChild(col);
-    var src = API.photoSrc(a.photo, 1600); if (src) { var im = el('img'); im.src = src; im.alt = '學生的照片'; st.appendChild(im); }
+    var src = API.photoSrc(a.photo); if (src) { var im = el('img'); im.src = src; im.alt = '學生的照片'; st.appendChild(im); }
     $('sCount').textContent = (S.showAt + 1) + ' / ' + S.showList.length;
     $('sWho').textContent = $('hideName').checked ? '' : a.cls + '・' + a.seat + ' 號　' + (a.name || '');
   }
@@ -248,8 +275,59 @@ th:first-child,td:first-child{text-align:left;white-space:nowrap}
   $('reload').onclick = load;
   $('onlyStar').onchange = render; $('onlyPhoto').onchange = render;
   $('auto').onchange = function () { clearInterval(S.timer); if ($('auto').checked) S.timer = setInterval(load, 20000); };
-  $('tabQ').onclick = function () { $('viewQ').hidden = false; $('viewP').hidden = true; $('tabQ').classList.add('primary'); $('tabP').classList.remove('primary'); };
-  $('tabP').onclick = function () { $('viewQ').hidden = true; $('viewP').hidden = false; $('tabP').classList.add('primary'); $('tabQ').classList.remove('primary'); progress(); };
+  function tab(which) {
+    ['Q', 'P', 'S', 'T'].forEach(function (k) { $('view' + k).hidden = k !== which; $('tab' + k).classList.toggle('primary', k === which); });
+    if (which === 'P') progress(); if (which === 'S') roster(); if (which === 'T') teachers();
+  }
+  $('tabQ').onclick = function () { tab('Q'); };
+  $('tabP').onclick = function () { tab('P'); };
+  $('tabS').onclick = function () { tab('S'); };
+  $('tabT').onclick = function () { tab('T'); };
+
+  /* 學生名單：學生第一次登入自己填的班級座號；填錯可以在這裡改 */
+  function roster() {
+    var box = $('viewS'); box.textContent = '讀取中…';
+    API.call({ action: 'students' }).then(function (r) {
+      if (!r.ok) throw new Error(r.error);
+      box.textContent = '';
+      box.appendChild(el('h2', null, '學生名單（' + r.list.length + ' 人）'));
+      box.appendChild(el('p', 'small muted', '學生第一次用 Google 登入時自己填的。填錯了，直接在這裡改，按「存」。'));
+      var t = el('table'), hr = el('tr'); ['班級', '座號', '名字', 'Google 帳號', ''].forEach(function (h) { hr.appendChild(el('th', null, h)); }); t.appendChild(hr);
+      r.list.forEach(function (x) {
+        var tr = el('tr');
+        var inp = function (v, w) { var i = el('input'); i.value = v || ''; i.style.width = w; i.style.padding = '2px 6px'; var td = el('td'); td.appendChild(i); tr.appendChild(td); return i; };
+        var c = inp(x.cls, '5em'), s2 = inp(x.seat, '3.5em'), n = inp(x.name, '7em');
+        tr.appendChild(el('td', 'small', x.email));
+        var td = el('td'), b = el('button', null, '存'); b.style.padding = '2px 10px';
+        b.onclick = function () { b.disabled = true; API.call({ action: 'fixStudent', email: x.email, cls: c.value, seat: s2.value, name: n.value }).then(function (r) { b.textContent = r.ok ? '已存' : (r.error || '失敗'); }).catch(function () { b.textContent = '失敗'; }).then(function () { b.disabled = false; }); };
+        td.appendChild(b); tr.appendChild(td); t.appendChild(tr);
+      });
+      var w = el('div', 'tbl'); w.appendChild(t); box.appendChild(w);
+    }).catch(function (e) { box.textContent = '讀不到：' + e.message; });
+  }
+
+  /* 老師帳號：只有管理者看得到 */
+  function teachers(r0) {
+    var box = $('viewT'); box.textContent = '讀取中…';
+    (r0 ? Promise.resolve(r0) : API.call({ action: 'teachers' })).then(function (r) {
+      if (!r.ok) throw new Error(r.error);
+      box.textContent = '';
+      box.appendChild(el('h2', null, '老師帳號'));
+      box.appendChild(el('p', 'small muted', '主管理者是 ' + r.admin + '，不能移除。加進來的老師用自己的學校 Google 帳號登入，就能看回答牆。'));
+      r.list.forEach(function (x) {
+        var row = el('div', 'row'); row.appendChild(el('span', null, (x.name ? x.name + '　' : '') + x.email));
+        var b = el('button', null, '移除'); b.style.padding = '2px 10px';
+        b.onclick = function () { API.call({ action: 'teacherDel', email: x.email }).then(teachers); };
+        row.appendChild(b); box.appendChild(row);
+      });
+      var add = el('div', 'row');
+      var em = el('input'); em.type = 'email'; em.placeholder = '例如 xxx@cnc.km.edu.tw'; em.style.flex = '0 1 260px';
+      var nm = el('input'); nm.placeholder = '稱呼（可不填）'; nm.style.flex = '0 1 140px';
+      var b = el('button', 'primary', '加入'), msg = el('span', 'small err');
+      b.onclick = function () { API.call({ action: 'teacherAdd', email: em.value, name: nm.value }).then(function (r) { if (r.ok) teachers(r); else msg.textContent = r.error; }); };
+      add.appendChild(em); add.appendChild(nm); add.appendChild(b); add.appendChild(msg); box.appendChild(add);
+    }).catch(function (e) { box.textContent = '讀不到：' + e.message; });
+  }
 
   $('csv').onclick = function () {
     var m = mod(), lab = {}; m.questions.forEach(function (x) { lab[x.id] = x.label + ' ' + x.prompt; });
@@ -265,8 +343,9 @@ th:first-child,td:first-child{text-align:left;white-space:nowrap}
     document.body.appendChild(aa); aa.click(); aa.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 1000);
   };
 
-  if (API.demo && $('code').value === '') $('code').placeholder = '範例模式隨便填';
-  if ($('code').value) $('enter').click();
+  if (API.demo) entered({ name: '範例模式', role: 'admin', via: 'demo' });
+  else API.restore().then(function (a) { if (a) tryLogin(a.via === 'code'); else $('login').hidden = false; })
+    .catch(function () { $('login').hidden = false; });
 })();
 </script>
 </body>

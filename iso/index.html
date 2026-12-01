@@ -29,18 +29,34 @@
     <div class="eyebrow">從金城國中出發　等時線單元</div>
     <h1>金門有多大？回答單</h1>
   </header>
-  <p class="demo" id="demo" hidden>範例模式：答案只存在這台裝置。正式上課前，老師要先接上雲端。</p>
+  <p class="demo" id="demo" hidden>範例模式：不用登入，答案只存在這台裝置。</p>
 
-  <section class="card stack" id="who">
-    <h2>你是誰</h2>
-    <div class="row">
-      <label class="f">班級<input type="text" id="cls" placeholder="例如 901" autocomplete="off"></label>
-      <label class="f" style="flex:0 1 110px">座號<input type="text" id="seat" inputmode="numeric" autocomplete="off"></label>
-      <label class="f">名字<input type="text" id="name" autocomplete="off"></label>
+  <section class="card stack" id="signin" hidden>
+    <h2>先登入</h2>
+    <p class="small muted" style="margin:0">用學校的 Google 帳號登入，答案會存在你的帳號底下，換電腦也找得到。</p>
+    <div class="row"><button class="primary" id="gBtn">用 Google 帳號登入</button><span class="small err" id="gMsg"></span></div>
+  </section>
+
+  <section class="card stack" id="who" hidden>
+    <div class="row" style="justify-content:space-between">
+      <h2 id="whoTitle">你是誰</h2>
+      <span class="small muted"><span id="acct"></span>　<button id="out" type="button" style="padding:2px 10px;font-size:.85rem">登出</button></span>
     </div>
-    <div class="sec">今天是哪一節</div>
-    <div class="mods" id="mods"></div>
-    <div class="row"><button class="primary" id="go">開始作答</button><span class="small err" id="whoMsg"></span></div>
+    <div class="stack" id="pform" hidden>
+      <p class="small muted" style="margin:0" id="pnote">第一次登入，填一次就好。填好之後要改，請找老師。</p>
+      <div class="row">
+        <label class="f">班級<input type="text" id="cls" placeholder="例如 901" autocomplete="off"></label>
+        <label class="f" style="flex:0 1 110px">座號<input type="text" id="seat" inputmode="numeric" autocomplete="off"></label>
+        <label class="f">名字<input type="text" id="name" autocomplete="off"></label>
+      </div>
+      <div class="row"><button class="primary" id="psave">確定</button><span class="small err" id="pMsg"></span></div>
+    </div>
+    <div class="stack" id="pick" hidden>
+      <p class="small" style="margin:0" id="meLine"></p>
+      <div class="sec">今天是哪一節</div>
+      <div class="mods" id="mods"></div>
+      <div class="row"><button class="primary" id="go">開始作答</button><span class="small err" id="whoMsg"></span></div>
+    </div>
   </section>
 
   <section class="stack" id="sheet" hidden>
@@ -70,10 +86,7 @@
 
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
   var p = new URLSearchParams(location.search);
-  $('cls').value = p.get('c') || store('iso-cls') || '';
-  $('seat').value = store('iso-seat') || '';
-  $('name').value = store('iso-name') || '';
-  var pick = p.get('m') || '';
+  var pick = p.get('m') || '', ME = null;
 
   Q.forEach(function (m) {
     var b = document.createElement('button'); b.className = 'mod'; b.type = 'button'; b.dataset.id = m.id;
@@ -85,13 +98,47 @@
   function paintMods() { [].forEach.call($('mods').children, function (b) { b.classList.toggle('on', b.dataset.id === pick); }); }
   paintMods();
 
-  $('go').onclick = function () {
+  /* 登入 → 讀自己的班級座號 → 選一節 */
+  function signedIn(acct) {
+    $('signin').hidden = true; $('who').hidden = false;
+    $('acct').textContent = API.demo ? '範例模式' : (acct && acct.email || '');
+    $('out').hidden = API.demo;
+    $('meLine').textContent = '讀取中…';
+    API.call({ action: 'me' }).then(function (r) {
+      if (!r.ok) throw new Error(r.error);
+      ME = r.profile;
+      if (!ME) { $('pform').hidden = false; $('pick').hidden = true; $('name').value = (acct && acct.name) || ''; $('cls').value = p.get('c') || ''; return; }
+      showMe();
+    }).catch(function (e) { $('meLine').textContent = '連不上：' + e.message; $('pick').hidden = false; });
+  }
+  function showMe() {
+    $('pform').hidden = true; $('pick').hidden = false;
+    $('whoTitle').textContent = ME.name;
+    $('meLine').textContent = ME.cls + ' 班　' + ME.seat + ' 號' + (API.demo ? '' : '　（班級座號填錯了，請找老師改）');
+    if (pick && p.get('m')) { p.delete('m'); $('go').click(); }
+  }
+  $('psave').onclick = function () {
     var cls = $('cls').value.trim(), seat = $('seat').value.trim(), name = $('name').value.trim();
-    if (!cls || !seat || !name) { $('whoMsg').textContent = '班級、座號、名字都要填。'; return; }
+    if (!cls || !seat || !name) { $('pMsg').textContent = '班級、座號、名字都要填。'; return; }
+    $('psave').disabled = true; $('pMsg').textContent = '';
+    API.call({ action: 'profile', cls: cls, seat: seat, name: name }).then(function (r) {
+      if (!r.ok) throw new Error(r.error);
+      ME = r.profile; showMe();
+    }).catch(function (e) { $('pMsg').textContent = e.message; }).then(function () { $('psave').disabled = false; });
+  };
+  $('gBtn').onclick = function () {
+    $('gMsg').textContent = '開啟 Google 登入視窗…'; $('gBtn').disabled = true;
+    API.google().then(function (a) { $('gMsg').textContent = ''; signedIn(a); })
+      .catch(function (e) { $('gMsg').textContent = 'Google 登入沒有完成：' + e.message; })
+      .then(function () { $('gBtn').disabled = false; });
+  };
+  $('out').onclick = function () { API.logout().then(function () { location.reload(); }); };
+
+  $('go').onclick = function () {
+    if (!ME) return;
     if (!pick) { $('whoMsg').textContent = '選一節。'; return; }
     $('whoMsg').textContent = '';
-    store('iso-cls', cls); store('iso-seat', seat); store('iso-name', name);
-    open(Q.filter(function (m) { return m.id === pick; })[0], cls, seat, name);
+    open(Q.filter(function (m) { return m.id === pick; })[0], ME.cls, ME.seat, ME.name);
   };
   $('back').onclick = function () { $('sheet').hidden = true; $('who').hidden = false; };
 
@@ -145,14 +192,14 @@
       paintChoice(q.id);
     });
     $('msg').textContent = '讀取你之前送過的答案…';
-    API.call({ action: 'mine', cls: cls, seat: seat, module: m.id }).then(function (r) {
+    API.call({ action: 'mine', module: m.id }).then(function (r) {
       if (!r.ok) throw new Error(r.error);
       (r.answers || []).forEach(function (a) {
         var t = $('t-' + a.qid); if (t && !t.value) t.value = a.text || '';
         if (a.choice && !state.choice[a.qid]) { state.choice[a.qid] = a.choice; paintChoice(a.qid); }
         if (a.photo) {
           var c = $('q-' + a.qid), img = c && c.querySelector('img');
-          if (img) { img.src = API.photoSrc(a.photo, 800); img.hidden = false; state.keep[a.qid] = true; c.querySelectorAll('.photo-row button')[1].hidden = false; c.querySelector('.photo-row button').textContent = '換一張照片'; }
+          if (img) { img.src = API.photoSrc(a.photo); img.hidden = false; state.keep[a.qid] = true; c.querySelectorAll('.photo-row button')[1].hidden = false; c.querySelector('.photo-row button').textContent = '換一張照片'; }
         }
       });
       $('msg').textContent = r.answers && r.answers.length ? '已帶入你之前送過的答案，可以改完再送一次。' : '寫多少送多少，送出後還可以回來改。';
@@ -177,7 +224,7 @@
     });
     if (!answers.length) { $('msg').textContent = '還沒寫任何答案。'; return; }
     $('send').disabled = true; $('msg').textContent = '送出中…';
-    API.call({ action: 'submit', cls: state.cls, seat: state.seat, name: state.name, module: state.mod.id, answers: answers })
+    API.call({ action: 'submit', module: state.mod.id, answers: answers })
       .then(function (r) {
         if (!r.ok) throw new Error(r.error);
         Object.keys(state.photos).forEach(function (k) { state.keep[k] = true; }); state.photos = {};
@@ -189,7 +236,9 @@
       .then(function () { $('send').disabled = false; });
   };
 
-  if (pick && $('cls').value && $('seat').value && $('name').value && p.get('m')) $('go').click();
+  if (API.demo) signedIn(null);
+  else API.restore().then(function (a) { if (a && a.via === 'google') signedIn(a); else $('signin').hidden = false; })
+    .catch(function () { $('signin').hidden = false; });
 })();
 </script>
 </body>
