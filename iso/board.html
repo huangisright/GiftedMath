@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>金門有多大？回答牆</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://huangisright.github.io/fonts/isright-hand.css" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.tools label.f{flex:0 1 200px}
+.qlist{display:flex;gap:8px;flex-wrap:wrap}
+.qbtn{padding:6px 12px;font-size:.92rem}
+.qbtn.on{background:var(--ink);color:var(--paper)}
+.qbtn .n{font-size:.8rem;opacity:.75;margin-left:4px}
+.prompt{font-size:1.1rem;margin:0}
+.tally{display:flex;flex-direction:column;gap:6px}
+.tally .t{display:grid;grid-template-columns:5em 1fr 3em;gap:10px;align-items:center}
+.tally .bar{height:18px;background:var(--indigo);border-radius:var(--wob2);min-width:2px}
+.tally .t:nth-child(2) .bar{background:var(--orange)}
+.tally .t:nth-child(3) .bar{background:var(--green)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.ans{display:flex;flex-direction:column;gap:8px;padding:14px 16px}
+.ans .who{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.9rem;color:var(--ink-2)}
+.ans .ch{display:inline-block;border:2px solid var(--ink);border-radius:var(--wob2);padding:0 10px;font-size:.9rem;align-self:flex-start}
+.ans .tx{white-space:pre-wrap;margin:0}
+.ans img{cursor:zoom-in}
+.star{border:none;padding:2px 6px;font-size:1.3rem;line-height:1;color:var(--ink-3)}
+.star.on{color:var(--orange)}
+.star:hover:not(:disabled){background:transparent}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{border-bottom:1.5px dashed var(--edge-soft);padding:6px 8px;text-align:center}
+th:first-child,td:first-child{text-align:left;white-space:nowrap}
+.tbl{overflow-x:auto}
+#show{position:fixed;inset:0;background:var(--paper);z-index:50;display:flex;flex-direction:column;padding:24px 32px}
+#show .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+#show .stage{flex:1;display:flex;align-items:center;justify-content:center;gap:32px;overflow:auto;padding:16px 0}
+#show .big{font-size:clamp(22px,2.6vw,40px);line-height:1.55;white-space:pre-wrap;max-width:58ch;margin:0}
+#show img{max-height:70vh;max-width:48vw;border:2.5px solid var(--ink);border-radius:var(--wob2)}
+#show .ch{font-family:var(--hand);font-size:clamp(22px,2.4vw,36px);color:var(--orange)}
+#zoom{position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}
+#zoom img{max-width:100%;max-height:100%}
+</style>
+</head>
+<body>
+<div class="wrap wide stack">
+  <header class="row" style="justify-content:space-between">
+    <div class="stack" style="gap:6px"><div class="eyebrow">從金城國中出發　等時線單元</div><h1>金門有多大？回答牆</h1></div>
+  </header>
+  <p class="demo" id="demo" hidden>範例模式：這裡只看得到這台裝置上的學生頁送出的答案。可以在同一個瀏覽器另開學生頁，送幾份答案試試看。</p>
+
+  <section class="card row" id="login">
+    <label class="f" style="flex:0 1 260px">老師代碼<input type="password" id="code" autocomplete="off"></label>
+    <button class="primary" id="enter">進入</button><span class="small err" id="loginMsg"></span>
+  </section>
+
+  <section class="stack" id="main" hidden>
+    <div class="tools">
+      <label class="f">哪一節<select id="mod"></select></label>
+      <label class="f">班級<select id="cls"><option value="">全部</option></select></label>
+      <button id="reload">重新整理</button>
+      <label class="row small" style="gap:6px"><input type="checkbox" id="auto"> 每 20 秒自動更新</label>
+      <span class="small muted" id="stamp"></span>
+      <span style="flex:1"></span>
+      <button id="tabQ" class="primary">看回答</button>
+      <button id="tabP">誰交了</button>
+      <button id="csv">匯出表格</button>
+    </div>
+
+    <div class="stack" id="viewQ">
+      <div class="qlist" id="qlist"></div>
+      <div class="card stack" id="qhead">
+        <div class="eyebrow" id="qlab"></div>
+        <p class="prompt" id="qprompt"></p>
+        <div class="tally" id="tally" hidden></div>
+        <div class="row">
+          <label class="row small" style="gap:6px"><input type="checkbox" id="onlyStar"> 只看打星號的</label>
+          <label class="row small" style="gap:6px"><input type="checkbox" id="onlyPhoto"> 只看有照片的</label>
+          <span style="flex:1"></span>
+          <button id="showBtn">投影展示星號的回答</button>
+        </div>
+      </div>
+      <div class="grid" id="grid"></div>
+      <p class="muted" id="empty" hidden>這一題還沒有人回答。</p>
+    </div>
+
+    <div class="card tbl" id="viewP" hidden></div>
+  </section>
+</div>
+
+<div id="show" hidden>
+  <div class="top">
+    <div><div class="eyebrow" id="sLab"></div><div id="sPrompt" class="small muted" style="max-width:80ch"></div></div>
+    <div class="row">
+      <label class="row small" style="gap:6px"><input type="checkbox" id="hideName" checked> 不顯示名字</label>
+      <span id="sCount" class="small"></span>
+      <button id="sPrev">←</button><button id="sNext">→</button><button id="sClose">關閉</button>
+    </div>
+  </div>
+  <div class="stage" id="stage"></div>
+  <div id="sWho" class="small muted" style="text-align:center"></div>
+</div>
+<div id="zoom" hidden><img alt="放大的照片"></div>
+
+<script src="config.js"></script>
+<script src="questions.js"></script>
+<script src="api.js"></script>
+<script>
+(function () {
+  var Q = window.ISO_QUESTIONS, API = window.ISO_API;
+  var $ = function (id) { return document.getElementById(id); };
+  var S = { code: '', rows: [], mod: Q[0].id, qid: null, showList: [], showAt: 0, timer: null };
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  if (API.demo) $('demo').hidden = false;
+
+  Q.forEach(function (m) { var o = el('option', null, m.sub); o.value = m.id; $('mod').appendChild(o); });
+  $('mod').value = store('iso-board-mod') || Q[0].id; S.mod = $('mod').value;
+  $('code').value = store('iso-board-code') || '';
+
+  $('enter').onclick = function () {
+    var c = $('code').value.trim(); if (!c && !API.demo) { $('loginMsg').textContent = '填老師代碼。'; return; }
+    $('loginMsg').textContent = '確認中…';
+    API.call({ action: 'login', code: c }).then(function (r) {
+      if (!r.ok) throw new Error(r.error);
+      S.code = c; store('iso-board-code', c); $('login').hidden = true; $('main').hidden = false; load();
+    }).catch(function (e) { $('loginMsg').textContent = e.message === 'teacher_code' ? '代碼不對。' : '連不上：' + e.message; });
+  };
+  $('code').onkeydown = function (e) { if (e.key === 'Enter') $('enter').click(); };
+
+  function mod() { return Q.filter(function (m) { return m.id === S.mod; })[0]; }
+  function q() { return mod().questions.filter(function (x) { return x.id === S.qid; })[0]; }
+
+  function load() {
+    $('stamp').textContent = '讀取中…';
+    API.call({ action: 'list', code: S.code, module: S.mod }).then(function (r) {
+      if (!r.ok) throw new Error(r.error);
+      S.rows = r.answers || [];
+      var cs = {}; S.rows.forEach(function (a) { cs[a.cls] = 1; });
+      var cur = $('cls').value; $('cls').textContent = ''; $('cls').appendChild(Object.assign(el('option', null, '全部'), { value: '' }));
+      Object.keys(cs).sort().forEach(function (c) { var o = el('option', null, c); o.value = c; $('cls').appendChild(o); });
+      $('cls').value = cs[cur] ? cur : '';
+      $('stamp').textContent = '更新於 ' + new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      render();
+    }).catch(function (e) { $('stamp').textContent = '讀不到：' + e.message; });
+  }
+  function rows() { var c = $('cls').value; return S.rows.filter(function (a) { return !c || String(a.cls) === c; }); }
+
+  function render() {
+    var m = mod(), rs = rows();
+    if (!S.qid || !m.questions.some(function (x) { return x.id === S.qid; })) S.qid = m.questions[0].id;
+    $('qlist').textContent = '';
+    m.questions.forEach(function (x) {
+      var n = rs.filter(function (a) { return a.qid === x.id; }).length;
+      var b = el('button', 'qbtn' + (x.id === S.qid ? ' on' : ''), x.label.replace('關鍵問題', '關鍵'));
+      if (x.id.indexOf('fb_') === 0) b.textContent = { fb_work: '回饋：工作區', fb_key: '回饋：關鍵問題', fb_more: '回饋：還沒想通' }[x.id];
+      b.appendChild(el('span', 'n', n));
+      b.onclick = function () { S.qid = x.id; render(); };
+      $('qlist').appendChild(b);
+    });
+    var qq = q(), list = rs.filter(function (a) { return a.qid === S.qid; });
+    $('qlab').textContent = m.sub + '　' + qq.label; $('qprompt').textContent = qq.prompt;
+    var t = $('tally'); t.textContent = ''; t.hidden = qq.kind !== 'choice';
+    if (qq.kind === 'choice') {
+      var tot = list.filter(function (a) { return a.choice; }).length || 1;
+      qq.options.forEach(function (o) {
+        var n = list.filter(function (a) { return a.choice === o; }).length;
+        var r = el('div', 't'); r.appendChild(el('span', null, o));
+        var bw = el('div'); var bar = el('div', 'bar'); bar.style.width = (n / tot * 100) + '%'; bw.appendChild(bar); r.appendChild(bw);
+        r.appendChild(el('span', null, n + ' 人')); t.appendChild(r);
+      });
+    }
+    if ($('onlyStar').checked) list = list.filter(function (a) { return a.star; });
+    if ($('onlyPhoto').checked) list = list.filter(function (a) { return a.photo; });
+    list.sort(function (a, b) { return (a.cls + '').localeCompare(b.cls + '') || (+a.seat || 0) - (+b.seat || 0); });
+    var g = $('grid'); g.textContent = ''; $('empty').hidden = list.length > 0;
+    list.forEach(function (a) {
+      var c = el('div', 'card ans');
+      var w = el('div', 'who'); w.appendChild(el('span', null, a.cls + '・' + a.seat + ' 號　' + (a.name || '')));
+      var st = el('button', 'star' + (a.star ? ' on' : ''), a.star ? '★' : '☆'); st.title = '打星號，之後可以投影';
+      st.onclick = function () { st.disabled = true; var v = !a.star;
+        API.call({ action: 'star', code: S.code, id: a.id, star: v }).then(function (r) { if (r.ok) { a.star = v; render(); } }).catch(function () {}).then(function () { st.disabled = false; }); };
+      w.appendChild(st); c.appendChild(w);
+      if (a.choice) c.appendChild(el('span', 'ch', a.choice));
+      if (a.text) c.appendChild(el('p', 'tx', a.text));
+      var src = API.photoSrc(a.photo, 600);
+      if (src) { var im = el('img', 'thumb'); im.src = src; im.alt = a.name + ' 的照片'; im.loading = 'lazy'; im.onclick = function () { zoom(API.photoSrc(a.photo, 1600)); }; c.appendChild(im); }
+      if (a.rev > 1) c.appendChild(el('span', 'small muted', '改過 ' + (a.rev - 1) + ' 次'));
+      g.appendChild(c);
+    });
+    if (!$('viewP').hidden) progress();
+  }
+
+  function progress() {
+    var m = mod(), rs = rows(), who = {};
+    rs.forEach(function (a) { var k = a.cls + '|' + a.seat; (who[k] = who[k] || { cls: a.cls, seat: a.seat, name: a.name, q: {} }).q[a.qid] = a; });
+    var v = $('viewP'); v.textContent = '';
+    var keys = Object.keys(who).sort(function (x, y) { var a = who[x], b = who[y]; return (a.cls + '').localeCompare(b.cls + '') || (+a.seat || 0) - (+b.seat || 0); });
+    if (!keys.length) { v.appendChild(el('p', 'muted', '這一節還沒有人交。')); return; }
+    var tb = el('table'), hr = el('tr'); hr.appendChild(el('th', null, '學生'));
+    m.questions.forEach(function (x) { var th = el('th', null, x.id.indexOf('fb_') === 0 ? { fb_work: '回饋：工作區', fb_key: '回饋：關鍵', fb_more: '回饋：沒想通' }[x.id] : x.label.replace('關鍵問題', '關鍵').replace(/ (觀察|猜想|證明)/, '')); th.title = x.prompt; hr.appendChild(th); });
+    tb.appendChild(hr);
+    keys.forEach(function (k) {
+      var s = who[k], tr = el('tr'); tr.appendChild(el('td', null, s.cls + '・' + s.seat + '　' + (s.name || '')));
+      m.questions.forEach(function (x) { var a = s.q[x.id]; tr.appendChild(el('td', a && a.photo ? 'ok' : null, a ? (a.choice && x.kind === 'choice' ? a.choice : (a.photo ? '✓ 圖' : '✓')) : '')); });
+      tb.appendChild(tr);
+    });
+    v.appendChild(el('p', 'small muted', '共 ' + keys.length + ' 人交了這一節。'));
+    v.appendChild(tb);
+  }
+
+  function zoom(src) { var z = $('zoom'); z.querySelector('img').src = src; z.hidden = false; }
+  $('zoom').onclick = function () { $('zoom').hidden = true; };
+
+  function show() {
+    var qq = q(), list = rows().filter(function (a) { return a.qid === S.qid && a.star; });
+    if (!list.length) { alertMsg('先在回答上按 ☆ 打星號，再投影。'); return; }
+    S.showList = list; S.showAt = 0; $('show').hidden = false;
+    $('sLab').textContent = mod().sub + '　' + qq.label; $('sPrompt').textContent = qq.prompt; drawShow();
+  }
+  function alertMsg(t) { $('empty').hidden = false; $('empty').textContent = t; setTimeout(function () { $('empty').textContent = '這一題還沒有人回答。'; render(); }, 2500); }
+  function drawShow() {
+    var a = S.showList[S.showAt], st = $('stage'); st.textContent = '';
+    var col = el('div', 'stack');
+    if (a.choice) col.appendChild(el('div', 'ch', a.choice));
+    if (a.text) col.appendChild(el('p', 'big', a.text));
+    st.appendChild(col);
+    var src = API.photoSrc(a.photo, 1600); if (src) { var im = el('img'); im.src = src; im.alt = '學生的照片'; st.appendChild(im); }
+    $('sCount').textContent = (S.showAt + 1) + ' / ' + S.showList.length;
+    $('sWho').textContent = $('hideName').checked ? '' : a.cls + '・' + a.seat + ' 號　' + (a.name || '');
+  }
+  $('showBtn').onclick = show;
+  $('sPrev').onclick = function () { S.showAt = (S.showAt + S.showList.length - 1) % S.showList.length; drawShow(); };
+  $('sNext').onclick = function () { S.showAt = (S.showAt + 1) % S.showList.length; drawShow(); };
+  $('sClose').onclick = function () { $('show').hidden = true; };
+  $('hideName').onchange = drawShow;
+  document.addEventListener('keydown', function (e) {
+    if ($('show').hidden) return;
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); $('sNext').click(); }
+    if (e.key === 'ArrowLeft') $('sPrev').click();
+    if (e.key === 'Escape') $('sClose').click();
+  });
+
+  $('mod').onchange = function () { S.mod = $('mod').value; S.qid = null; store('iso-board-mod', S.mod); load(); };
+  $('cls').onchange = render;
+  $('reload').onclick = load;
+  $('onlyStar').onchange = render; $('onlyPhoto').onchange = render;
+  $('auto').onchange = function () { clearInterval(S.timer); if ($('auto').checked) S.timer = setInterval(load, 20000); };
+  $('tabQ').onclick = function () { $('viewQ').hidden = false; $('viewP').hidden = true; $('tabQ').classList.add('primary'); $('tabP').classList.remove('primary'); };
+  $('tabP').onclick = function () { $('viewQ').hidden = true; $('viewP').hidden = false; $('tabP').classList.add('primary'); $('tabQ').classList.remove('primary'); progress(); };
+
+  $('csv').onclick = function () {
+    var m = mod(), lab = {}; m.questions.forEach(function (x) { lab[x.id] = x.label + ' ' + x.prompt; });
+    var head = ['時間', '班級', '座號', '名字', '題號', '題目', '選擇', '回答', '照片', '星號', '改過幾次'];
+    var esc = function (s) { s = String(s == null ? '' : s); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    var lines = [head.join(',')].concat(rows().map(function (a) {
+      var ph = /^data:/.test(a.photo || '') ? '（範例模式照片）' : (a.photo ? 'https://drive.google.com/file/d/' + a.photo + '/view' : '');
+      return [a.time, a.cls, a.seat, a.name, a.qid, lab[a.qid] || '', a.choice, a.text, ph, a.star ? '★' : '', (a.rev || 1) - 1].map(esc).join(',');
+    }));
+    var blob = new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+    var u = URL.createObjectURL(blob), aa = document.createElement('a');
+    aa.href = u; aa.download = '金門有多大_' + m.id + ($('cls').value ? '_' + $('cls').value : '') + '.csv';
+    document.body.appendChild(aa); aa.click(); aa.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 1000);
+  };
+
+  if (API.demo && $('code').value === '') $('code').placeholder = '範例模式隨便填';
+  if ($('code').value) $('enter').click();
+})();
+</script>
+</body>
+</html>
