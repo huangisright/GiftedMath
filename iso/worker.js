@@ -1,4 +1,4 @@
-/* 金門有多大？回答牆：Cloudflare Worker（2026-12-01）
+/* 金門有多大？回答牆：Cloudflare Worker（2026-12-01；同日加展示頁 showcase、公開旗標 pub）
  *
  * 登入和 TRML 老師頁同一套：學校 Google 帳號（Firebase 專案 giftedmath-island）。
  *   前端送 key：「g:」加 Firebase ID token；Worker 向 Google 查這個 token 是誰。
@@ -36,6 +36,8 @@ async function schema(env) {
     env.DB.prepare('CREATE TABLE IF NOT EXISTS teachers (email TEXT PRIMARY KEY, name TEXT, time INTEGER)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS fails (k TEXT PRIMARY KEY, n INTEGER, exp INTEGER)')
   ]);
+  // 2026-12-01 加：公開到展示頁（和星號分開）
+  try { await env.DB.prepare('ALTER TABLE answers ADD COLUMN pub INTEGER DEFAULT 0').run(); } catch (e) { }
   schemaOk = true;
 }
 
@@ -127,8 +129,8 @@ async function submit(env, u, b) {
   if (stmts.length) await env.DB.batch(stmts);
   return { ok: true, saved };
 }
-const SEL = 'SELECT a.id, a.email, a.module, a.qid, a.choice, a.text, a.photo, a.star, a.rev, a.time, s.cls, s.seat, s.name FROM answers a LEFT JOIN students s ON s.email = a.email';
-const shape = r => ({ id: r.id, email: r.email, module: r.module, qid: r.qid, choice: r.choice || '', text: r.text || '', photo: r.photo || '', star: !!r.star, rev: r.rev, time: new Date(r.time).toISOString(), cls: r.cls || '', seat: r.seat || '', name: r.name || '' });
+const SEL = 'SELECT a.id, a.email, a.module, a.qid, a.choice, a.text, a.photo, a.star, a.pub, a.rev, a.time, s.cls, s.seat, s.name FROM answers a LEFT JOIN students s ON s.email = a.email';
+const shape = r => ({ id: r.id, email: r.email, module: r.module, qid: r.qid, choice: r.choice || '', text: r.text || '', photo: r.photo || '', star: !!r.star, pub: !!r.pub, rev: r.rev, time: new Date(r.time).toISOString(), cls: r.cls || '', seat: r.seat || '', name: r.name || '' });
 async function mine(env, u, b) {
   const rs = (await env.DB.prepare(SEL + ' WHERE a.email=? AND a.module=?').bind(u.email, clean(b.module, 10)).all()).results;
   return { ok: true, answers: rs.map(shape) };
@@ -147,6 +149,19 @@ async function star(env, b) {
   await env.DB.prepare('UPDATE answers SET star=? WHERE id=?').bind(b.star ? 1 : 0, clean(b.id, 40)).run();
   return { ok: true };
 }
+async function pub(env, b) {
+  await env.DB.prepare('UPDATE answers SET pub=? WHERE id=?').bind(b.pub ? 1 : 0, clean(b.id, 40)).run();
+  return { ok: true };
+}
+/* 展示頁：不用登入；只給公開的回答，只帶班級，不帶名字、座號、帳號。
+ * 成果（FINAL）：一位學生只要有一題公開，他的成果整份都會出來；g 是同一位學生的匿名分組碼。 */
+async function showcase(env) {
+  const q = 'SELECT a.id, a.email, a.module, a.qid, a.choice, a.text, a.photo, a.time, s.cls FROM answers a LEFT JOIN students s ON s.email = a.email ' +
+    "WHERE a.pub = 1 OR (a.module = 'FINAL' AND a.email IN (SELECT email FROM answers WHERE module = 'FINAL' AND pub = 1)) ORDER BY a.module, a.qid, s.cls";
+  const rs = (await env.DB.prepare(q).all()).results, gs = {};
+  for (const r of rs) if (!gs[r.email]) gs[r.email] = (await sha256hex('iso|' + r.email)).slice(0, 10);
+  return { ok: true, answers: rs.map(r => ({ id: r.id, g: gs[r.email], module: r.module, qid: r.qid, choice: r.choice || '', text: r.text || '', photo: r.photo || '', cls: r.cls || '', time: new Date(r.time).toISOString() })) };
+}
 async function teachers(env) {
   const rs = (await env.DB.prepare('SELECT email, name FROM teachers ORDER BY time').all()).results;
   return { ok: true, admin: ADMIN, list: rs };
@@ -159,6 +174,7 @@ async function students(env) {
 /* ---------- 入口 ---------- */
 async function handle(env, b, ip) {
   await schema(env);
+  if (b.action === 'showcase') return showcase(env);
   const u = await who(env, b.key, ip);
   if (u.error) return { ok: false, error: u.error, relogin: !!u.relogin };
   const a = b.action;
@@ -170,6 +186,7 @@ async function handle(env, b, ip) {
   if (a === 'login') return { ok: true, email: u.email, name: u.tname || u.name, role: u.role, via: u.via };
   if (a === 'list') return list(env, b);
   if (a === 'star') return star(env, b);
+  if (a === 'pub') return pub(env, b);
   if (a === 'students') return students(env);
   if (a === 'fixStudent') {
     const email = clean(b.email, 120).toLowerCase(); if (!email) return { ok: false, error: 'missing' };

@@ -84,6 +84,8 @@ window.ISO_API = (function () {
     if (b.action === 'login') return { ok: true, role: 'admin', via: 'demo', name: '範例模式' };
     if (b.action === 'list') return { ok: true, answers: v.filter(function (x) { return (!b.module || x.module === b.module) && (!b.cls || x.cls === b.cls); }) };
     if (b.action === 'star') { v.forEach(function (x) { if (x.id === b.id) x.star = !!b.star; }); keep(v); return { ok: true }; }
+    if (b.action === 'pub') { v.forEach(function (x) { if (x.id === b.id) x.pub = !!b.pub; }); keep(v); return { ok: true }; }
+    if (b.action === 'showcase') return { ok: true, answers: v.filter(function (x) { return x.pub || (x.module === 'FINAL' && v.some(function (y) { return y.module === 'FINAL' && y.pub && y.cls === x.cls && y.seat === x.seat; })); }).map(function (x) { return { id: x.id, g: x.cls + '-' + x.seat, module: x.module, qid: x.qid, choice: x.choice, text: x.text, photo: x.photo, cls: x.cls, time: x.time }; }) };
     if (b.action === 'teachers') return { ok: true, admin: '（範例模式）', list: [] };
     if (b.action === 'students') return { ok: true, list: p ? [{ email: 'demo', cls: p.cls, seat: p.seat, name: p.name }] : [] };
     return { ok: false, error: '範例模式不能做這件事。' };

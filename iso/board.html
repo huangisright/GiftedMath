@@ -29,6 +29,8 @@
 .ans img{cursor:zoom-in}
 .star{border:none;padding:2px 6px;font-size:1.3rem;line-height:1;color:var(--ink-3)}
 .star.on{color:var(--orange)}
+.pubBtn{padding:1px 9px;font-size:.8rem}
+.pubBtn.on{background:var(--green);color:var(--paper);border-color:var(--green)}
 .star:hover:not(:disabled){background:transparent}
 table{border-collapse:collapse;width:100%;font-size:.92rem}
 th,td{border-bottom:1.5px dashed var(--edge-soft);padding:6px 8px;text-align:center}
@@ -86,6 +88,8 @@ th:first-child,td:first-child{text-align:left;white-space:nowrap}
         <div class="row">
           <label class="row small" style="gap:6px"><input type="checkbox" id="onlyStar"> 只看打星號的</label>
           <label class="row small" style="gap:6px"><input type="checkbox" id="onlyPhoto"> 只看有照片的</label>
+          <label class="row small" style="gap:6px"><input type="checkbox" id="onlyPub"> 只看已公開的</label>
+          <a class="small" href="show.html" target="_blank" rel="noopener">開展示頁</a>
           <span style="flex:1"></span>
           <button id="showBtn">投影展示星號的回答</button>
         </div>
@@ -201,6 +205,7 @@ th:first-child,td:first-child{text-align:left;white-space:nowrap}
     }
     if ($('onlyStar').checked) list = list.filter(function (a) { return a.star; });
     if ($('onlyPhoto').checked) list = list.filter(function (a) { return a.photo; });
+    if ($('onlyPub').checked) list = list.filter(function (a) { return a.pub; });
     list.sort(function (a, b) { return (a.cls + '').localeCompare(b.cls + '') || (+a.seat || 0) - (+b.seat || 0); });
     var g = $('grid'); g.textContent = ''; $('empty').hidden = list.length > 0;
     list.forEach(function (a) {
@@ -209,7 +214,11 @@ th:first-child,td:first-child{text-align:left;white-space:nowrap}
       var st = el('button', 'star' + (a.star ? ' on' : ''), a.star ? '★' : '☆'); st.title = '打星號，之後可以投影';
       st.onclick = function () { st.disabled = true; var v = !a.star;
         API.call({ action: 'star', id: a.id, star: v }).then(function (r) { if (r.ok) { a.star = v; render(); } }).catch(function () {}).then(function () { st.disabled = false; }); };
-      w.appendChild(st); c.appendChild(w);
+      var pb = el('button', 'pubBtn' + (a.pub ? ' on' : ''), a.pub ? '已公開' : '公開'); pb.title = '放上展示頁（不顯示名字）';
+      pb.onclick = function () { pb.disabled = true; var v = !a.pub;
+        API.call({ action: 'pub', id: a.id, pub: v }).then(function (r) { if (r.ok) { a.pub = v; render(); } }).catch(function () {}).then(function () { pb.disabled = false; }); };
+      var bx = el('span', 'row'); bx.style.gap = '4px'; bx.appendChild(pb); bx.appendChild(st);
+      w.appendChild(bx); c.appendChild(w);
       if (a.choice) c.appendChild(el('span', 'ch', a.choice));
       if (a.text) c.appendChild(el('p', 'tx', a.text));
       var src = API.photoSrc(a.photo, 600);
@@ -273,7 +282,7 @@ th:first-child,td:first-child{text-align:left;white-space:nowrap}
   $('mod').onchange = function () { S.mod = $('mod').value; S.qid = null; store('iso-board-mod', S.mod); load(); };
   $('cls').onchange = render;
   $('reload').onclick = load;
-  $('onlyStar').onchange = render; $('onlyPhoto').onchange = render;
+  $('onlyStar').onchange = render; $('onlyPhoto').onchange = render; $('onlyPub').onchange = render;
   $('auto').onchange = function () { clearInterval(S.timer); if ($('auto').checked) S.timer = setInterval(load, 20000); };
   function tab(which) {
     ['Q', 'P', 'S', 'T'].forEach(function (k) { $('view' + k).hidden = k !== which; $('tab' + k).classList.toggle('primary', k === which); });
