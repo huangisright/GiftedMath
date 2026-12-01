@@ -1239,6 +1239,39 @@ function anaWeeks(rows,sid){ var to=$('anTo').value, out=[];
   for(var k=3;k>=0;k--){ var t=anaAddDays(to,-7*k), f=anaAddDays(t,-6), n=0, ok=0;
     rows.forEach(function(x){ if(x.sid===sid&&x.day>=f&&x.day<=t){ n++; if(x.ok) ok++; } }); out.push({f:f,t:t,n:n,ok:ok}); }
   return out; }
+/* ---------- 四、依年級看強弱（2026-12-01）：整季的競速、個人第一次作答，不受上面的週次限制 ----------
+ * 年級來自試算表 roster 的 H 欄「年級」（填 7、8、9）。用途：分配團體賽誰先接哪類題。 */
+function anaGradeOf(p){ var g=String(p.grade||'').replace(/[^0-9]/g,''); return /^[789]$/.test(g)?g:''; }
+function anaGrade(all,roster){
+  var G=['7','8','9'], gName={'7':'七年級','8':'八年級','9':'九年級'}, gOf={}, missing=[];
+  roster.forEach(function(p){ var g=anaGradeOf(p); if(g) gOf[p.id]=g; else missing.push(p.team+'・'+p.name); });
+  var h='<div class="sheet"><h2>四、依年級看強弱</h2><div class="sub">整季累計（不受上面週次限制），只算競速、個人的第一次作答。答對率 3 題以上才換成百分比。用來分配團體賽誰先接哪類題。</div>';
+  if(!Object.keys(gOf).length) return h+'<div class="err" style="margin-top:8px">還沒有年級資料：到試算表 roster 工作表的 H 欄「年級」填 7、8、9，存好後重新整理這一頁。</div></div>';
+  if(!('grade' in (roster[0]||{}))) h+='<div class="err">後端還沒回傳年級，請先部署新版 Apps Script。</div>';
+  var topics=uniq(all.map(function(x){return x.topic;})).sort();
+  var cnt=G.map(function(g){ return roster.filter(function(p){return gOf[p.id]===g;}).length; });
+  h+='<div class="tbl-wrap"><table class="an-t"><tr><th>題型</th>'+G.map(function(g,i){return '<th class="n">'+gName[g]+'<div class="sub">'+cnt[i]+' 人</div></th>';}).join('')+'</tr>';
+  topics.forEach(function(tp){
+    var cells=G.map(function(g){ var L=all.filter(function(x){return x.topic===tp&&gOf[x.sid]===g;}), ok=L.filter(function(x){return x.ok;}).length; return {n:L.length,ok:ok,r:L.length>=3?ok/L.length:-1}; });
+    var best=Math.max.apply(null,cells.map(function(c){return c.r;}));
+    h+='<tr><td>'+esc(tp)+'</td>'+cells.map(function(c){ return '<td class="n"'+(c.r>=0&&c.r===best?' style="font-weight:700;color:var(--moss)"':'')+'>'+anaPct(c.ok,c.n)+'</td>'; }).join('')+'</tr>';
+  });
+  h+='</table></div><div class="sub">每一列最高的年級以綠色粗體標出。</div>';
+  // 每隊：隊員的年級＋各自最強的兩個題型
+  var teams=uniq(roster.map(function(p){return p.team;}));
+  h+='<h2 style="margin-top:14px">各隊隊員的強項</h2><div class="sub">每人列答對率最高的兩個題型（至少作答 3 題才列）。</div><div class="tbl-wrap"><table class="an-t"><tr><th>隊</th><th>隊員（年級）</th><th>強項</th></tr>';
+  teams.forEach(function(t){
+    roster.filter(function(p){return p.team===t;}).sort(function(a,b){return (gOf[b.id]||'0').localeCompare(gOf[a.id]||'0');}).forEach(function(p,i,arr){
+      var by={}; all.forEach(function(x){ if(x.sid!==p.id) return; var b=by[x.topic]||(by[x.topic]={n:0,ok:0}); b.n++; if(x.ok) b.ok++; });
+      var top=Object.keys(by).filter(function(k){return by[k].n>=3;}).sort(function(a,b){return by[b].ok/by[b].n-by[a].ok/by[a].n||by[b].n-by[a].n;}).slice(0,2);
+      h+='<tr>'+(i===0?'<td rowspan="'+arr.length+'"><b>'+esc(t)+'</b></td>':'')+'<td>'+esc(p.name)+'（'+(gOf[p.id]?gName[gOf[p.id]]:'<span class="low">未填</span>')+'）</td><td>'+
+        (top.length?top.map(function(k){return esc(k)+' '+Math.round(by[k].ok/by[k].n*100)+'%';}).join('、'):'<span class="muted">資料還不夠</span>')+'</td></tr>';
+    });
+  });
+  h+='</table></div>';
+  if(missing.length) h+='<div class="sub low">還沒填年級：'+missing.map(esc).join('、')+'</div>';
+  return h+'</div>';
+}
 function renderAna(){
   anaDefaults();
   var from=$('anFrom').value, to=$('anTo').value, y=$('fYear').value, team=$('fTeam').value;
@@ -1271,6 +1304,7 @@ function renderAna(){
     if(open) h+='<tr class="an-det"><td colspan="'+(5+ANA_COLS.length)+'">'+anaDetail(p,mine,all,W)+'</td></tr>';
   });
   h+='</table></div></div>';
+  h+=anaGrade(all,roster);
   $('anOut').innerHTML=h;
   wireAna(roster,all);
 }
