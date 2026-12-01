@@ -1241,13 +1241,22 @@ function anaWeeks(rows,sid){ var to=$('anTo').value, out=[];
   return out; }
 /* ---------- 四、依年級看強弱（2026-12-01）：整季的競速、個人第一次作答，不受上面的週次限制 ----------
  * 年級來自試算表 roster 的 H 欄「年級」（填 7、8、9）。用途：分配團體賽誰先接哪類題。 */
+var anaGradeTried=false;
 function anaGradeOf(p){ var g=String(p.grade||'').replace(/[^0-9]/g,''); return /^[789]$/.test(g)?g:''; }
 function anaGrade(all,roster){
   var G=['7','8','9'], gName={'7':'七年級','8':'八年級','9':'九年級'}, gOf={}, missing=[];
   roster.forEach(function(p){ var g=anaGradeOf(p); if(g) gOf[p.id]=g; else missing.push(p.team+'・'+p.name); });
   var h='<div class="sheet"><h2>四、依年級看強弱</h2><div class="sub">整季累計（不受上面週次限制），只算競速、個人的第一次作答。答對率 3 題以上才換成百分比。用來分配團體賽誰先接哪類題。</div>';
+  if(roster.length&&!('grade' in roster[0])){
+    var C=window.TRML_CONFIG||{};
+    if(C.gasUrl&&!anaGradeTried){ anaGradeTried=true;
+      postJ(C.gasUrl,{action:'report',key:tkey()}).then(function(d){ if(!d||!d.roster) return; var m={};
+        d.roster.forEach(function(r){ m[r.year+'|'+r.id]=r.grade||''; });
+        data.roster.forEach(function(r){ r.grade=m[r.year+'|'+r.id]||''; }); renderAna(); });
+      return h+'<div class="muted" style="margin-top:8px">讀取年級中…</div></div>'; }
+    return h+'<div class="err" style="margin-top:8px">後端還沒回傳年級。</div></div>';
+  }
   if(!Object.keys(gOf).length) return h+'<div class="err" style="margin-top:8px">還沒有年級資料：到試算表 roster 工作表的 H 欄「年級」填 7、8、9，存好後重新整理這一頁。</div></div>';
-  if(!('grade' in (roster[0]||{}))) h+='<div class="err">後端還沒回傳年級，請先部署新版 Apps Script。</div>';
   var topics=uniq(all.map(function(x){return x.topic;})).sort();
   var cnt=G.map(function(g){ return roster.filter(function(p){return gOf[p.id]===g;}).length; });
   h+='<div class="tbl-wrap"><table class="an-t"><tr><th>題型</th>'+G.map(function(g,i){return '<th class="n">'+gName[g]+'<div class="sub">'+cnt[i]+' 人</div></th>';}).join('')+'</tr>';
