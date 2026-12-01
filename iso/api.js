@@ -1,44 +1,112 @@
-/* 回答牆的資料存取：有 apiUrl 就送 Apps Script，沒有就是範例模式（存在這台瀏覽器）。 */
+/* 回答牆的資料存取與登入。
+ * 有 apiUrl：送到 Cloudflare Worker（worker.js），用學校 Google 帳號登入（Firebase，和 TRML、探索島同一個專案）；
+ *            老師另外可以用備用代碼。
+ * 沒有 apiUrl：範例模式，不用登入，答案只存在這台裝置的瀏覽器。 */
 window.ISO_API = (function () {
-  var url = (window.ISO_CONFIG && window.ISO_CONFIG.apiUrl) || '';
+  var url = ((window.ISO_CONFIG && window.ISO_CONFIG.apiUrl) || '').replace(/\/+$/, '');
   var demo = url.indexOf('https://') !== 0;
-  var KEY = 'iso-demo-answers';
+  var KEY = 'iso-demo-answers', PKEY = 'iso-demo-profile';
 
-  function load() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
-  function keep(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  function lget(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lset(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+  function ldel(k) { try { localStorage.removeItem(k); } catch (e) { } }
+
+  /* ---------- 登入 ---------- */
+  var FB_CFG = { apiKey: 'AIzaSyADSoa44HY5q0mM42Ezuomw5FmnFRA5JRM', authDomain: 'giftedmath-island.firebaseapp.com', projectId: 'giftedmath-island', appId: '1:12080862626:web:67b6a3d714ba46bfc20efb' };
+  var FBV = 'https://www.gstatic.com/firebasejs/11.0.2/';
+  var FB = null, TOK = '', USER = null, CODE = '', ready = null;
+  function fb() {
+    if (!FB) FB = Promise.all([import(FBV + 'firebase-app.js'), import(FBV + 'firebase-auth.js')]).then(function (m) {
+      var app = m[0].initializeApp(FB_CFG, 'iso'), auth = m[1].getAuth(app);
+      ready = new Promise(function (res) {
+        var first = true;
+        m[1].onIdTokenChanged(auth, function (u) {
+          USER = u || null;
+          var done = function () { if (first) { first = false; res(USER); } };
+          if (u) u.getIdToken().then(function (t) { TOK = t; done(); }, done); else { TOK = ''; done(); }
+        });
+      });
+      setInterval(function () { if (auth.currentUser) auth.currentUser.getIdToken().then(function (t) { TOK = t; }); }, 10 * 60 * 1000);
+      return { m: m[1], auth: auth };
+    });
+    return FB;
+  }
+  /* 頁面一打開：看這台瀏覽器是不是已經登入過 */
+  function restore() {
+    if (demo) return Promise.resolve(null);
+    if (lget('iso-code')) { CODE = lget('iso-code'); return Promise.resolve({ via: 'code' }); }
+    return fb().then(function () { return ready; }).then(function (u) { return u ? { via: 'google', email: u.email, name: u.displayName || '' } : null; });
+  }
+  function google() {
+    return fb().then(function (F) {
+      var p = new F.m.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+      return F.m.signInWithPopup(F.auth, p);
+    }).then(function (r) { USER = r.user; return r.user.getIdToken(); })
+      .then(function (t) { TOK = t; CODE = ''; ldel('iso-code'); return { via: 'google', email: USER.email, name: USER.displayName || '' }; })
+      .catch(function (e) {
+        var c = String(e && e.code || e && e.message || e);
+        throw new Error(/popup-blocked/.test(c) ? '瀏覽器擋了登入視窗，請允許彈出視窗後再按一次'
+          : /popup-closed|cancelled/.test(c) ? '登入視窗被關掉了' : c);
+      });
+  }
+  function useCode(c) { CODE = String(c || '').trim(); TOK = ''; }
+  function keepCode() { if (CODE) lset('iso-code', CODE); }
+  function logout() {
+    ldel('iso-code'); CODE = ''; TOK = '';
+    if (demo || !FB) return Promise.resolve();
+    return fb().then(function (F) { return F.m.signOut(F.auth); });
+  }
+  function key() { return CODE || (TOK ? 'g:' + TOK : ''); }
+
+  /* ---------- 範例模式 ---------- */
+  function load() { try { return JSON.parse(lget(KEY) || '[]'); } catch (e) { return []; } }
+  function keep(v) { return lset(KEY, JSON.stringify(v)); }
   function uid() { return Math.random().toString(36).slice(2, 10); }
-
+  function prof() { try { return JSON.parse(lget(PKEY) || 'null'); } catch (e) { return null; } }
   function local(b) {
-    var v = load();
+    var v = load(), p = prof();
+    var mineOf = function (x) { return p && x.cls === p.cls && x.seat === p.seat; };
+    if (b.action === 'me') return { ok: true, email: 'demo', role: 'admin', profile: p };
+    if (b.action === 'profile') { p = { cls: b.cls, seat: b.seat, name: b.name }; lset(PKEY, JSON.stringify(p)); return { ok: true, profile: p }; }
     if (b.action === 'submit') {
+      if (!p) return { ok: false, error: '請先填班級、座號、名字。' };
       var now = new Date().toISOString();
       (b.answers || []).forEach(function (a) {
-        var r = v.filter(function (x) { return x.cls === b.cls && x.seat === b.seat && x.module === b.module && x.qid === a.qid; })[0];
+        var r = v.filter(function (x) { return mineOf(x) && x.module === b.module && x.qid === a.qid; })[0];
         var photo = a.photo || (a.keepPhoto && r ? r.photo : '');
-        if (r) { r.time = now; r.name = b.name; r.choice = a.choice || ''; r.text = a.text || ''; r.photo = photo; r.rev = (r.rev || 1) + 1; }
-        else v.push({ id: uid(), time: now, cls: b.cls, seat: b.seat, name: b.name, module: b.module, qid: a.qid, choice: a.choice || '', text: a.text || '', photo: photo, star: false, rev: 1 });
+        if (r) { r.time = now; r.name = p.name; r.choice = a.choice || ''; r.text = a.text || ''; r.photo = photo; r.rev = (r.rev || 1) + 1; }
+        else v.push({ id: uid(), time: now, cls: p.cls, seat: p.seat, name: p.name, module: b.module, qid: a.qid, choice: a.choice || '', text: a.text || '', photo: photo, star: false, rev: 1 });
       });
       if (!keep(v)) return { ok: false, error: '這台裝置的空間不夠，照片太多了。範例模式只適合試用。' };
       return { ok: true };
     }
-    if (b.action === 'mine') return { ok: true, answers: v.filter(function (x) { return x.cls === b.cls && x.seat === b.seat && x.module === b.module; }) };
-    if (b.action === 'login') return { ok: true };
+    if (b.action === 'mine') return { ok: true, answers: v.filter(function (x) { return mineOf(x) && x.module === b.module; }) };
+    if (b.action === 'login') return { ok: true, role: 'admin', via: 'demo', name: '範例模式' };
     if (b.action === 'list') return { ok: true, answers: v.filter(function (x) { return (!b.module || x.module === b.module) && (!b.cls || x.cls === b.cls); }) };
     if (b.action === 'star') { v.forEach(function (x) { if (x.id === b.id) x.star = !!b.star; }); keep(v); return { ok: true }; }
-    return { ok: false, error: 'unknown_action' };
+    if (b.action === 'teachers') return { ok: true, admin: '（範例模式）', list: [] };
+    if (b.action === 'students') return { ok: true, list: p ? [{ email: 'demo', cls: p.cls, seat: p.seat, name: p.name }] : [] };
+    return { ok: false, error: '範例模式不能做這件事。' };
   }
 
   function call(b) {
     if (demo) return new Promise(function (res) { setTimeout(function () { res(local(b)); }, 150); });
-    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(b) })
-      .then(function (r) { return r.json(); });
+    var send = function () {
+      var body = Object.assign({}, b, { key: key() });
+      return fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); });
+    };
+    // Google 的 token 一小時換一次：過期就換一張再送一次
+    return send().then(function (r) {
+      if (r && r.relogin && !CODE && USER) return USER.getIdToken(true).then(function (t) { TOK = t; return send(); });
+      return r;
+    });
   }
 
-  /* 照片：雲端模式存的是 Google 雲端硬碟的檔案 id，範例模式存的是圖片本身 */
-  function photoSrc(p, w) {
+  /* 照片：雲端模式存的是照片編號，範例模式存的是圖片本身 */
+  function photoSrc(p) {
     if (!p) return '';
     if (/^data:image\//.test(p)) return p;
-    if (/^[\w-]{10,}$/.test(p)) return 'https://drive.google.com/thumbnail?id=' + p + '&sz=w' + (w || 1000);
+    if (/^[0-9a-f]{24}$/.test(p)) return url + '/p/' + p;
     return '';
   }
 
@@ -50,12 +118,12 @@ window.ISO_API = (function () {
         var s = Math.min(1, 1400 / Math.max(img.width, img.height));
         var c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
-        res(c.toDataURL('image/jpeg', demo ? 0.6 : 0.82));
+        res(c.toDataURL('image/jpeg', demo ? 0.6 : 0.78));
       };
       img.onerror = function () { URL.revokeObjectURL(u); rej(new Error('讀不到這張照片')); };
       img.src = u;
     });
   }
 
-  return { demo: demo, call: call, photoSrc: photoSrc, shrink: shrink };
+  return { demo: demo, call: call, photoSrc: photoSrc, shrink: shrink, restore: restore, google: google, useCode: useCode, keepCode: keepCode, logout: logout };
 })();

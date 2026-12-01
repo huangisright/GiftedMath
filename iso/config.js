@@ -1,5 +1,5 @@
-/* 部署 Apps Script（見 apps-script.gs 最上面的步驟）後，把網址貼在 apiUrl 的引號裡。
- * 留空就是範例模式：資料只存在這台裝置的瀏覽器，學生頁和老師頁要在同一台、同一個瀏覽器開才看得到。 */
+/* 回答牆後端：Cloudflare Worker（原始碼 worker.js，部署在 Cloudflare 帳號的 Workers「iso」，資料庫 D1「iso」）。
+ * 留空就是範例模式：不用登入，資料只存在這台裝置的瀏覽器。 */
 window.ISO_CONFIG = {
-  apiUrl: ''
+  apiUrl: 'https://iso.kb5936.workers.dev'
 };
