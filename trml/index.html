@@ -37,7 +37,7 @@
   .fold ul,.fold ol{margin:0;padding-left:1.3em}
   .fold li{margin:3px 0}
   .fold p{margin:0}
-  .fold table td,.fold table th{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:top}
+  .fold table td,.fold table th{white-space:normal;border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:top}
   .fold table th{color:var(--muted);font-weight:500;font-size:.85rem}
   .fold .note{background:var(--ochre-soft);border-radius:4px;padding:10px 12px;font-size:.92rem}
   .fold .grade{border:1px solid var(--line);border-radius:6px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
@@ -47,6 +47,8 @@
   .fold .g-tag.do{color:var(--indigo);border:1px solid var(--indigo)}
   .fold .g-tag.skip{color:var(--ochre);border:1px solid var(--ochre)}
   .fold .g-row p{line-height:1.65}
+  .fold .btn-card{gap:4px;padding:10px 14px}
+  .fold .btn-card p,.fold .btn-card li{line-height:1.65}
   </style>
 
   <details class="fold">
@@ -118,14 +120,30 @@
       </ul>
 
       <h3>三、各個按鈕</h3>
-      <table>
-        <tr><th>按這個</th><th>要知道的事</th></tr>
-        <tr><td><b>競速練習</b></td><td>前半、後半各 13 題 23 分鐘，或全卷 26 題 45 分鐘。一題一頁，可以跳題。</td></tr>
-        <tr><td><b>個人賽</b></td><td>4 回合，每回合 2 題 7 分鐘。時間到自動進下一回合，前面的回合不能再改。</td></tr>
-        <tr><td><b>團體賽</b></td><td>輸入老師唸的通關密碼。一隊交一份：第一個按「開始計時」的人作答，其他人到他的裝置一起討論。證明題可以打字，也可以寫在紙上拍照上傳（最多 3 張）。</td></tr>
-        <tr><td><b>我的分析</b></td><td>用分析密碼登入（不是隊伍代碼）。</td></tr>
-        <tr><td><b>看詳解</b></td><td>選卷子、用隊伍代碼登入，不用作答就能看答案、核心關鍵和詳解。老師開放後才看得到。</td></tr>
-      </table>
+      <div class="grade btn-card">
+        <div class="g-name">競速練習</div>
+        <p>前半、後半各 13 題 23 分鐘，或全卷 26 題 45 分鐘。一題一頁，可以跳題。</p>
+      </div>
+      <div class="grade btn-card">
+        <div class="g-name">個人賽</div>
+        <p>4 回合，每回合 2 題 7 分鐘。時間到自動進下一回合，前面的回合不能再改。</p>
+      </div>
+      <div class="grade btn-card">
+        <div class="g-name">團體賽</div>
+        <ul>
+          <li>輸入老師唸的通關密碼。</li>
+          <li>一隊交一份：第一個按「開始計時」的人作答，其他人到他的裝置一起討論。</li>
+          <li>證明題可以打字，也可以寫在紙上拍照上傳（最多 3 張）。</li>
+        </ul>
+      </div>
+      <div class="grade btn-card">
+        <div class="g-name">我的分析</div>
+        <p>用分析密碼登入（不是隊伍代碼）。</p>
+      </div>
+      <div class="grade btn-card">
+        <div class="g-name">看詳解</div>
+        <p>選卷子、用隊伍代碼登入，不用作答就能看答案、核心關鍵和詳解。老師開放後才看得到。</p>
+      </div>
 
       <h3>四、答案怎麼輸入</h3>
       <table>
