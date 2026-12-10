@@ -40,6 +40,13 @@
   .fold table td,.fold table th{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:top}
   .fold table th{color:var(--muted);font-weight:500;font-size:.85rem}
   .fold .note{background:var(--ochre-soft);border-radius:4px;padding:10px 12px;font-size:.92rem}
+  .fold .grade{border:1px solid var(--line);border-radius:6px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+  .fold .g-name{font-family:var(--f-display);font-weight:700;font-size:1rem}
+  .fold .g-row{display:flex;flex-direction:column;gap:3px}
+  .fold .g-tag{align-self:flex-start;font-size:.8rem;font-weight:700;padding:1px 8px;border-radius:999px}
+  .fold .g-tag.do{color:var(--indigo);border:1px solid var(--indigo)}
+  .fold .g-tag.skip{color:var(--ochre);border:1px solid var(--ochre)}
+  .fold .g-row p{line-height:1.65}
   </style>
 
   <details class="fold">
@@ -53,13 +60,22 @@
         <li><b>題目的圖都是示意圖。</b>不能量，也不能用看的判斷。</li>
       </ul>
 
-      <h3>二、照年級打</h3>
-      <table>
-        <tr><th style="width:4.5em">年級</th><th>先做</th><th>先跳過、留到最後</th></tr>
-        <tr><td><b>七年級</b></td><td>因數倍數、餘數、計數（一個一個數）、找規律、方程式應用、平均數。很多題不需要新工具，用列舉、畫圖、代數字就做得出來。</td><td>要用到圓、相似、二次方程式的題目。跳過不是放棄，是把時間留給拿得到的分數。</td></tr>
-        <tr><td><b>八年級</b></td><td>乘法公式變形、因式分解、根號、畢氏定理、數列。幾何先拿面積題：「等高三角形，面積比＝底的比」很好用。</td><td>需要圓的角與弧、相似比的題目。</td></tr>
-        <tr><td><b>九年級</b></td><td>圓（圓周角、切線、圓冪）、相似、幾何證明。三年的內容只有你都學過。</td><td>算到一半卡住的長計算，先標記，回頭再算。</td></tr>
-      </table>
+      <h3>二、依年級建議策略</h3>
+      <div class="grade">
+        <div class="g-name">七年級</div>
+        <div class="g-row"><span class="g-tag do">先做</span><p>因數倍數、餘數、計數（一個一個數）、找規律、方程式應用、平均數。很多題不需要新工具，用列舉、畫圖、代數字就做得出來。</p></div>
+        <div class="g-row"><span class="g-tag skip">先跳過、留到最後</span><p>要用到圓、相似、二次方程式的題目。跳過不是放棄，是把時間留給拿得到的分數。</p></div>
+      </div>
+      <div class="grade">
+        <div class="g-name">八年級</div>
+        <div class="g-row"><span class="g-tag do">先做</span><p>乘法公式變形、因式分解、根號、畢氏定理、數列。幾何先拿面積題：「等高三角形，面積比＝底的比」很好用。</p></div>
+        <div class="g-row"><span class="g-tag skip">先跳過、留到最後</span><p>需要圓的角與弧、相似比的題目。</p></div>
+      </div>
+      <div class="grade">
+        <div class="g-name">九年級</div>
+        <div class="g-row"><span class="g-tag do">先做</span><p>圓（圓周角、切線、圓冪）、相似、幾何證明。三年的內容只有你都學過。</p></div>
+        <div class="g-row"><span class="g-tag skip">先跳過、留到最後</span><p>算到一半卡住的長計算，先標記，回頭再算。</p></div>
+      </div>
 
       <h3>三、團體賽 25 分鐘怎麼分工</h3>
       <ol>
