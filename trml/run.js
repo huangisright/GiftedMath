@@ -80,11 +80,51 @@ function meta(s){
   if(KIND==='個人') return Math.ceil(cnt/2)+' 回合・每回合 2 題・'+s.minutes+' 分鐘';
   return cnt+' 題・'+s.minutes+' 分鐘';
 }
+/* 卷子分類收納（2026-12-10）：模擬測驗／每週進度／專題練習／額外練習，各自可收合；
+ * 一個年度有好幾份（競速的前半、後半、全卷）時，年度再收成一層。展開或收起會記在這台裝置。 */
+var FOLD_KEY='trml-fold'+SUF;
+var GROUPS=[
+  {key:'mock',title:'模擬測驗',desc:'照正式比賽的題數與時間（填答時間多給一點），當作賽前的最後一次演練。',open:true},
+  {key:'main',title:'每週進度',desc:'每週至少完成一個年度。順序 2025 → 2023 → 2022 → 2021，可以提前寫後面的年度。',open:true},
+  {key:'zt',title:'專題練習',desc:'同一招的題目集中練：2015～2019 的題目依解題方法分成十二個專題，每份 7～10 題。哪一招常卡住，就寫那一份。',open:false},
+  {key:'extra',title:'額外練習（2015～2019）',desc:'想多練的人自由寫，不算每週進度。',open:false},
+  {key:'other',title:'其他',desc:'',open:false}
+];
+function yearOf(s){ var m=String(s.id||'').match(/^(20\d\d)/)||String(s.title||'').match(/(20\d\d)/); return m?m[1]:''; }
+function groupOf(s){
+  if(/模擬測驗/.test(s.title||'')) return 'mock';
+  if(/^zt/i.test(s.id||'')||/^專題練習/.test(s.title||'')) return 'zt';
+  var y=yearOf(s); if(!y) return 'other';
+  return +y<=2019?'extra':'main';
+}
+function groupHtml(card,hist,team,name){
+  var fold=load(FOLD_KEY)||{}, by={};
+  cfg.sets.forEach(function(s,i){ var g=groupOf(s); (by[g]=by[g]||[]).push(i); });
+  var done=function(i){ var s=cfg.sets[i]; return !!hist[s.id+'|'+team+'|'+name]; };
+  var tally=function(ids){ var n=ids.filter(done).length, st=function(k){ return ids.filter(function(i){ var s=cfg.sets[i]; return !isOpen(s)&&(s.status==='scheduled')===(k==='s'); }).length; }, lk=st('l'), sc=st('s');
+    return ids.length+' 份'+(n?'・已交 '+n:'')+(lk?'・'+lk+' 份要通關密碼':'')+(sc?'・'+sc+' 份還沒開放':''); };
+  var isOpenFold=function(key,def){ return key in fold?!!fold[key]:def; };
+  var firstTodo=null;
+  return GROUPS.filter(function(g){ return by[g.key]; }).map(function(g){
+    var ids=by[g.key], years=[], yset={};
+    ids.forEach(function(i){ var y=yearOf(cfg.sets[i])||'—'; if(!yset[y]){ yset[y]=[]; years.push(y); } yset[y].push(i); });
+    var nested=(g.key==='main'||g.key==='extra')&&years.some(function(y){ return yset[y].length>1; });
+    var inner;
+    if(nested) inner=years.map(function(y){
+      var ys=yset[y], allDone=ys.every(done), def=false;
+      if(g.key==='main'&&!allDone&&firstTodo===null){ firstTodo=y; def=true; }
+      return '<details class="sgrp sub" data-fold="'+g.key+'-'+y+'"'+(isOpenFold(g.key+'-'+y,def)?' open':'')+'><summary><b>'+esc(y)+'</b><span class="gmeta">'+tally(ys)+'</span></summary>'+
+        '<div class="sets">'+ys.map(card).join('')+'</div></details>';
+    }).join('');
+    else inner='<div class="sets">'+ids.map(card).join('')+'</div>';
+    return '<details class="sgrp" data-fold="'+g.key+'"'+(isOpenFold(g.key,g.open)?' open':'')+'><summary><b>'+esc(g.title)+'</b><span class="gmeta">'+tally(ids)+'</span></summary>'+
+      (g.desc?'<div class="gdesc">'+esc(g.desc)+'</div>':'')+inner+'</details>';
+  }).join('');
+}
 function renderSets(){
   var hist=load(HIST_KEY)||{}, team=$('team').value, name=$('name').value, ready=!!(team&&name);
   if(!cfg.sets.length){ $('sets').innerHTML='<div class="muted">目前沒有開放的卷子。</div>'; return; }
-  var order=cfg.sets.map(function(s,i){return i;}).sort(function(a,b){ return (isOpen(cfg.sets[b])?1:0)-(isOpen(cfg.sets[a])?1:0) || a-b; });
-  $('sets').innerHTML=order.map(function(i){
+  var card=function(i){
     var s=cfg.sets[i], n=hist[s.id+'|'+team+'|'+name];
     var head='<b>'+esc(s.title)+'</b><div class="meta">'+meta(s)+'</div>'+(s.note?'<div class="note">'+esc(s.note)+'</div>':'');
     if(isOpen(s)) return '<div class="set">'+head+
@@ -94,7 +134,10 @@ function renderSets(){
     return '<div class="set locked">'+head+'<div class="lock">需要通關密碼</div>'+
       '<div class="unlock"><input type="text" id="pass-'+i+'" autocomplete="off" spellcheck="false" placeholder="通關密碼" aria-label="'+esc(s.title)+' 的通關密碼"><button data-unlock="'+i+'">解鎖</button></div>'+
       '<div class="err" id="perr-'+i+'"></div></div>';
-  }).join('') + (ready?'':'<div class="muted">先選隊伍和姓名。</div>');
+  };
+  $('sets').className='sgroups';
+  $('sets').innerHTML=(ready?'':'<div class="muted">先選隊伍和姓名。</div>')+groupHtml(card,hist,team,name);
+  each('details[data-fold]',$('sets'),function(d){ d.addEventListener('toggle',function(){ var m=load(FOLD_KEY)||{}; m[d.getAttribute('data-fold')]=d.open; save(FOLD_KEY,m); }); });
   each('[data-start]',$('sets'),function(b){ b.onclick=function(){ askStart(cfg.sets[+b.getAttribute('data-start')]); }; });
   each('[data-unlock]',$('sets'),function(b){
     var i=+b.getAttribute('data-unlock'), inp=$('pass-'+i);

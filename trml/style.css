@@ -129,3 +129,16 @@ details.sol summary::before{content:"▸ ";color:var(--indigo)}
 details.sol[open] summary::before{content:"▾ "}
 details.sol .solbody{padding:0 14px 14px}
 details.sol img{display:block;max-width:100%;height:auto;background:#fff;border-radius:2px}
+/* 卷子分類收納（2026-12-10） */
+.sgroups{display:flex;flex-direction:column;gap:12px}
+details.sgrp{border:1px solid var(--line);border-radius:6px;background:transparent}
+details.sgrp>summary{cursor:pointer;padding:12px 14px;list-style:none;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+details.sgrp>summary::-webkit-details-marker{display:none}
+details.sgrp>summary::before{content:"▸";color:var(--indigo);width:1em}
+details.sgrp[open]>summary::before{content:"▾"}
+details.sgrp .gmeta{font-family:var(--f-mono);font-size:.82rem;color:var(--muted)}
+details.sgrp .gdesc{font-size:.88rem;color:var(--muted);padding:0 14px 10px}
+details.sgrp>.sets{padding:0 14px 14px}
+details.sgrp.sub{margin:0 14px 10px;border-style:dashed}
+details.sgrp.sub>summary{padding:9px 12px}
+details.sgrp.sub>.sets{padding:0 12px 12px}
