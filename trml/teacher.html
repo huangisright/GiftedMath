@@ -228,8 +228,8 @@ button.ghost{background:transparent;color:var(--indigo)}
 
     <div id="vStudent" hidden style="display:flex;flex-direction:column;gap:18px">
       <details class="sheet" id="apinBox">
-        <summary style="cursor:pointer;font-weight:700">「我的分析」的分析密碼（學生忘記時在這裡查）</summary>
-        <div class="sub">學生第一次交卷時，結果畫面會顯示一次他的分析密碼（「已顯示」欄記錄時間），之後不再顯示，隊友冒名交卷也看不到。學生忘了就在這裡查給他。如果有人說第一次不是自己交的：到 roster 工作表把他的「分析密碼」清空，系統會產生新密碼，他下次交卷時會再顯示一次。</div>
+        <summary style="cursor:pointer;font-weight:700">分析密碼與 Google 帳號（學生忘記時在這裡查、解除連結）</summary>
+        <div class="sub">學生第一次交卷時，結果畫面會顯示一次他的分析密碼（「已顯示」欄記錄時間），之後不再顯示，隊友冒名交卷也看不到。學生忘了就在這裡查給他。如果有人說第一次不是自己交的：到 roster 工作表把他的「分析密碼」清空，系統會產生新密碼，他下次交卷時會再顯示一次。<br>學生可以改用自己的 Google 帳號登入：第一次輸入分析密碼連結，之後不用代碼。連結存在試算表的 gaccts 工作表；連錯了在最右欄按「解除」。</div>
         <div class="row"><button type="button" id="btnSlips">列印成小紙條</button></div>
         <div class="tbl-wrap"><table id="tApin"></table></div>
       </details>
@@ -1596,9 +1596,21 @@ function printPaper(y,k){
 }
 
 /* ---------- 學生檔案（跨卷子、跨年度） ---------- */
+// 學生 Google 登入的連結（2026-12-10）：gaccts 工作表，開分析密碼表時讀一次
+var GLINKS=null, GLOADING=false;
 function renderApins(){
   var y=$('fYear').value, list=data.roster.filter(function(r){return r.year===y;});
-  $('tApin').innerHTML='<tr><th>隊伍</th><th>姓名</th><th>分析密碼</th><th>已顯示</th></tr>'+list.map(function(r){return '<tr><td>'+esc(r.team)+'</td><td>'+esc(r.name)+'</td><td class="n">'+esc(r.apin||'（重新讀取後產生）')+'</td><td class="muted">'+esc(r.shown||'還沒')+'</td></tr>';}).join('');
+  var gm={}; (GLINKS||[]).forEach(function(g){ if(g.year===y) gm[g.id]=g; });
+  $('tApin').innerHTML='<tr><th>隊伍</th><th>姓名</th><th>分析密碼</th><th>已顯示</th><th>Google 帳號</th></tr>'+list.map(function(r){ var g=gm[r.id];
+    return '<tr><td>'+esc(r.team)+'</td><td>'+esc(r.name)+'</td><td class="n">'+esc(r.apin||'（重新讀取後產生）')+'</td><td class="muted">'+esc(r.shown||'還沒')+'</td>'+
+      '<td>'+(GLINKS===null?'<span class="muted">讀取中…</span>':g?esc(g.email)+' <span class="muted">'+esc(g.time||'')+'</span> <button type="button" class="ghost" data-gun="'+esc(r.id)+'">解除</button>':'<span class="muted">還沒連結</span>')+'</td></tr>';}).join('');
+  Array.prototype.forEach.call($('tApin').querySelectorAll('[data-gun]'),function(b){ b.onclick=function(){
+    var g=gm[b.getAttribute('data-gun')]; if(!g) return;
+    if(!confirm('解除 '+g.team+'・'+g.name+' 和 '+g.email+' 的連結？\n\n解除後這個 Google 帳號就不能代表他登入；他之後可以用自己的帳號、輸入分析密碼重新連結。作答紀錄不受影響。')) return;
+    b.disabled=true; postJ((window.TRML_CONFIG||{}).gasUrl||API,{action:'gUnbind',key:tkey(),email:g.email,id:g.id}).then(function(d){
+      if(!d||!d.ok) throw new Error(d&&d.error||'沒有解除成功'); GLINKS=d.list; renderApins(); })
+    .catch(function(e){ b.disabled=false; alert(e.message); }); }; });
+  if(GLINKS===null&&!GLOADING){ GLOADING=true; postJ((window.TRML_CONFIG||{}).gasUrl||API,{action:'gList',key:tkey()}).then(function(d){ GLOADING=false; GLINKS=d&&d.ok?d.list:[]; renderApins(); },function(){ GLOADING=false; GLINKS=[]; renderApins(); }); }
   $('btnSlips').onclick=function(){
     var w=window.open('','_blank'); if(!w) return;
     var url=location.href.replace(/teacher\.html.*$/,'me.html');
