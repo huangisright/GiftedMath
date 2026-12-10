@@ -80,14 +80,14 @@ function meta(s){
   if(KIND==='個人') return Math.ceil(cnt/2)+' 回合・每回合 2 題・'+s.minutes+' 分鐘';
   return cnt+' 題・'+s.minutes+' 分鐘';
 }
-/* 卷子分類收納（2026-12-10）：模擬測驗／每週進度／專題練習／額外練習，各自可收合；
+/* 卷子分類收納（2026-12-10）：模擬測驗／歷屆練習／專題練習／自選練習，各自可收合；
  * 一個年度有好幾份（競速的前半、後半、全卷）時，年度再收成一層。展開或收起會記在這台裝置。 */
 var FOLD_KEY='trml-fold'+SUF;
 var GROUPS=[
-  {key:'mock',title:'模擬測驗',desc:'照正式比賽的題數與時間（填答時間多給一點），當作賽前的最後一次演練。',open:true},
-  {key:'main',title:'每週進度',desc:'每週至少完成一個年度。順序 2025 → 2023 → 2022 → 2021，可以提前寫後面的年度。',open:true},
-  {key:'zt',title:'專題練習',desc:'同一招的題目集中練：2015～2019 的題目依解題方法分成十二個專題，每份 7～10 題。哪一招常卡住，就寫那一份。',open:false},
-  {key:'extra',title:'額外練習（2015～2019）',desc:'想多練的人自由寫，不算每週進度。',open:false},
+  {key:'mock',title:'模擬測驗',desc:'照正式比賽的題數與時間，想在賽前演練一次的人可以寫。',open:true},
+  {key:'main',title:'歷屆練習',desc:'建議從 2025 開始往前寫，寫多少都可以。',open:true},
+  {key:'zt',title:'專題練習',desc:'同一招的題目集中練：2015～2019 的題目依解題方法分成十二個專題，每份 7～10 題。哪一招常卡住，就挑那一份寫。',open:false},
+  {key:'extra',title:'自選練習（2015～2019）',desc:'比較早的歷屆題，有空想多寫再挑。',open:false},
   {key:'other',title:'其他',desc:'',open:false}
 ];
 function yearOf(s){ var m=String(s.id||'').match(/^(20\d\d)/)||String(s.title||'').match(/(20\d\d)/); return m?m[1]:''; }
