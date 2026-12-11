@@ -131,7 +131,7 @@ function renderSets(){
       (n?'<div class="done">這台裝置上已交過 '+n.count+' 次，最近一次 '+n.score+'/'+(n.max||n.total)+(n.pending?'（證明題待批改）':'')+'</div>':'')+
       '<button class="primary" data-start="'+i+'"'+(ready?'':' disabled')+'>開始</button></div>';
     if(s.status==='scheduled') return '<div class="set locked">'+head+'<div class="lock">'+esc(s.openDate||'')+' 開放</div></div>';
-    return '<div class="set locked">'+head+'<div class="lock">需要通關密碼</div>'+
+    return '<div class="set locked">'+head+'<div class="lock">需要通關密碼'+(s.openDate?'（'+esc(s.openDate)+' 自動開放，到時重新整理頁面）':'')+'</div>'+
       '<div class="unlock"><input type="text" id="pass-'+i+'" autocomplete="off" spellcheck="false" placeholder="通關密碼" aria-label="'+esc(s.title)+' 的通關密碼"><button data-unlock="'+i+'">解鎖</button></div>'+
       '<div class="err" id="perr-'+i+'"></div></div>';
   };

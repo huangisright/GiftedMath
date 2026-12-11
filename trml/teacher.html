@@ -254,7 +254,7 @@ button.ghost{background:transparent;color:var(--indigo)}
           <button id="btnSetsReload" type="button" class="ghost">重新讀取</button>
         </div>
         <div class="sub">按了就直接寫進試算表的 sets 工作表，學生重新整理網頁就看得到，不必重新部署。
-          <b>直接開放</b>：學生點了就能寫。<b>通關密碼</b>：學生看得到卡片，但要輸入密碼才能寫，適合上課時才唸出來。<b>開放日期</b>：到那天 0 點自動開放（同時有密碼的話還要輸入密碼）。<b>收起來</b>：學生頁完全看不到。</div>
+          <b>直接開放</b>：學生點了就能寫。<b>通關密碼</b>：學生看得到卡片，但要輸入密碼才能寫，適合上課時才唸出來。<b>開放日期</b>：可以選到時刻（例如 12:00），時刻一到就自動開放、不用密碼；時刻之前如果也設了通關密碼，老師唸密碼就能提早開。<b>收起來</b>：學生頁完全看不到。</div>
         <div id="setsMsg" class="muted" style="margin-top:6px"></div>
       </div>
       <div class="sheet"><div class="tbl-wrap"><table id="tSets"></table></div></div>
@@ -581,11 +581,12 @@ function render(){
 }
 
 /* ---------- 卷子開關（2026-11-16）：不用進試算表就能開放、上通關密碼、排日期、收起來 ---------- */
+function dtVal(d){ if(!d) return ''; var m=String(d).match(/^(\d{4})\/(\d{2})\/(\d{2})(?:\s+(\d{2}):(\d{2}))?/); return m?m[1]+'-'+m[2]+'-'+m[3]+'T'+(m[4]||'00')+':'+(m[5]||'00'):''; }
 function setNow(s){
   var g='color:var(--moss);font-weight:700';
   if(s.status==='open') return '<span style="'+g+'">開放中</span>'+(s.open?'':'<div class="muted" style="font-size:.8rem">開放日期已到</div>');
-  if(s.status==='locked') return '<span class="low">要輸入通關密碼</span>';
-  if(s.status==='scheduled') return '<span class="low">'+esc(s.openDate.slice(5))+' 才開放</span>'+(s.pass?'<div class="muted" style="font-size:.8rem">到時還要密碼</div>':'');
+  if(s.status==='locked') return '<span class="low">要輸入通關密碼</span>'+(s.openDate?'<div class="muted" style="font-size:.8rem">'+esc(s.openDate.slice(5))+' 自動開放</div>':'');
+  if(s.status==='scheduled') return '<span class="low">'+esc(s.openDate.slice(5))+' 才開放</span>';
   return '<span class="muted">看不到</span>';
 }
 function renderSets(){
@@ -598,7 +599,7 @@ function renderSets(){
         '<td style="white-space:nowrap">'+(s.open?'<button type="button" data-act="close" class="ghost">取消直接開放</button>':'<button type="button" data-act="open">直接開放</button>')+
           (s.status!=='hidden'?' <button type="button" data-act="hide" class="ghost">收起來</button>':'')+'</td>'+
         '<td style="white-space:nowrap"><input data-f="pass" value="'+esc(s.pass||'')+'" size="9" placeholder="不用密碼" autocomplete="off"> <button type="button" data-act="pass" class="ghost">存</button></td>'+
-        '<td style="white-space:nowrap"><input type="date" data-f="date" value="'+esc((s.openDate||'').replace(/\//g,'-'))+'"> <button type="button" data-act="date" class="ghost">存</button></td>'+
+        '<td style="white-space:nowrap"><input type="datetime-local" data-f="date" value="'+esc(dtVal(s.openDate))+'"> <button type="button" data-act="date" class="ghost">存</button></td>'+
         '<td><label class="chk" style="padding:0"><input type="checkbox" data-act="ans"'+(s.showAnswers?' checked':'')+'> 顯示</label></td></tr>';
     }).join('')||'<tr><td class="muted">這個賽別沒有卷子。</td></tr>');
 }
