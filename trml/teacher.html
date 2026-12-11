@@ -405,6 +405,8 @@ function fetchReport(){
   postJ(API,{action:'report',key:key}).then(function(d){
     if(!d.ok){ var er=new Error(d.error||'讀取失敗'); er.relogin=d.relogin; throw er; }
     if(MODE!=='google'){ MODE='password'; lset('trml-login','password'); lset('trml-key',key); }
+    // 作廢的作答（第幾次＝作廢）不列入；Apps Script 第 27 版已先濾掉，這裡是給 Cloudflare 鏡像用的保險
+    d.submissions=(d.submissions||[]).filter(function(x){return x.attemptNo>0;}); d.responses=(d.responses||[]).filter(function(x){return x.attemptNo>0;});
     data=d; ME=d.me||{role:'admin',perms:['sets','lec','sol','grade','board'],name:'',email:'',via:'password'};
     lecFromServer(d.lec); $('status').textContent='已讀取 '+d.submissions.length+' 份交卷。'; $('login').hidden=true; renderWho(); afterLoad();
   }).catch(function(e){
@@ -684,13 +686,26 @@ function renderStats(kind){
   var roundsOf=function(u){ var out=[]; for(var i=0;i<nR;i++){ var a=R[u.sub.attemptId+'|'+qids[2*i]], b=R[u.sub.attemptId+'|'+qids[2*i+1]]; var c=(a&&a.correct?1:0)+(b&&b.correct?1:0); out.push(c===2?3:c); } return out; };
   $('tPeople').innerHTML='<tr><th>'+(isTeam?'隊伍':'姓名')+'</th>'+(isTeam?'<th>交卷的人</th>':'<th>隊伍</th>')+'<th class="n">得分</th>'+
     (kind==='個人'?Array.apply(null,Array(nR)).map(function(_,i){return '<th class="n">第'+(i+1)+'回</th>';}).join(''):'')+
-    '<th class="n">用時</th><th class="n">交過幾次</th><th>交卷時間</th></tr>'+
+    '<th class="n">用時</th><th class="n">交過幾次</th><th>交卷時間</th>'+(isTeam&&can('sets')?'<th></th>':'')+'</tr>'+
     plist.map(function(u){var s=u.sub;
       return '<tr><td>'+esc(u.name)+'</td><td>'+esc(isTeam?(s?s.name:''):u.team)+'</td>'+
       (s?'<td class="n"><b>'+s.score+'</b>/'+s.max+(s.pending?' <span class="low">待批改 '+s.pending+'</span>':'')+'</td>'+
         (kind==='個人'?roundsOf(u).map(function(p){return '<td class="n">'+p+'</td>';}).join(''):'')+
         '<td class="n">'+fmt(s.usedSec)+'</td><td class="n">'+u.count+'</td><td class="muted">'+esc(s.time)+'</td>'
-        :'<td class="n muted">未交</td>'+(kind==='個人'?Array(nR+1).join('<td></td>'):'')+'<td></td><td></td><td></td>')+'</tr>';}).join('');
+        :'<td class="n muted">未交</td>'+(kind==='個人'?Array(nR+1).join('<td></td>'):'')+'<td></td><td></td><td></td>')+
+      (isTeam&&can('sets')?'<td><button class="ghost" style="font-size:12px;padding:2px 8px" data-rel="'+esc(u.team)+'" data-void="'+(s?1:0)+'" data-who="'+esc(s?s.name:'')+'">'+(s?'作廢，讓現場重寫':'解除作答鎖定')+'</button></td>':'')+'</tr>';}).join('');
+  if(isTeam&&can('sets')) document.querySelectorAll('#tPeople [data-rel]').forEach(function(b){ b.onclick=function(){
+    var t=b.dataset.rel, v=b.dataset.void==='1';
+    var msg=v?('把第 '+t+' 隊〈'+set.title+'〉'+(b.dataset.who?'（'+b.dataset.who+' 交的）':'')+'作廢？\n\n作廢的作答不計分、不進批改（資料仍留在試算表），隊上任何人都能重新開始計時作答。\n適用：有人在家先按開始或先交卷，現場的隊員交不出去。')
+                :('解除第 '+t+' 隊〈'+set.title+'〉的作答鎖定？\n\n有隊員按了開始計時、還沒交卷，其他隊員 40 分鐘內進不去。解除後誰先按開始就由誰作答。');
+    if(!confirm(msg)) return;
+    b.disabled=true; b.textContent='處理中…';
+    postJ(API,{action:'teamRelease',key:tkey(),setId:setId,team:t,year:y,voidSubs:v}).then(function(d){
+      if(!d.ok) throw new Error(d.error||'失敗');
+      alert(v?('已作廢 '+d.voided+' 份、解除鎖定。請現場隊員重新整理頁面，再按開始作答。'):'已解除鎖定。');
+      fetchReport();
+    }).catch(function(e){ b.disabled=false; b.textContent=v?'作廢，讓現場重寫':'解除作答鎖定'; alert('沒有成功：'+e.message); });
+  }; });
 
   // 每一題
   var qstat=qids.map(function(q,i){
