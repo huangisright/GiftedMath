@@ -16,3 +16,7 @@
 - 備用代碼：Google 登入不了時用，等同管理者。Worker 只存代碼的 SHA-256（secret `TEACHER_HASH`），不在這個 repo 裡。輸錯 5 次鎖 30 分鐘。
 - 同一位學生同一題重送，會覆蓋舊的答案，並記下改過幾次。照片縮到長邊 1400 像素後存在 D1，網址是 `https://iso.kb5936.workers.dev/p/<編號>`。
 - 改了 worker.js：到 Cloudflare 的 Workers「iso」貼上新程式碼部署即可，資料不會動。
+
+## 也收其他課的回答
+
+回答牆不只收等時線。`../affect/` 是情意課程《誰來晚餐》的影片頁＋線上學習單（`affect/dinner.html` 是投影頁，`affect/dinner.html?s` 是學生作答頁），題目寫在 `affect/questions.js`，回答存在同一個 D1、模組代號 `DINNER`。回答牆在「哪一節」選「情意｜誰來晚餐」就看得到。這一份標了 `noPublic`，回答牆不會出現「公開」按鈕，展示頁也不會顯示。

@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>同學進矽谷，我選擇住溪谷｜情意課程</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://huangisright.github.io/fonts/isright-hand.css" rel="stylesheet">
+<link rel="stylesheet" href="../iso/style.css">
+<style>
+/* ---------- 共用 ---------- */
+.lead{white-space:pre-wrap;margin:0;color:var(--ink-2)}
+.tag{display:inline-block;font-size:.8rem;border:1.5px solid var(--orange);color:var(--orange);border-radius:var(--wob2);padding:0 8px;margin-left:8px;vertical-align:middle;font-family:var(--body)}
+.tag.lock{border-color:var(--indigo);color:var(--indigo)}
+/* ---------- 老師／投影頁 ---------- */
+.screen .wrap{max-width:1240px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;align-items:start}
+@media (max-width:980px){.stage{grid-template-columns:1fr}}
+.player{position:relative;width:100%;aspect-ratio:16/9;background:#000;border:2.5px solid var(--ink);border-radius:var(--wob2);overflow:hidden}
+.player iframe,.player>div{position:absolute;inset:0;width:100%;height:100%}
+.now{display:flex;gap:12px;align-items:center;flex-wrap:wrap;min-height:2.2em}
+.now b{font-family:var(--hand);font-size:1.15rem}
+.track{flex:1 1 200px;height:8px;border:1.5px solid var(--ink);border-radius:6px;overflow:hidden}
+.track i{display:block;height:100%;width:0;background:var(--orange);transition:width .25s linear}
+.segs{display:flex;flex-direction:column;gap:10px}
+.seg{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;text-align:left;padding:12px 16px;width:100%}
+.seg .num{grid-row:span 3;font-family:var(--hand);font-size:2rem;line-height:1;align-self:center}
+.seg .t{font-family:var(--hand);font-size:1.15rem}
+.seg .t small{font-family:var(--body);font-size:.82rem;color:var(--ink-3);margin-left:6px}
+.seg .time{font-variant-numeric:tabular-nums;color:var(--indigo)}
+.seg .n{font-size:.88rem;color:var(--ink-2)}
+.seg.on{background:var(--hl)}
+.seg.opt{border-style:dashed}
+.marks{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 4px 54px}
+.marks button{font-size:.82rem;padding:2px 10px}
+.side{position:sticky;top:12px}
+.qrbox{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.qrbox canvas,.qrbox img{width:220px;height:220px;image-rendering:pixelated;background:#fff;padding:10px;border:2.5px solid var(--ink);border-radius:var(--wob2);cursor:zoom-in}
+.url{font-size:.8rem;color:var(--ink-3);word-break:break-all}
+#big{position:fixed;inset:0;background:var(--paper);z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;cursor:zoom-out}
+#big canvas{width:min(70vh,80vw);height:min(70vh,80vw);image-rendering:pixelated;background:#fff;padding:18px;border:3px solid var(--ink);border-radius:var(--wob2)}
+#big h2{font-size:clamp(28px,4vw,48px)}
+.fallback{background:var(--orange-soft);border-radius:var(--wob2);padding:12px 16px}
+.fallback a{color:var(--indigo)}
+/* ---------- 學生作答頁 ---------- */
+.q{display:flex;flex-direction:column;gap:10px}
+.q .lab{font-family:var(--hand);font-size:1.05rem;color:var(--orange)}
+.q .prompt{margin:0}
+.sechead{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.sechead h2{font-size:1.35rem}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:.9rem;color:var(--ink-2)}
+.fld textarea{min-height:2.8em;font-size:1rem}
+.scale{width:100%;border-collapse:collapse;font-size:.92rem}
+.scale th,.scale td{padding:6px 4px;border-bottom:1.5px dashed var(--edge-soft);text-align:center}
+.scale th:first-child,.scale td:first-child{text-align:left}
+.scale select{padding:4px 6px;width:auto;min-width:3.2em}
+.top3{display:inline-block;margin-left:6px;font-size:.78rem;color:var(--paper);background:var(--orange);border-radius:9px;padding:0 6px}
+.grow{border:1.5px dashed var(--edge);border-radius:var(--wob2);padding:10px 12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.grow .fld:nth-child(n+4){grid-column:1/-1}
+.grow input{padding:6px 10px}
+.bar{position:sticky;bottom:0;background:var(--paper);border-top:1.5px dashed var(--edge);padding:12px 0 calc(12px + env(safe-area-inset-bottom));margin-top:8px}
+.bar .row{justify-content:space-between}
+details.ref summary{cursor:pointer;color:var(--indigo)}
+details.ref ul{margin:8px 0 0;padding-left:1.2em;font-size:.9rem}
+</style>
+</head>
+<body>
+
+<!-- ======================= 老師／投影頁 ======================= -->
+<div class="wrap stack" id="screen" hidden>
+  <header class="stack" style="gap:6px">
+    <div class="eyebrow">情意課程　《誰來晚餐》</div>
+    <h1>同學進矽谷，我選擇住溪谷</h1>
+  </header>
+  <div class="stage">
+    <div class="stack" style="gap:12px">
+      <div class="player"><div id="yt"></div></div>
+      <div class="now">
+        <b id="nowT">點右邊或下面的片段開始播放</b>
+        <div class="track"><i id="nowBar"></i></div>
+        <span class="small muted" id="nowTime"></span>
+        <button id="stopAuto" type="button" hidden>不要自動暫停</button>
+      </div>
+      <div class="fallback small" id="fb" hidden>這部影片不能嵌在網頁裡播放。點片段會改成開 YouTube，從那一段的開頭開始，記得看到結束時間自己暫停。</div>
+      <p class="small muted" style="margin:0">每一段播到結束時間會自動暫停。時間點是從觀眾留言和抽看畫面推出來的，上課前請先點一次核對起訖點。</p>
+    </div>
+    <aside class="stack side" style="gap:14px">
+      <section class="card qrbox">
+        <h2>學生掃這裡作答</h2>
+        <div id="qr"></div>
+        <span class="small muted">點 QR Code 放大投影</span>
+        <span class="url" id="qrUrl"></span>
+      </section>
+      <section class="card stack" style="gap:8px">
+        <a class="btn" href="../iso/board.html" target="_blank" rel="noopener">看學生回答（回答牆）</a>
+        <a class="btn" id="preview" href="?s" target="_blank" rel="noopener">預覽學生作答頁</a>
+      </section>
+    </aside>
+  </div>
+  <section class="stack" style="gap:10px">
+    <h2>要播的片段</h2>
+    <div class="segs" id="segs"></div>
+  </section>
+  <p class="small muted">素材：公視《誰來晚餐》第 17 季第 13 集〈同學進矽谷 我選擇住溪谷〉（YouTube 正片 51:01）。</p>
+</div>
+<div id="big" hidden><h2>掃描 QR Code 作答</h2><div id="qrBig"></div><span class="small muted">點任何地方關閉</span></div>
+
+<!-- ======================= 學生作答頁 ======================= -->
+<div class="wrap stack" id="student" hidden>
+  <header class="stack" style="gap:6px">
+    <div class="eyebrow">情意課程　《誰來晚餐》學習單</div>
+    <h1>同學進矽谷，我選擇住溪谷</h1>
+  </header>
+  <p class="demo" id="demo" hidden>範例模式：不用登入，答案只存在這台裝置。</p>
+
+  <section class="card stack" id="signin" hidden>
+    <h2>先登入</h2>
+    <p class="small muted" style="margin:0">用學校的 Google 帳號登入，答案會存在你的帳號底下，換平板也找得到。</p>
+    <div class="row"><button class="primary" id="gBtn">用 Google 帳號登入</button><span class="small err" id="gMsg"></span></div>
+  </section>
+
+  <section class="card stack" id="who" hidden>
+    <div class="row" style="justify-content:space-between">
+      <h2 id="whoTitle">你是誰</h2>
+      <span class="small muted"><span id="acct"></span>　<button id="out" type="button" style="padding:2px 10px;font-size:.85rem">登出</button></span>
+    </div>
+    <div class="stack" id="pform" hidden>
+      <p class="small muted" style="margin:0">第一次登入，填一次就好。填好之後要改，請找老師。</p>
+      <div class="row">
+        <label class="f">班級<input type="text" id="cls" placeholder="例如 701" autocomplete="off"></label>
+        <label class="f" style="flex:0 1 110px">座號<input type="text" id="seat" inputmode="numeric" autocomplete="off"></label>
+        <label class="f">名字<input type="text" id="name" autocomplete="off"></label>
+      </div>
+      <div class="row"><button class="primary" id="psave">確定</button><span class="small err" id="pMsg"></span></div>
+    </div>
+    <p class="small" style="margin:0" id="meLine"></p>
+  </section>
+
+  <section class="stack" id="sheet" hidden>
+    <p class="small muted" style="margin:0">你寫的內容只有你和老師看得到，不會公開。老師說寫哪一部分再寫哪一部分，寫多少送多少，送出後還可以回來改。</p>
+    <details class="ref"><summary>影片段落對照</summary><ul id="segRef"></ul></details>
+    <div class="stack" id="qs"></div>
+    <div class="bar">
+      <div class="row">
+        <span class="small" id="msg"></span>
+        <button class="primary" id="send">送出</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="../iso/config.js"></script>
+<script src="questions.js"></script>
+<script>
+(function () {
+  var M = window.AFFECT_DINNER;
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function mmss(s) { s = Math.round(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  function span(sg) { return sg.parts.map(function (p) { return mmss(p[0]) + '–' + mmss(p[1]); }).join('＋'); }
+  var student = new URLSearchParams(location.search).has('s');
+
+  if (!student) screenView(); else studentView();
+
+  /* ======================= 老師／投影頁 ======================= */
+  function screenView() {
+    document.body.classList.add('screen'); $('screen').hidden = false;
+    var P = null, ready = false, broken = false, play = null, timer = null;
+
+    /* 片段清單 */
+    M.segments.forEach(function (sg) {
+      var b = el('button', 'seg' + (sg.must ? '' : ' opt')); b.type = 'button'; b.id = 'seg' + sg.n;
+      b.appendChild(el('span', 'num', sg.n));
+      var t = el('span', 't', sg.title); if (!sg.must) t.appendChild(el('small', null, '選播')); b.appendChild(t);
+      b.appendChild(el('span', 'time', span(sg) + '　·　' + sg.qs));
+      b.appendChild(el('span', 'n', sg.note));
+      b.onclick = function () { start(sg, 0, null); };
+      $('segs').appendChild(b);
+      if (sg.marks) {
+        var mk = el('div', 'marks');
+        sg.marks.forEach(function (m) {
+          var x = el('button', null, mmss(m[0]) + ' ' + m[1]); x.type = 'button'; x.title = '從這裡開始，播到這一段結束';
+          x.onclick = function () { var i = 0; sg.parts.forEach(function (p, k) { if (m[0] >= p[0] && m[0] < p[1]) i = k; }); start(sg, i, m[0]); };
+          mk.appendChild(x);
+        });
+        $('segs').appendChild(mk);
+      }
+    });
+
+    /* 播放：一段一段播，到結束時間就暫停（有兩小段的接著播） */
+    function start(sg, part, from) {
+      [].forEach.call(document.querySelectorAll('.seg'), function (x) { x.classList.toggle('on', x.id === 'seg' + sg.n); });
+      var p = sg.parts[part], t0 = from == null ? p[0] : from;
+      if (broken) { window.open('https://www.youtube.com/watch?v=' + M.video.id + '&t=' + Math.floor(t0) + 's', '_blank', 'noopener'); return; }
+      if (!ready) { $('nowT').textContent = '影片還在載入，等一下再點一次'; return; }
+      play = { sg: sg, part: part, auto: true };
+      $('stopAuto').hidden = false; $('stopAuto').textContent = '不要自動暫停';
+      $('nowT').textContent = '片段 ' + sg.n + '　' + sg.title + (sg.parts.length > 1 ? '（第 ' + (part + 1) + ' 小段，共 ' + sg.parts.length + ' 小段）' : '');
+      P.seekTo(t0, true); P.playVideo();
+      clearInterval(timer); timer = setInterval(tick, 250);
+    }
+    function tick() {
+      if (!play || !P || !P.getCurrentTime) return;
+      var p = play.sg.parts[play.part], t = P.getCurrentTime();
+      var tot = 0, done = 0;
+      play.sg.parts.forEach(function (q, k) { tot += q[1] - q[0]; if (k < play.part) done += q[1] - q[0]; });
+      done += Math.max(0, Math.min(t, p[1]) - p[0]);
+      $('nowBar').style.width = (done / tot * 100) + '%';
+      $('nowTime').textContent = mmss(t) + '　／　到 ' + mmss(play.sg.parts[play.sg.parts.length - 1][1]);
+      if (play.auto && t >= p[1] - 0.2) {
+        if (play.part + 1 < play.sg.parts.length) { var sg = play.sg, k = play.part + 1; start(sg, k, null); }
+        else { P.pauseVideo(); $('nowT').textContent = '片段 ' + play.sg.n + ' 播完了'; $('nowBar').style.width = '100%'; play.auto = false; $('stopAuto').hidden = true; }
+      }
+    }
+    $('stopAuto').onclick = function () { if (play) { play.auto = false; $('stopAuto').hidden = true; $('nowT').textContent += '（自由播放）'; } };
+
+    window.onYouTubeIframeAPIReady = function () {
+      P = new YT.Player('yt', {
+        videoId: M.video.id,
+        playerVars: { rel: 0, playsinline: 1, modestbranding: 1 },
+        events: {
+          onReady: function () { ready = true; },
+          onError: function (e) { if (e.data === 101 || e.data === 150 || e.data === 100) { broken = true; $('fb').hidden = false; } }
+        }
+      });
+    };
+    var s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api';
+    s.onerror = function () { broken = true; $('fb').hidden = false; $('fb').textContent = '連不上 YouTube。點片段會試著另開 YouTube。'; };
+    document.head.appendChild(s);
+
+    /* QR Code：學生作答頁的網址 */
+    var url = location.origin + location.pathname + '?s';
+    $('qrUrl').textContent = url.replace(/^https?:\/\//, '');
+    var q = document.createElement('script'); q.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';
+    q.onload = function () {
+      function draw(box, px) {
+        var qr = qrcode(0, 'M'); qr.addData(url); qr.make();
+        var n = qr.getModuleCount(), c = document.createElement('canvas'); c.width = c.height = n * px;
+        var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#111';
+        for (var r = 0; r < n; r++) for (var k = 0; k < n; k++) if (qr.isDark(r, k)) g.fillRect(k * px, r * px, px, px);
+        box.textContent = ''; box.appendChild(c); return c;
+      }
+      draw($('qr'), 6).onclick = function () { $('big').hidden = false; };
+      draw($('qrBig'), 12);
+    };
+    q.onerror = function () { $('qr').textContent = '產生不了 QR Code，請把下面的網址給學生。'; };
+    document.head.appendChild(q);
+    $('big').onclick = function () { $('big').hidden = true; };
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') $('big').hidden = true; });
+  }
+
+  /* ======================= 學生作答頁 ======================= */
+  function studentView() {
+    $('student').hidden = false;
+    var s = document.createElement('script'); s.src = '../iso/api.js'; s.onload = go; document.body.appendChild(s);
+  }
+  function go() {
+    var API = window.ISO_API, ME = null, keep = {};
+    if (API.demo) $('demo').hidden = false;
+    function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+
+    M.segments.forEach(function (sg) { $('segRef').appendChild(el('li', null, '片段 ' + sg.n + '（' + span(sg) + '）' + sg.title + (sg.must ? '' : '・選播') + '　→ ' + sg.qs)); });
+
+    function signedIn(acct) {
+      $('signin').hidden = true; $('who').hidden = false;
+      $('acct').textContent = API.demo ? '範例模式' : (acct && acct.email || ''); $('out').hidden = API.demo;
+      $('meLine').textContent = '讀取中…';
+      API.call({ action: 'me' }).then(function (r) {
+        if (!r.ok) throw new Error(r.error);
+        ME = r.profile;
+        if (!ME) { $('pform').hidden = false; $('meLine').textContent = ''; $('name').value = (acct && acct.name) || ''; return; }
+        showMe();
+      }).catch(function (e) { $('meLine').textContent = '連不上：' + e.message; });
+    }
+    function showMe() {
+      $('pform').hidden = true;
+      $('whoTitle').textContent = ME.name;
+      $('meLine').textContent = ME.cls + ' 班　' + ME.seat + ' 號' + (API.demo ? '' : '　（班級座號填錯了，請找老師改）');
+      openSheet();
+    }
+    $('psave').onclick = function () {
+      var cls = $('cls').value.trim(), seat = $('seat').value.trim(), name = $('name').value.trim();
+      if (!cls || !seat || !name) { $('pMsg').textContent = '班級、座號、名字都要填。'; return; }
+      $('psave').disabled = true; $('pMsg').textContent = '';
+      API.call({ action: 'profile', cls: cls, seat: seat, name: name }).then(function (r) {
+        if (!r.ok) throw new Error(r.error); ME = r.profile; showMe();
+      }).catch(function (e) { $('pMsg').textContent = e.message; }).then(function () { $('psave').disabled = false; });
+    };
+    $('gBtn').onclick = function () {
+      $('gMsg').textContent = '開啟 Google 登入視窗…'; $('gBtn').disabled = true;
+      API.google().then(function (a) { $('gMsg').textContent = ''; signedIn(a); })
+        .catch(function (e) { $('gMsg').textContent = 'Google 登入沒有完成：' + e.message; })
+        .then(function () { $('gBtn').disabled = false; });
+    };
+    $('out').onclick = function () { API.logout().then(function () { location.reload(); }); };
+
+    /* ---------- 各種題型：畫出來、讀出來、填回去 ---------- */
+    var W = {};   // 每一題的 { get: ()=>{text,choice}, set: (text,choice)=>{} }
+    function area(ph, small) { var t = el('textarea'); if (ph) t.placeholder = ph; if (small) t.rows = 2; t.oninput = saveDraft; return t; }
+    function chips(opts, multi, onPick) {
+      var box = el('div', 'chips'), on = {};
+      opts.forEach(function (o) {
+        var c = el('button', 'chip', o); c.type = 'button';
+        c.onclick = function () { if (!multi) { var was = on[o]; on = {}; if (!was) on[o] = 1; } else { if (on[o]) delete on[o]; else on[o] = 1; } paint(); onPick && onPick(); saveDraft(); };
+        box.appendChild(c);
+      });
+      function paint() { [].forEach.call(box.children, function (c) { c.classList.toggle('on', !!on[c.textContent]); }); }
+      return { box: box, get: function () { return opts.filter(function (o) { return on[o]; }); }, set: function (list) { on = {}; list.forEach(function (o) { if (opts.indexOf(o) >= 0) on[o] = 1; }); paint(); } };
+    }
+    function lines(text) { var o = {}; String(text || '').split('\n').forEach(function (ln) { var i = ln.indexOf('：'); if (i > 0) o[ln.slice(0, i)] = ln.slice(i + 1); }); return o; }
+
+    var build = {
+      text: function (q, c) { var t = area(); c.appendChild(t); return { get: function () { return { text: t.value.trim() }; }, set: function (x) { t.value = x || ''; } }; },
+      choice: function (q, c) {
+        var ch = chips(q.options, false); c.appendChild(ch.box);
+        var t = q.reason ? area('我的理由', true) : null; if (t) c.appendChild(t);
+        return { get: function () { return { choice: ch.get()[0] || '', text: t ? t.value.trim() : '' }; }, set: function (x, k) { ch.set(k ? [k] : []); if (t) t.value = x || ''; } };
+      },
+      multi: function (q, c) {
+        var ch = chips(q.options, true); c.appendChild(ch.box);
+        var t = null; if (q.other) { var f = el('label', 'fld', '其他'); t = el('input'); t.type = 'text'; t.oninput = saveDraft; f.appendChild(t); c.appendChild(f); }
+        return {
+          get: function () { var a = ch.get().join('、'), o = t ? t.value.trim() : ''; return { text: a + (o ? (a ? '；' : '') + '其他：' + o : '') }; },
+          set: function (x) { x = x || ''; var i = x.indexOf('其他：'); ch.set((i >= 0 ? x.slice(0, i) : x).replace(/；$/, '').split('、')); if (t) t.value = i >= 0 ? x.slice(i + 3) : ''; }
+        };
+      },
+      rows: function (q, c) {
+        var ts = q.fields.map(function (f) { var l = el('label', 'fld', f), t = area('', true); l.appendChild(t); c.appendChild(l); return t; });
+        return {
+          get: function () { return { text: q.fields.map(function (f, i) { var v = ts[i].value.trim().replace(/\n+/g, ' '); return v ? f + '：' + v : ''; }).filter(Boolean).join('\n') }; },
+          set: function (x) { var o = lines(x); q.fields.forEach(function (f, i) { ts[i].value = o[f] || ''; }); }
+        };
+      },
+      grid: function (q, c) {
+        var R = [];
+        for (var r = 0; r < q.rows; r++) {
+          var g = el('div', 'grow'), row = [];
+          q.cols.forEach(function (col, k) {
+            var l = el('label', 'fld', col), inp = k < 3 ? el('input') : area('', true);
+            if (k < 3) { inp.type = 'text'; inp.oninput = saveDraft; if (k) inp.inputMode = 'decimal'; }
+            l.appendChild(inp); g.appendChild(l); row.push(inp);
+          });
+          c.appendChild(g); R.push(row);
+        }
+        return {
+          get: function () {
+            return { text: R.map(function (row) {
+              var v = row.map(function (x) { return x.value.trim().replace(/[\n｜]+/g, ' '); });
+              return v.some(Boolean) ? q.cols.map(function (col, k) { return col.replace(/（.*）/, '') + '：' + v[k]; }).join('｜') : '';
+            }).filter(Boolean).join('\n') };
+          },
+          set: function (x) {
+            String(x || '').split('\n').filter(Boolean).forEach(function (ln, r) {
+              if (!R[r]) return;
+              ln.split('｜').forEach(function (cell, k) { if (R[r][k]) R[r][k].value = cell.slice(cell.indexOf('：') + 1); });
+            });
+          }
+        };
+      },
+      scale: function (q, c) {
+        var tb = el('table', 'scale'), hr = el('tr'); hr.appendChild(el('th', null, '成分'));
+        q.cols.forEach(function (x) { hr.appendChild(el('th', null, x)); }); tb.appendChild(hr);
+        var S = q.items.map(function (it) {
+          var tr = el('tr'), td = el('td', null, it); tr.appendChild(td);
+          var sels = q.cols.map(function () {
+            var s = el('select'); s.appendChild(el('option', null, '–')).value = '';
+            for (var v = 0; v <= 5; v++) s.appendChild(el('option', null, v)).value = String(v);
+            s.onchange = saveDraft; var cell = el('td'); cell.appendChild(s); tr.appendChild(cell); return s;
+          });
+          tb.appendChild(tr); return { td: td, sels: sels };
+        });
+        var wrapT = el('div'); wrapT.style.overflowX = 'auto'; wrapT.appendChild(tb); c.appendChild(wrapT);
+        c.appendChild(el('p', 'prompt small', '我現在最在乎的前三名（點三個）：'));
+        var ch = chips(q.items, true, function () { var g = ch.get(); if (g.length > 3) ch.set(g.slice(0, 3)); mark(); }); c.appendChild(ch.box);
+        function mark() { var g = ch.get(); S.forEach(function (s, i) { var b = s.td.querySelector('.top3'); if (b) b.remove(); var k = g.indexOf(q.items[i]); if (k >= 0) s.td.appendChild(el('span', 'top3', '前三')); }); }
+        var short = ['現在', '30 歲', '爸媽'];
+        return {
+          get: function () {
+            var out = S.map(function (s, i) { var v = s.sels.map(function (x) { return x.value; }); return v.some(Boolean) ? q.items[i] + '：' + v.map(function (x, k) { return short[k] + ' ' + (x || '–'); }).join('／') : ''; }).filter(Boolean);
+            var g = ch.get(); if (g.length) out.push('前三名：' + g.join('｜'));
+            return { text: out.join('\n') };
+          },
+          set: function (x) {
+            var o = lines(x);
+            S.forEach(function (s, i) { var v = o[q.items[i]]; if (!v) return; v.split('／').forEach(function (p, k) { var n = p.replace(/^.*\s/, ''); if (s.sels[k]) s.sels[k].value = /^[0-5]$/.test(n) ? n : ''; }); });
+            ch.set(o['前三名'] ? o['前三名'].split('｜') : []); mark();
+          }
+        };
+      }
+    };
+
+    function draftKey() { return 'affect-draft-' + M.id + '-' + ME.cls + '-' + ME.seat; }
+    var opened = false;
+    function saveDraft() {
+      if (!opened) return;
+      var d = {}; M.questions.forEach(function (q) { d[q.id] = W[q.id].get(); });
+      store(draftKey(), JSON.stringify(d));
+    }
+
+    function openSheet() {
+      $('sheet').hidden = false;
+      var box = $('qs'); box.textContent = '';
+      M.sections.forEach(function (sec) {
+        var h = el('div', 'sechead'), h2 = el('h2', null, sec.title);
+        if (sec.when) h2.appendChild(el('span', 'tag', sec.when));
+        h.appendChild(h2); if (sec.lead) h.appendChild(el('p', 'lead', sec.lead)); box.appendChild(h);
+        M.questions.filter(function (q) { return q.sec === sec.id; }).forEach(function (q) {
+          var c = el('div', 'card q'); c.id = 'q-' + q.id;
+          var lab = el('div', 'lab', q.label); if (q.private) lab.appendChild(el('span', 'tag lock', '不想寫可以空著，只有老師看得到')); c.appendChild(lab);
+          c.appendChild(el('p', 'prompt', q.prompt));
+          W[q.id] = build[q.kind](q, c);
+          box.appendChild(c);
+        });
+      });
+      var draft = {}; try { draft = JSON.parse(store(draftKey()) || '{}'); } catch (e) {}
+      M.questions.forEach(function (q) { var d = draft[q.id]; if (d) W[q.id].set(d.text || '', d.choice || ''); });
+      opened = true;
+      $('msg').textContent = '讀取你之前送過的答案…';
+      API.call({ action: 'mine', module: M.id }).then(function (r) {
+        if (!r.ok) throw new Error(r.error);
+        (r.answers || []).forEach(function (a) {
+          var w = W[a.qid]; if (!w) return;
+          var cur = w.get(); if (!(cur.text || cur.choice)) w.set(a.text || '', a.choice || '');
+        });
+        saveDraft();
+        $('msg').textContent = r.answers && r.answers.length ? '已帶入你送過的答案，改完可以再送一次。' : '寫多少送多少，送出後還可以回來改。';
+      }).catch(function () { $('msg').textContent = '讀不到之前的答案，可以直接作答。'; });
+    }
+
+    $('send').onclick = function () {
+      var answers = [];
+      M.questions.forEach(function (q) { var v = W[q.id].get(); if (v.text || v.choice) answers.push({ qid: q.id, text: v.text || '', choice: v.choice || '', photo: '' }); });
+      if (!answers.length) { $('msg').textContent = '還沒寫任何答案。'; return; }
+      $('send').disabled = true; $('msg').textContent = '送出中…';
+      API.call({ action: 'submit', module: M.id, answers: answers }).then(function (r) {
+        if (!r.ok) throw new Error(r.error);
+        $('msg').textContent = ''; $('msg').appendChild(el('span', 'ok', '已送出 ' + answers.length + ' 題（' + new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }) + '）。還可以再改、再送。'));
+      }).catch(function (e) { $('msg').textContent = '沒有送出：' + (e.message || '網路有問題') + '。答案還在，稍後再按一次。'; })
+        .then(function () { $('send').disabled = false; });
+    };
+
+    if (API.demo) signedIn(null);
+    else API.restore().then(function (a) { if (a && a.via === 'google') signedIn(a); else $('signin').hidden = false; })
+      .catch(function () { $('signin').hidden = false; });
+  }
+})();
+</script>
+</body>
+</html>
