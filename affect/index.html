@@ -103,9 +103,22 @@
     API.call({ action: 'me' }).then(function (r) {
       if (!r.ok) throw new Error(r.error);
       ME = r.profile;
+      if (!ME && !API.demo && (r.role === 'admin' || r.role === 'teacher')) { teacherView(r); return; }
       if (!ME) { $('pform').hidden = false; $('meLine').textContent = ''; $('name').value = (acct && acct.name) || ''; return; }
       showMe();
     }).catch(function (e) { $('meLine').textContent = '連不上：' + e.message; });
+  }
+  /* 老師帳號：不用填班級座號，看到的是學生的書架長什麼樣子，外加老師用的連結 */
+  var TEACHER = false;
+  function teacherView(r) {
+    TEACHER = true; ME = { cls: '老師', seat: '0', name: r.gname || '老師' };
+    $('pform').hidden = true;
+    $('whoTitle').textContent = '老師你好';
+    var m = $('meLine'); m.textContent = '你用老師帳號登入。下面是學生看到的手札（老師帳號不會寄出答案）；學生寫了什麼，請到回答牆看。';
+    var row = el('div', 'row'); row.style.marginTop = '10px';
+    [['回答牆', '../iso/board.html'], ['誰來晚餐投影頁', 'dinner.html']].forEach(function (x) { var a = el('a', 'btn', x[0]); a.href = x[1]; a.target = '_blank'; a.rel = 'noopener'; row.appendChild(a); });
+    m.parentNode.appendChild(row);
+    drawShelf();
   }
   function showMe() {
     $('pform').hidden = true;
@@ -144,8 +157,8 @@
     Y.volumes.forEach(function (v) {
       if (!v.pages.length) { later.push(v.title); return; }
       var c = el('section', 'card vol'), h = el('h2', null, v.title);
-      var written = openPages(v).filter(function (p) { return (MINE[p.id] || []).length; }).length;
-      h.appendChild(el('small', null, '寫了 ' + written + ' 頁')); c.appendChild(h);
+      var written = TEACHER ? 0 : openPages(v).filter(function (p) { return (MINE[p.id] || []).length; }).length;
+      h.appendChild(el('small', null, TEACHER ? '開放 ' + openPages(v).length + ' 頁' : '寫了 ' + written + ' 頁')); c.appendChild(h);
       if (v.finaleNote) c.appendChild(el('p', 'finale', v.finaleNote));
       var list = el('div');
       v.pages.forEach(function (p) {
@@ -153,13 +166,13 @@
         var row = el(p.open && p.href ? 'a' : 'div', 'page' + (p.open && p.href ? '' : ' shut') + (p.finale ? ' fin' : ''));
         if (p.open && p.href) row.href = p.href;
         var l = el('span'); l.appendChild(el('span', 't', p.title)); if (p.note) l.appendChild(el('span', 'n', p.note)); row.appendChild(l);
-        var st = !(p.open && p.href) ? '還沒開放' : n ? '已寄出 ' + n + ' 題' : d ? '寫到一半' : '還沒寫';
+        var st = !(p.open && p.href) ? '還沒開放' : TEACHER ? '開放中' : n ? '已寄出 ' + n + ' 題' : d ? '寫到一半' : '還沒寫';
         var s = el('span', 'st', st); if (n) s.className += ' ok'; row.appendChild(s);
         list.appendChild(row);
       });
       c.appendChild(list);
-      var b = el('button', null, '整本看這一冊'); b.type = 'button'; b.onclick = function () { openBook(v); };
-      var r = el('div', 'row'); r.appendChild(b); c.appendChild(r);
+      if (!TEACHER) { var b = el('button', null, '整本看這一冊'); b.type = 'button'; b.onclick = function () { openBook(v); };
+      var r = el('div', 'row'); r.appendChild(b); c.appendChild(r); }
       box.appendChild(c);
     });
     if (later.length) {

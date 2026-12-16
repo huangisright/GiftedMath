@@ -257,7 +257,7 @@ details.ref ul{margin:8px 0 0;padding-left:1.2em;font-size:.9rem}
     var s = document.createElement('script'); s.src = '../iso/api.js'; s.onload = go; document.body.appendChild(s);
   }
   function go() {
-    var API = window.ISO_API, ME = null, keep = {};
+    var API = window.ISO_API, ME = null, keep = {}, TEACHER = false;
     if (API.demo) $('demo').hidden = false;
     function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
 
@@ -270,6 +270,12 @@ details.ref ul{margin:8px 0 0;padding-left:1.2em;font-size:.9rem}
       API.call({ action: 'me' }).then(function (r) {
         if (!r.ok) throw new Error(r.error);
         ME = r.profile;
+        if (!ME && !API.demo && (r.role === 'admin' || r.role === 'teacher')) {
+          TEACHER = true; ME = { cls: '老師', seat: '0', name: r.gname || '老師' };
+          $('pform').hidden = true; $('whoTitle').textContent = '老師預覽';
+          $('meLine').textContent = '你用老師帳號登入，可以試填看看，但不會寄出。學生的答案請到回答牆看。';
+          openSheet(); return;
+        }
         if (!ME) { $('pform').hidden = false; $('meLine').textContent = ''; $('name').value = (acct && acct.name) || ''; return; }
         showMe();
       }).catch(function (e) { $('meLine').textContent = '連不上：' + e.message; });
@@ -417,6 +423,7 @@ details.ref ul{margin:8px 0 0;padding-left:1.2em;font-size:.9rem}
       var draft = {}; try { draft = JSON.parse(store(draftKey()) || '{}'); } catch (e) {}
       M.questions.forEach(function (q) { var d = draft[q.id]; if (d) W[q.id].set(d.text || '', d.choice || ''); });
       opened = true;
+      if (TEACHER) { $('msg').textContent = '老師預覽：不會寄出'; return; }
       $('msg').textContent = '讀取你之前送過的答案…';
       API.call({ action: 'mine', module: M.id }).then(function (r) {
         if (!r.ok) throw new Error(r.error);
@@ -430,6 +437,7 @@ details.ref ul{margin:8px 0 0;padding-left:1.2em;font-size:.9rem}
     }
 
     $('send').onclick = function () {
+      if (TEACHER) { $('msg').textContent = '老師帳號不會寄出。要看學生的答案，請到回答牆。'; return; }
       var answers = [];
       M.questions.forEach(function (q) { var v = W[q.id].get(); if (v.text || v.choice) answers.push({ qid: q.id, text: v.text || '', choice: v.choice || '', photo: '' }); });
       if (!answers.length) { $('msg').textContent = '還沒寫任何答案。'; return; }
