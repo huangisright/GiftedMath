@@ -116,7 +116,7 @@
     $('whoTitle').textContent = '老師你好';
     var m = $('meLine'); m.textContent = '你用老師帳號登入。下面是學生看到的手札（老師帳號不會寄出答案）；學生寫了什麼，請到回答牆看。';
     var row = el('div', 'row'); row.style.marginTop = '10px';
-    [['回答牆', '../iso/board.html'], ['誰來晚餐投影頁', 'dinner.html']].forEach(function (x) { var a = el('a', 'btn', x[0]); a.href = x[1]; a.target = '_blank'; a.rel = 'noopener'; row.appendChild(a); });
+    [['回答牆', 'board.html'], ['誰來晚餐投影頁', 'dinner.html']].forEach(function (x) { var a = el('a', 'btn', x[0]); a.href = x[1]; a.target = '_blank'; a.rel = 'noopener'; row.appendChild(a); });
     m.parentNode.appendChild(row);
     drawShelf();
   }

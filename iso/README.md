@@ -17,6 +17,6 @@
 - 同一位學生同一題重送，會覆蓋舊的答案，並記下改過幾次。照片縮到長邊 1400 像素後存在 D1，網址是 `https://iso.kb5936.workers.dev/p/<編號>`。
 - 改了 worker.js：到 Cloudflare 的 Workers「iso」貼上新程式碼部署即可，資料不會動。
 
-## 也收其他課的回答
+## 優心手札
 
-回答牆不只收等時線。`../affect/` 是「優心手札」（情意課）：`affect/index.html` 是學生入口，一學期一冊、一份學習單一頁，目錄在 `affect/pages.js`；《誰來晚餐》是第一頁，有影片投影頁＋線上學習單（`affect/dinner.html` 是投影頁，`affect/dinner.html?s` 是學生作答頁），題目寫在 `affect/questions.js`，回答存在同一個 D1、模組代號 `DINNER`。回答牆在「哪一節」選「優心手札｜誰來晚餐」就看得到。這一份標了 `noPublic`，回答牆不會出現「公開」按鈕，展示頁也不會顯示。
+情意課的「優心手札」在 `../affect/`，跟等時線共用同一個後端（同一個 D1、同一份學生名單），但有自己的回答牆 `affect/board.html`，這裡看不到手札的回答。手札每新增一頁，要在 `affect/board.html` 多載入那一頁的題目檔。
