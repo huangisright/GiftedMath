@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>優心手札｜數理資優班</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://huangisright.github.io/fonts/isright-hand.css" rel="stylesheet">
+<link rel="stylesheet" href="../iso/style.css">
+<style>
+.vol{display:flex;flex-direction:column;gap:10px}
+.vol h2{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.vol h2 small{font-family:var(--body);font-size:.85rem;color:var(--ink-3);font-weight:400}
+.finale{font-size:.92rem;color:var(--ink-2);margin:0}
+.page{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 4px;border-bottom:1.5px dashed var(--edge-soft);text-decoration:none;color:inherit}
+.page:last-child{border-bottom:0}
+.page .t{font-family:var(--hand);font-size:1.12rem}
+.page .n{display:block;font-size:.85rem;color:var(--ink-3)}
+.page .st{font-size:.85rem;white-space:nowrap}
+.page.shut{color:var(--ink-3)}
+.page.fin .t::before{content:'★ ';color:var(--orange)}
+.later{display:flex;gap:8px;flex-wrap:wrap}
+.later span{font-size:.85rem;color:var(--ink-3);border:1.5px dashed var(--edge-soft);border-radius:var(--wob2);padding:2px 10px}
+/* 整本看 */
+#book{display:flex;flex-direction:column;gap:18px}
+.bpage{display:flex;flex-direction:column;gap:12px}
+.bpage h2{border-bottom:2px solid var(--ink);padding-bottom:4px}
+.bq{display:flex;flex-direction:column;gap:4px;break-inside:avoid}
+.bq .p{font-size:.9rem;color:var(--ink-3);margin:0}
+.bq .a{white-space:pre-wrap;margin:0}
+.bq .c{font-family:var(--hand);color:var(--orange)}
+.cover{text-align:center;padding:30px 0 10px}
+.cover h1{font-size:2.2rem}
+@media print{
+  .noprint{display:none!important}
+  body{background:#fff}
+  .bpage{break-before:page}
+  .bpage:first-of-type{break-before:auto}
+}
+</style>
+</head>
+<body>
+<div class="wrap stack">
+  <header class="stack noprint" style="gap:6px">
+    <div class="eyebrow">金城國中數理資優班　情意課</div>
+    <h1>優心手札</h1>
+    <p class="muted" style="margin:0">一份情意學習單是一頁，一學期是一冊。三年寫下來，畢業時是一整本你自己。</p>
+  </header>
+  <p class="demo noprint" id="demo" hidden>範例模式：不用登入，答案只存在這台裝置。</p>
+
+  <section class="card stack noprint" id="signin" hidden>
+    <h2>先登入</h2>
+    <p class="small muted" style="margin:0">用學校的 Google 帳號登入，你寫過的每一頁都會收在你的帳號底下。</p>
+    <div class="row"><button class="primary" id="gBtn">用 Google 帳號登入</button><span class="small err" id="gMsg"></span></div>
+  </section>
+
+  <section class="card stack noprint" id="who" hidden>
+    <div class="row" style="justify-content:space-between">
+      <h2 id="whoTitle">你是誰</h2>
+      <span class="small muted"><span id="acct"></span>　<button id="out" type="button" style="padding:2px 10px;font-size:.85rem">登出</button></span>
+    </div>
+    <div class="stack" id="pform" hidden>
+      <p class="small muted" style="margin:0">第一次登入，填一次就好。填好之後要改，請找老師。</p>
+      <div class="row">
+        <label class="f">班級<input type="text" id="cls" placeholder="例如 701" autocomplete="off"></label>
+        <label class="f" style="flex:0 1 110px">座號<input type="text" id="seat" inputmode="numeric" autocomplete="off"></label>
+        <label class="f">名字<input type="text" id="name" autocomplete="off"></label>
+      </div>
+      <div class="row"><button class="primary" id="psave">確定</button><span class="small err" id="pMsg"></span></div>
+    </div>
+    <p class="small" style="margin:0" id="meLine"></p>
+  </section>
+
+  <div class="stack" id="shelf" hidden></div>
+
+  <div class="stack" id="bookWrap" hidden>
+    <div class="row noprint" style="justify-content:space-between">
+      <button type="button" id="back">回到手札</button>
+      <button type="button" class="primary" id="print">列印或存成 PDF</button>
+    </div>
+    <div id="book"></div>
+  </div>
+</div>
+
+<script src="../iso/config.js"></script>
+<script src="pages.js"></script>
+<script src="../iso/api.js"></script>
+<script>
+(function () {
+  var API = window.ISO_API, Y = window.YOUXIN, ME = null, MINE = {};
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function draftCount(pid) {
+    try { var d = JSON.parse(localStorage.getItem('affect-draft-' + pid + '-' + ME.cls + '-' + ME.seat) || '{}'); return Object.keys(d).filter(function (k) { return d[k] && (d[k].text || d[k].choice); }).length; } catch (e) { return 0; }
+  }
+  if (API.demo) $('demo').hidden = false;
+
+  function signedIn(acct) {
+    $('signin').hidden = true; $('who').hidden = false;
+    $('acct').textContent = API.demo ? '範例模式' : (acct && acct.email || ''); $('out').hidden = API.demo;
+    $('meLine').textContent = '讀取中…';
+    API.call({ action: 'me' }).then(function (r) {
+      if (!r.ok) throw new Error(r.error);
+      ME = r.profile;
+      if (!ME) { $('pform').hidden = false; $('meLine').textContent = ''; $('name').value = (acct && acct.name) || ''; return; }
+      showMe();
+    }).catch(function (e) { $('meLine').textContent = '連不上：' + e.message; });
+  }
+  function showMe() {
+    $('pform').hidden = true;
+    $('whoTitle').textContent = ME.name + ' 的手札';
+    $('meLine').textContent = ME.cls + ' 班　' + ME.seat + ' 號';
+    loadShelf();
+  }
+  $('psave').onclick = function () {
+    var cls = $('cls').value.trim(), seat = $('seat').value.trim(), name = $('name').value.trim();
+    if (!cls || !seat || !name) { $('pMsg').textContent = '班級、座號、名字都要填。'; return; }
+    $('psave').disabled = true; $('pMsg').textContent = '';
+    API.call({ action: 'profile', cls: cls, seat: seat, name: name }).then(function (r) {
+      if (!r.ok) throw new Error(r.error); ME = r.profile; showMe();
+    }).catch(function (e) { $('pMsg').textContent = e.message; }).then(function () { $('psave').disabled = false; });
+  };
+  $('gBtn').onclick = function () {
+    $('gMsg').textContent = '開啟 Google 登入視窗…'; $('gBtn').disabled = true;
+    API.google().then(function (a) { $('gMsg').textContent = ''; signedIn(a); })
+      .catch(function (e) { $('gMsg').textContent = 'Google 登入沒有完成：' + e.message; })
+      .then(function () { $('gBtn').disabled = false; });
+  };
+  $('out').onclick = function () { API.logout().then(function () { location.reload(); }); };
+
+  /* ---------- 書架：一冊一冊列出來 ---------- */
+  function openPages(v) { return v.pages.filter(function (p) { return p.open && p.href; }); }
+  function loadShelf() {
+    var ids = [];
+    Y.volumes.forEach(function (v) { openPages(v).forEach(function (p) { ids.push(p.id); }); });
+    Promise.all(ids.map(function (id) {
+      return API.call({ action: 'mine', module: id }).then(function (r) { MINE[id] = (r.ok && r.answers) || []; }, function () { MINE[id] = MINE[id] || []; });
+    })).then(drawShelf);
+  }
+  function drawShelf() {
+    var box = $('shelf'); box.textContent = ''; box.hidden = false; $('bookWrap').hidden = true;
+    var later = [];
+    Y.volumes.forEach(function (v) {
+      if (!v.pages.length) { later.push(v.title); return; }
+      var c = el('section', 'card vol'), h = el('h2', null, v.title);
+      var written = openPages(v).filter(function (p) { return (MINE[p.id] || []).length; }).length;
+      h.appendChild(el('small', null, '寫了 ' + written + ' 頁')); c.appendChild(h);
+      if (v.finaleNote) c.appendChild(el('p', 'finale', v.finaleNote));
+      var list = el('div');
+      v.pages.forEach(function (p) {
+        var n = (MINE[p.id] || []).length, d = ME ? draftCount(p.id) : 0;
+        var row = el(p.open && p.href ? 'a' : 'div', 'page' + (p.open && p.href ? '' : ' shut') + (p.finale ? ' fin' : ''));
+        if (p.open && p.href) row.href = p.href;
+        var l = el('span'); l.appendChild(el('span', 't', p.title)); if (p.note) l.appendChild(el('span', 'n', p.note)); row.appendChild(l);
+        var st = !(p.open && p.href) ? '還沒開放' : n ? '已寄出 ' + n + ' 題' : d ? '寫到一半' : '還沒寫';
+        var s = el('span', 'st', st); if (n) s.className += ' ok'; row.appendChild(s);
+        list.appendChild(row);
+      });
+      c.appendChild(list);
+      var b = el('button', null, '整本看這一冊'); b.type = 'button'; b.onclick = function () { openBook(v); };
+      var r = el('div', 'row'); r.appendChild(b); c.appendChild(r);
+      box.appendChild(c);
+    });
+    if (later.length) {
+      var w = el('div', 'later'); later.forEach(function (t) { w.appendChild(el('span', null, t)); });
+      var s = el('section', 'stack'); s.style.gap = '6px'; s.appendChild(el('p', 'small muted', '還沒開始的冊子')); s.lastChild.style.margin = 0; s.appendChild(w); box.appendChild(s);
+    }
+  }
+
+  /* ---------- 整本看：把這一冊寫過的頁排成一本，可以印 ---------- */
+  function need(src) { return new Promise(function (res) { var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = res; document.body.appendChild(s); }); }
+  function openBook(v) {
+    var pages = openPages(v).filter(function (p) { return (MINE[p.id] || []).length; });
+    var srcs = []; pages.forEach(function (p) { if (p.src && !window[p.global] && srcs.indexOf(p.src) < 0) srcs.push(p.src); });
+    Promise.all(srcs.map(need)).then(function () {
+      var book = $('book'); book.textContent = '';
+      var cv = el('div', 'cover'); cv.appendChild(el('div', 'eyebrow', Y.name)); cv.appendChild(el('h1', null, v.title));
+      cv.appendChild(el('p', 'muted', ME.cls + ' 班　' + ME.seat + ' 號　' + ME.name)); book.appendChild(cv);
+      if (!pages.length) book.appendChild(el('p', 'muted', '這一冊還沒有寄出過的頁。'));
+      pages.forEach(function (p) {
+        var M = window[p.global], ans = {}; (MINE[p.id] || []).forEach(function (a) { ans[a.qid] = a; });
+        var sec = el('section', 'bpage'); sec.appendChild(el('h2', null, p.title));
+        (M ? M.questions : []).forEach(function (q) {
+          var a = ans[q.id]; if (!a || !(a.text || a.choice)) return;
+          var d = el('div', 'bq'); d.appendChild(el('p', 'p', q.label + '　' + q.prompt));
+          if (a.choice) d.appendChild(el('span', 'c', a.choice));
+          if (a.text) d.appendChild(el('p', 'a', a.text));
+          sec.appendChild(d);
+        });
+        book.appendChild(sec);
+      });
+      $('shelf').hidden = true; $('who').hidden = true; $('bookWrap').hidden = false; window.scrollTo(0, 0);
+    });
+  }
+  $('back').onclick = function () { $('who').hidden = false; drawShelf(); };
+  $('print').onclick = function () { window.print(); };
+
+  if (API.demo) signedIn(null);
+  else API.restore().then(function (a) { if (a && a.via === 'google') signedIn(a); else $('signin').hidden = false; })
+    .catch(function () { $('signin').hidden = false; });
+})();
+</script>
+</body>
+</html>

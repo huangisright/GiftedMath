@@ -19,4 +19,4 @@
 
 ## 也收其他課的回答
 
-回答牆不只收等時線。`../affect/` 是情意課程《誰來晚餐》的影片頁＋線上學習單（`affect/dinner.html` 是投影頁，`affect/dinner.html?s` 是學生作答頁），題目寫在 `affect/questions.js`，回答存在同一個 D1、模組代號 `DINNER`。回答牆在「哪一節」選「情意｜誰來晚餐」就看得到。這一份標了 `noPublic`，回答牆不會出現「公開」按鈕，展示頁也不會顯示。
+回答牆不只收等時線。`../affect/` 是「優心手札」（情意課）：`affect/index.html` 是學生入口，一學期一冊、一份學習單一頁，目錄在 `affect/pages.js`；《誰來晚餐》是第一頁，有影片投影頁＋線上學習單（`affect/dinner.html` 是投影頁，`affect/dinner.html?s` 是學生作答頁），題目寫在 `affect/questions.js`，回答存在同一個 D1、模組代號 `DINNER`。回答牆在「哪一節」選「優心手札｜誰來晚餐」就看得到。這一份標了 `noPublic`，回答牆不會出現「公開」按鈕，展示頁也不會顯示。

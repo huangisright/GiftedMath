@@ -1,4 +1,4 @@
-/* 情意課程｜誰來晚餐：同學進矽谷，我選擇住溪谷
+/* 優心手札｜誰來晚餐：同學進矽谷，我選擇住溪谷
  * 影片段落（segments）和學習單題目（questions）都在這個檔，學生頁 dinner.html 和老師回答牆 ../iso/board.html 共用。
  * 時間點是從觀眾留言和抽看畫面推定的，上課前請核對；改秒數只改 segments，題目的 id 不要改（改了舊回答會對不上）。
  *
@@ -13,7 +13,7 @@
 window.AFFECT_DINNER = {
   id: 'DINNER',
   title: '同學進矽谷，我選擇住溪谷',
-  sub: '情意｜誰來晚餐',
+  sub: '優心手札｜誰來晚餐',
   noPublic: true,
   video: { id: 'Ut2TzpquOVQ', length: 3061, source: '公視《誰來晚餐》第 17 季第 13 集' },
   segments: [
