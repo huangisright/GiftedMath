@@ -243,6 +243,61 @@ function trendSvg(tr){
     '<text x="'+pl+'" y="'+(H-6)+'">早</text><text x="'+(W-pr)+'" y="'+(H-6)+'" text-anchor="end">近</text></svg>';
 }
 
+/* ---------- 我的錯題本：印出來帶著重算（不附詳解） ---------- */
+function wbPick(P,data,range){
+  var qi=data.qinfo||{};
+  if(range==='all') return P.wrong.slice();
+  if(range==='weak'){ var w={}; P.weak.forEach(function(x){w[x.t]=1;}); return P.wrong.filter(function(r){ return w[(qi[r.qid]||{}).topic||'未分類']; }); }
+  if(range.indexOf('zt:')===0){ var z=range.slice(3); return P.wrong.filter(function(r){ return (qi[r.qid]||{}).zt===z; }); }
+  if(range.indexOf('tp:')===0){ var t=range.slice(3); return P.wrong.filter(function(r){ return ((qi[r.qid]||{}).topic||'未分類')===t; }); }
+  return P.wrong.slice();
+}
+function wbControls(P,data){
+  var qi=data.qinfo||{}, opt=['<option value="all">全部錯題（'+P.wrong.length+' 題）</option>'];
+  var wn=wbPick(P,data,'weak').length; if(P.weak.length&&wn) opt.push('<option value="weak">只印「要加強」的題型（'+wn+' 題）</option>');
+  var tc={}; P.wrong.forEach(function(r){ var t=(qi[r.qid]||{}).topic||'未分類'; tc[t]=(tc[t]||0)+1; });
+  Object.keys(tc).forEach(function(t){ opt.push('<option value="tp:'+esc(t)+'">題型：'+esc(t)+'（'+tc[t]+' 題）</option>'); });
+  var zc={}; P.wrong.forEach(function(r){ var z=(qi[r.qid]||{}).zt; if(z&&z!=='其他') zc[z]=(zc[z]||0)+1; });
+  Object.keys(zc).forEach(function(z){ opt.push('<option value="zt:'+esc(z)+'">專題：'+esc(ztName(z))+'（'+zc[z]+' 題）</option>'); });
+  return '<div class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap;margin:6px 0 10px">'+
+    '<label class="f" for="wbRange">印我的錯題本<select id="wbRange">'+opt.join('')+'</select></label>'+
+    '<button type="button" id="wbGo">打開列印頁</button>'+
+    '<span class="muted" style="font-size:.8rem">可以印出來，或在列印畫面選「存成 PDF」。不附答案，留空白讓你重算。</span></div>';
+}
+function openWrongBook(P,data,IMG,range,opts){
+  var list=wbPick(P,data,range), qi=data.qinfo||{}, me=data.me||{};
+  if(!list.length){ alert('這個範圍沒有錯題。'); return; }
+  var w=window.open('','_blank'); if(!w){ alert('瀏覽器擋住了新視窗，請允許這個網站開新視窗後再按一次。'); return; }
+  function abs(u){ try{ return new URL(u,location.href).href; }catch(e){ return u; } }
+  function srcOf(x){ return x.img?(/^(https?:|\/|data:)/.test(x.img)?x.img:IMG+x.img):IMG+x.qid+'.png'; }
+  var d=new Date(), ds=d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate();
+  var items=list.map(function(r,i){ var q=qi[r.qid]||{};
+    var meta=[r.kind==='個人'?'個人賽':'競速', q.topic||'', q.zt&&q.zt!=='其他'?'專題 '+ztName(q.zt):''].filter(Boolean).join('・');
+    var mates=(q.mates||[]).slice(0,4).map(function(m){return m.qid;});
+    return '<section class="q"><div class="hd"><b>'+(i+1)+'.　'+esc(r.qid)+'</b><span>'+esc(meta)+'</span></div>'+
+      '<img src="'+esc(abs(srcOf({img:q.img,qid:r.qid})))+'" alt="'+esc(r.qid)+'">'+
+      '<div class="was">當時寫：'+(r.answer?esc(r.answer):'空白')+'　用了 '+fmt(r.seconds)+
+      (mates.length?'　｜　同一招的題：'+mates.map(esc).join('、'):'')+'</div>'+
+      '<div class="work"></div>'+
+      '<div class="ans">我這次的答案：＿＿＿＿＿＿　　我卡在：＿＿＿＿＿＿＿＿＿＿＿＿</div></section>'; }).join('');
+  var css='@page{size:A4;margin:14mm 14mm 16mm}*{box-sizing:border-box}body{font-family:"Noto Sans TC",system-ui,sans-serif;color:#222;margin:0;font-size:11pt}'+
+    '.top{border-bottom:1.5px solid #333;padding-bottom:6px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:baseline}.top h1{font-size:16pt;margin:0}'+
+    '.note{font-size:10pt;color:#444;line-height:1.6;margin:0 0 12px}'+
+    '.q{break-inside:avoid;page-break-inside:avoid;border:1px solid #bbb;border-radius:6px;padding:8px 10px;margin-bottom:10px}'+
+    '.hd{display:flex;justify-content:space-between;gap:8px;font-size:10.5pt}.hd span{color:#555}'+
+    '.q img{display:block;max-width:100%;max-height:85mm;margin:6px auto}'+
+    '.was{font-size:9.5pt;color:#555}.work{height:70mm;border-top:1px dashed #aaa;margin-top:6px}.ans{font-size:10pt;margin-top:4px}'+
+    '.bar{position:sticky;top:0;background:#f4f1ea;padding:8px 12px;margin:-1px -1px 12px;font-size:10.5pt}.bar button{font-size:11pt;padding:4px 12px}'+
+    '@media print{.bar{display:none}}.page{max-width:182mm;margin:0 auto;padding:10px}';
+  var html='<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>我的錯題本 '+esc(me.name||'')+'</title>'+
+    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap"><style>'+css+'</style></head><body><div class="page">'+
+    '<div class="bar">共 '+list.length+' 題。圖片載完後會自動跳出列印；沒跳出來就按 <button onclick="print()">列印／存成 PDF</button></div>'+
+    '<div class="top"><h1>TRML 我的錯題本</h1><span>'+esc(me.name||'')+'　'+ds+'</span></div>'+
+    '<p class="note">這份不附答案。先自己重算一次；想不出來，可以先換看「同一招的題」找手感，隔天再回來。真的需要時再上線看詳解。</p>'+
+    items+'</div><script>(function(){var im=[].slice.call(document.images),n=im.length,done=0;function go(){setTimeout(function(){print();},300);}'+
+    'if(!n)return go();im.forEach(function(i){if(i.complete){if(++done===n)go();}else{i.onload=i.onerror=function(){if(++done===n)go();};}});setTimeout(function(){if(done<n)go();},8000);})();<\/script></body></html>';
+  w.document.open(); w.document.write(html); w.document.close();
+}
 function render(el,data,opts){
   injectCss(); opts=opts||{};
   var IMG=opts.imgBase||'img/', P=compute(data), me=data.me||{};
@@ -312,7 +367,7 @@ function render(el,data,opts){
 
   if(P.wrong.length){
     var shown=P.wrong.slice(0,opts.teacher?40:12);
-    h+='<div class="sheet stack"><h2>答錯的題目</h2><div class="muted" style="font-size:.85rem">弱的題型排前面'+(P.wrong.length>shown.length?'，先列 '+shown.length+' 題（共 '+P.wrong.length+' 題）':'')+'。可以挑幾題重算一次，算不出來再問老師。</div><div class="wq">'+
+    h+='<div class="sheet stack"><h2>答錯的題目</h2><div class="muted" style="font-size:.85rem">弱的題型排前面'+(P.wrong.length>shown.length?'，先列 '+shown.length+' 題（共 '+P.wrong.length+' 題）':'')+'。可以挑幾題重算一次，算不出來再問老師。</div>'+wbControls(P,data)+'<div class="wq">'+
       shown.map(function(r){ var q=data.qinfo[r.qid]||{}, src=q.img?(/^(https?:|\/)/.test(q.img)?q.img:IMG+q.img):IMG+r.qid+'.png';
         return '<figure><img loading="lazy" src="'+esc(src)+'" alt="'+esc(r.qid)+' 題目"><figcaption>'+esc(r.qid)+'・'+esc(q.topic||'')+'・'+(r.kind==='個人'?'個人賽':'競速')+
           '・當時寫 '+(r.answer?'<b>'+esc(r.answer)+'</b>':'空白')+'・'+fmt(r.seconds)+(q.zt&&q.zt!=='其他'?'<br>專題 '+esc(ztName(q.zt)):'')+'</figcaption>'+
@@ -324,6 +379,8 @@ function render(el,data,opts){
       '<td class="n"><b>'+s.score+'</b>/'+s.max+(s.pending?' <span class="muted">待批改 '+s.pending+'</span>':'')+'</td><td class="n">'+fmt(s.usedSec)+'</td></tr>'; }).join('')+'</table></div>':'<div class="muted">還沒有交卷紀錄。</div>')+'</div>';
   h+='</div>';
   el.innerHTML=h;
+  var wbBtn=el.querySelector('#wbGo');
+  if(wbBtn) wbBtn.onclick=function(){ openWrongBook(P,data,IMG,el.querySelector('#wbRange').value,opts); };
   Array.prototype.forEach.call(el.querySelectorAll('details.sol'),function(dt){
     dt.addEventListener('toggle',function(){
       if(!dt.open||dt._loaded) return; dt._loaded=true;
@@ -336,5 +393,5 @@ function render(el,data,opts){
     });
   });
 }
-root.TRMLProfile={render:render,compute:compute,paperTotals:paperTotals,stopLoss:stopLoss,ZT:ZT,ZT_SET:ZT_SET,ztName:ztName};
+root.TRMLProfile={render:render,compute:compute,paperTotals:paperTotals,stopLoss:stopLoss,ZT:ZT,ZT_SET:ZT_SET,ztName:ztName,wbControls:wbControls,openWrongBook:openWrongBook};
 })(typeof window!=='undefined'?window:this);
