@@ -154,7 +154,7 @@ if(!P){ $('ttl').textContent='沒有資料'; $('meta').innerHTML='請從老師�
 $('ttl').textContent=P.set?('講解包　'+P.set.title):('講解包　'+P.from+' ～ '+P.to);
 $('meta').textContent='產生時間 '+P.made+'。'+P.names.A+' 講 '+P.sides.A.length+' 題，'+P.names.B+' 講 '+P.sides.B.length+' 題；學生分析 '+P.students.length+' 人。';
 
-var TABS=(P.all?[['Book','① 學生題本']]:[]).concat([['A',(P.all?'② ':'')+P.names.A],['B',(P.all?'② ':'')+P.names.B]]).concat(P.all?[['Sol','③ 學生帶回家的詳解']]:[]).concat([['Split','分組名單'],['Stu','學生個人分析']]), cur=TABS[0][0];
+var TABS=(P.all?[['Book',P.set?'① 學生題本':'① 考前整理題本']]:[]).concat([['A',(P.all?'② ':'')+P.names.A],['B',(P.all?'② ':'')+P.names.B]]).concat(P.all?[['Sol','③ 學生帶回家的詳解']]:[]).concat([['Split','分組名單'],['Stu','學生個人分析']]), cur=TABS[0][0];
 ['Book','Sol'].forEach(function(k){ if(!$('v'+k)){ var el=document.createElement('section'); el.id='v'+k; $('vA').parentNode.insertBefore(el,$('vA')); } });
 $('tabs').innerHTML=TABS.map(function(t){return '<button type="button" data-t="'+t[0]+'">'+esc(t[1])+'</button>';}).join('');
 function show(t){ cur=t; TABS.forEach(function(x){ $('v'+x[0]).hidden=x[0]!==t; }); Array.prototype.forEach.call($('tabs').children,function(b){b.className=b.getAttribute('data-t')===t?'on':'';}); }
@@ -356,15 +356,18 @@ $('btnSave').onclick=function(){
   });
 };
 if(P.all){
-  var T=P.set.title, manualN=P.all.filter(function(q){return q.manual;}).length;
-  $('vBook').innerHTML='<div class="sheet noprint"><div class="bar"><button type="button" class="b" data-print="Book">列印題本</button><span class="sub">上課一開始發。每題下面留了作答空間'+(manualN?'，證明題留一大格':'')+'。要存成 PDF：列印視窗的「目的地」選「另存為 PDF」。</span></div></div>'+
-    '<div class="sheet"><div class="bk-head"><h2>'+esc(T)+'　題本</h2><span class="fill">第＿＿隊　姓名＿＿＿＿＿＿</span></div>'+
-    P.all.map(function(q){return '<div class="bk-q"><img src="'+esc(q.img)+'" alt="'+esc(q.label)+'">'+(q.text?'<div>'+esc(q.text)+'</div>':'')+
+  // 整份卷子：題本照原卷；「錯最多的題目」模式：考前整理，每題標出處（2026-12-18）
+  var SET=!!P.set, T=SET?P.set.title:'考前整理', manualN=P.all.filter(function(q){return q.manual;}).length;
+  var lead=SET?'':'<div style="margin:6px 0 2px">'+esc(P.from)+' ～ '+esc(P.to)+' 練習裡，大家比較常卡住的 '+P.all.length+' 題。先自己想，想不出來就先跳過、回頭再試。</div>';
+  var head=function(q,i){return SET?'':'<div><b style="font-family:var(--f-display)">'+(i+1)+'.　'+esc(q.label)+'</b></div>';};
+  $('vBook').innerHTML='<div class="sheet noprint"><div class="bar"><button type="button" class="b" data-print="Book">列印題本</button><span class="sub">'+(SET?'上課一開始發。':'共 '+P.all.length+' 題，依「錯的人數」排序，每題標出年度與題號。')+'每題下面留了作答空間'+(manualN?'，證明題留一大格':'')+'。要存成 PDF：列印視窗的「目的地」選「另存為 PDF」。</span></div></div>'+
+    '<div class="sheet"><div class="bk-head"><h2>'+esc(T)+'　題本</h2><span class="fill">第＿＿隊　姓名＿＿＿＿＿＿</span></div>'+lead+
+    P.all.map(function(q,i){return '<div class="bk-q">'+head(q,i)+'<img src="'+esc(q.img)+'" alt="'+esc(q.label)+'">'+(q.text?'<div>'+esc(q.text)+'</div>':'')+
       (q.manual?'<div class="space"></div>':'<div class="ansline">答：＿＿＿＿＿＿＿＿＿＿</div>')+'</div>';}).join('')+'</div>';
-  $('vSol').innerHTML='<div class="sheet noprint"><div class="bar"><button type="button" class="b" data-print="Sol">列印學生詳解</button><span class="sub">下課發，讓學生回家對照自己的作答。不想印的話，在老師頁「講解」按「開放詳解給學生」，學生到首頁「看詳解」就能在網頁上看。每題有答案、核心關鍵和完整詳解'+(/^2025/.test(P.set.id)?'（2025 附官方詳解）':'')+'。</span></div></div>'+
+  $('vSol').innerHTML='<div class="sheet noprint"><div class="bar"><button type="button" class="b" data-print="Sol">列印學生詳解</button><span class="sub">'+(SET?'下課發，讓學生回家對照自己的作答。':'要不要印由老師決定；不印也可以只給答案頁。')+'不想印的話，在老師頁「講解」按「開放詳解給學生」，學生到首頁「看詳解」就能在網頁上看。每題有答案、核心關鍵和完整詳解'+(SET&&/^2025/.test(P.set.id)?'（2025 附官方詳解）':'')+'。</span></div></div>'+
     '<div class="sheet"><div class="bk-head"><h2>'+esc(T)+'　詳解</h2><span class="sub">回家對照：先看答案，錯的題目先看核心關鍵自己再算一次，還是不行再看詳解。</span></div>'+
-    '<div class="tbl"><table><tr><th>題</th><th>答案</th><th>核心關鍵</th></tr>'+P.all.map(function(q){return '<tr><td>'+q.num+'</td><td><b>'+esc(q.answer)+'</b></td><td>'+esc(q.key||'')+'</td></tr>';}).join('')+'</table></div>'+
-    P.all.map(function(q){return '<div class="bk-q"><div><b style="font-family:var(--f-display)">'+esc(q.label)+'</b>　答案：<b>'+esc(q.answer)+'</b></div>'+(q.key?'<div class="key">核心關鍵：'+esc(q.key)+'</div>':'')+(q.sol?'<img src="'+esc(q.sol)+'" alt="'+esc(q.label)+' 詳解">':'<div class="sub">（這題還沒有詳解圖）</div>')+'</div>';}).join('')+'</div>';
+    '<div class="tbl"><table><tr><th>題</th><th>答案</th><th>核心關鍵</th></tr>'+P.all.map(function(q,i){return '<tr><td>'+(SET?q.num:(i+1)+'. '+esc(q.label))+'</td><td><b>'+esc(q.answer)+'</b></td><td>'+esc(q.key||'')+'</td></tr>';}).join('')+'</table></div>'+
+    P.all.map(function(q,i){return '<div class="bk-q"><div><b style="font-family:var(--f-display)">'+(SET?'':(i+1)+'.　')+esc(q.label)+'</b>　答案：<b>'+esc(q.answer)+'</b></div>'+(q.key?'<div class="key">核心關鍵：'+esc(q.key)+'</div>':'')+(q.sol?'<img src="'+esc(q.sol)+'" alt="'+esc(q.label)+' 詳解">':'<div class="sub">（這題還沒有詳解圖）</div>')+'</div>';}).join('')+'</div>';
 }
 show(TABS[0][0]);
 })();

@@ -293,7 +293,7 @@ button.ghost{background:transparent;color:var(--indigo)}
           <label class="f" for="lSet" id="wlSet">卷子<select id="lSet"></select></label>
           <label class="f" for="lFrom">從<input type="date" id="lFrom"></label>
           <label class="f" for="lTo">到<input type="date" id="lTo"></label>
-          <label class="f" for="lN" id="wlN">挑幾題<select id="lN"><option>6</option><option selected>8</option><option>10</option><option>12</option><option>16</option></select></label>
+          <label class="f" for="lN" id="wlN">挑幾題<select id="lN"><option>6</option><option selected>8</option><option>10</option><option>12</option><option>16</option><option>20</option><option>24</option><option>30</option><option>40</option></select></label>
           <span id="wlK" style="display:contents"><label class="chk"><input type="checkbox" id="lK競速" checked> 競速</label>
           <label class="chk"><input type="checkbox" id="lK個人" checked> 個人</label>
           <label class="chk"><input type="checkbox" id="lK團體" checked> 團體</label></span>
@@ -1545,7 +1545,7 @@ function buildPack(){
   }
   var now=new Date();
   var setInfo=D.set?{id:D.set.id,title:D.set.title,kind:D.set.kind||'競速'}:null;
-  return {mode:D.mode,set:setInfo,all:D.set?D.top.map(qObj):null,made:ymd(now)+' '+('0'+now.getHours()).slice(-2)+':'+('0'+now.getMinutes()).slice(-2),from:D.from,to:D.to,year:D.y,names:names,hand:lecHandNames(),
+  return {mode:D.mode,set:setInfo,all:D.top.map(qObj),made:ymd(now)+' '+('0'+now.getHours()).slice(-2)+':'+('0'+now.getMinutes()).slice(-2),from:D.from,to:D.to,year:D.y,names:names,hand:lecHandNames(),
     sides:{A:sel.filter(function(x){return sideQ[x.qid]==='A';}).map(qObj),B:sel.filter(function(x){return sideQ[x.qid]==='B';}).map(qObj)},
     split:Object.keys(split).map(function(t){return {team:t,A:split[t].A.map(function(m){return m.r.name;}),B:split[t].B.map(function(m){return m.r.name;})};}),
     students:D.roster.map(stuObj)};
