@@ -27,6 +27,12 @@
 .rc input{font:inherit;width:9em;padding:6px 8px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink)}
 .rc .rr{font-size:.92rem}
 .recall summary{cursor:pointer;color:var(--indigo);font-weight:500;padding:4px 0}
+.rc .see summary{font-size:.9rem;color:var(--muted);font-weight:400;padding:0}
+.rc{padding:8px 0;gap:4px}
+.rc .seg{gap:4px;flex-wrap:nowrap}
+.rc .seg button{padding:5px 9px;font-size:.85rem;white-space:nowrap}
+.rc input{width:6.5em;padding:4px 6px}
+.rc .rl{gap:6px 8px}
 </style>
 </head>
 <body>
@@ -35,7 +41,7 @@
   <div class="stack" style="gap:6px">
     <div class="eyebrow">TRML 國中數學競賽・比賽之後</div>
     <h1>賽後回饋</h1>
-    <div class="muted">辛苦了！花三分鐘說說這次比賽的感覺。沒有對錯，照實寫就好；只有老師看得到。送出後還可以回來改。</div>
+    <div class="muted">辛苦了！先自己做，大約 5 分鐘：估分 → 逐題點當時的感覺 → 送出對答案。<b>做完再跟隊友討論</b>，不然記憶會被彼此改掉。沒有對錯，只有老師看得到；送出後還可以回來改。</div>
   </div>
   <div class="sheet stack">
     <div class="row">
@@ -68,24 +74,9 @@ var RACES=['競速賽','個人賽','團體賽'];
 var FEEL=['有把握','不確定','不會','沒時間做'], KEYURL='fbkey2026.json';
 function RIDS(k,n){ var L=[]; for(var i=1;i<=n;i++) L.push('2026-'+k+(i<10?'0':'')+i); return L; }
 var Q=[
-  {id:'q1',t:'整體來說，這次比賽的感覺',type:'one',opts:['1 很不順','2','3 普通','4','5 很順'],req:1},
-  {id:'q2',t:'三場各自順不順',type:'grid',rows:RACES,opts:['順','普通','卡住'],req:1},
-  {id:'q13',t:'估估看：你覺得自己大概答對幾題',hint:'選填，大概就好，成績出來可以對照',type:'num',rows:[['競速賽',26],['個人賽',8]]},
-  {id:'q17',t:'競速賽逐題回想',hint:'選填。每題點當下的感覺；記得自己寫了什麼就填上，送出後會幫你對答案',type:'recall',race:'競速賽',ids:RIDS('S',26)},
-  {id:'q18',t:'個人賽逐題回想',hint:'選填，填法同上',type:'recall',race:'個人賽',ids:RIDS('I',8)},
-  {id:'q3',t:'跟平常練習比，比賽題目的難度',type:'one',opts:['比練習簡單','差不多','比練習難'],req:1},
-  {id:'q4',t:'時間夠不夠',type:'grid',rows:RACES,opts:['很夠','剛好','不夠'],req:1},
-  {id:'q14',t:'遇到不會的題目，你當下做了什麼',hint:'可複選',type:'multi',opts:['先跳過再回來','畫圖','代小數字試','換一個方法','猜一個答案','一直耗在那題']},
-  {id:'q15',t:'比賽時，有沒有哪一題讓你想到練過的題目或講解課的方法？是哪一題、哪個方法',hint:'選填',type:'text',ph:'沒有就寫「沒有」'},
-  {id:'q5',t:'團體賽分工、討論順不順',type:'one',opts:['很順','還可以','不太順'],req:1},
-  {id:'q6',t:'集訓裡，哪些對比賽最有幫助',hint:'可複選',type:'multi',opts:['回家競速練習','個人賽練習','午休團體賽','講解課','錯題小複習','2024 模擬','投入榜','都還好']},
-  {id:'q16',t:'看詳解對你來說比較像',type:'one',opts:['看完真的會了','看完以為會了，自己做還是卡','沒怎麼看'],req:1},
-  {id:'q7',t:'印象最深的一題：哪一場、哪一題、為什麼',hint:'選填',type:'text',ph:'例如：團體賽第 9 題，因為……'},
-  {id:'q8',t:'有沒有遇到沒練過的題型？是什麼樣的題目',hint:'選填',type:'text',ph:'沒有就寫「沒有」'},
-  {id:'q9',t:'明年還想參加嗎',type:'one',opts:['想','看情況','不想'],req:1},
-  {id:'q10',t:'這個線上練習系統好不好用',type:'one',opts:['很好用','還可以','不太好用'],req:1},
-  {id:'q11',t:'對練習系統的建議：哪裡不方便、希望多什麼功能',hint:'選填',type:'text',ph:'例如：計時、看詳解、錯題本、手機上操作……'},
-  {id:'q12',t:'其他意見',hint:'選填，對集訓、比賽、老師想說的都可以',type:'text',ph:''}
+  {id:'q13',t:'① 先估分：你覺得自己大概答對幾題',hint:'先估再對答案，大概就好',type:'num',rows:[['競速賽',26],['個人賽',8]],req:1},
+  {id:'q17',t:'② 競速賽逐題回想',hint:'每題點當時的感覺；記得自己寫了什麼就填上（選填）。想看題目就點「看題目」',type:'recall',race:'競速賽',ids:RIDS('S',26)},
+  {id:'q18',t:'③ 個人賽逐題回想',hint:'填法同上',type:'recall',race:'個人賽',ids:RIDS('I',8)}
 ];
 var A={}, AUTH=null;
 
@@ -108,9 +99,10 @@ function qHtml(q){
   if(q.type==='grid') h+='<div class="gridq">'+q.rows.map(function(r){return '<span class="rl">'+esc(r)+'</span><div class="seg" data-r="'+esc(r)+'">'+q.opts.map(function(o){return '<button type="button" data-v="'+esc(o)+'">'+esc(o)+'</button>';}).join('')+'</div>';}).join('')+'</div>';
   if(q.type==='num') h+='<div class="gridq">'+q.rows.map(function(r){return '<span class="rl">'+esc(r[0])+'</span><div class="row" style="align-items:center;gap:6px"><input type="number" inputmode="numeric" min="0" max="'+r[1]+'" data-r="'+esc(r[0])+'" style="width:5em"><span class="muted">/ '+r[1]+' 題</span></div>';}).join('')+'</div>';
   if(q.type==='recall') h+='<details class="recall" open><summary>展開／收起 '+q.ids.length+' 題</summary>'+q.ids.map(function(id){ var n=+id.slice(-2);
-    return '<div class="rc" data-id="'+id+'"><img loading="lazy" src="img/'+id+'.png" alt="'+esc(q.race)+'第 '+n+' 題">'+
+    return '<div class="rc" data-id="'+id+'">'+
       '<div class="rl"><b>第 '+n+' 題</b><input type="text" autocomplete="off" spellcheck="false" placeholder="考場答案" maxlength="60">'+
-      '<span class="seg">'+FEEL.map(function(o){return '<button type="button" data-v="'+esc(o)+'">'+esc(o)+'</button>';}).join('')+'</span></div><div class="rr"></div></div>'; }).join('')+'</details>';
+      '<span class="seg">'+FEEL.map(function(o){return '<button type="button" data-v="'+esc(o)+'">'+esc(o)+'</button>';}).join('')+'</span></div>'+
+      '<details class="see"><summary>看題目</summary><img loading="lazy" src="img/'+id+'.png" alt="'+esc(q.race)+'第 '+n+' 題"></details><div class="rr"></div></div>'; }).join('')+'</details>';
   if(q.type==='text') h+='<textarea placeholder="'+esc(q.ph||'')+'" maxlength="1500"></textarea>';
   return h+'</div>';
 }
@@ -148,6 +140,7 @@ function missing(){
   return Q.filter(function(q){
     if(!q.req) return false;
     if(q.type==='grid') return q.rows.some(function(r){ return !(A[q.id]||{})[r]; });
+    if(q.type==='num') return q.rows.some(function(r){ var v=(A[q.id]||{})[r[0]]; return v===undefined||v===''; });
     return !A[q.id];
   });
 }
@@ -182,10 +175,10 @@ function showKey(){
         if(mine){ filled++; if(ok) right++; }
         rc.querySelector('.rr').innerHTML=(mine?(ok?'<span class="mark-ok">✓ 對</span>　':'<span class="err">✗ 你寫 '+esc(mine)+'</span>　'):'')+'<span class="muted">答案：'+esc(String(ans).split('|')[0])+'</span>';
       });
-      sum.push(q.race+'：填了 '+filled+' 題答案，其中 '+right+' 題對（共 '+q.ids.length+' 題）');
+      var est=((A.q13||{})[q.race]); sum.push(q.race+'：'+(est!==undefined&&est!==''?'你估 '+est+' 題，':'')+'填了 '+filled+' 題答案，其中 '+right+' 題對（共 '+q.ids.length+' 題）');
     });
     var box=$('keysum'); if(!box){ box=document.createElement('div'); box.id='keysum'; box.className='muted'; $('smsg').parentNode.parentNode.insertBefore(box,$('smsg').parentNode); }
-    box.innerHTML='<b>對答案</b>　'+sum.map(esc).join('；')+'。沒填答案的題目也看得到正確答案，可以回頭想想。';
+    box.innerHTML='<b>對答案</b>　'+sum.map(esc).join('；')+'。這是你回想的答案，不是正式成績。沒填答案的題目也看得到正確答案。<br><b>接下來</b>：和隊友一起拿出團體賽題本，挑一題「差一點就做出來」的題目做完。';
   }).catch(function(){});
 }
 function go(){

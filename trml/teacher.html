@@ -1727,9 +1727,11 @@ function fbRecall(q,L){
       h+='<tr><td>'+(+id.slice(-2))+'</td><td>'+esc(String(k[id]).split('|')[0])+'</td><td class="n">'+(fill||'')+'</td><td class="n'+(fill&&r<fill/2?' low':'')+'">'+(fill?r:'')+'</td>'+
         FBFEEL.map(function(f){var n=c(function(x){return o(x).f===f;});return '<td class="n">'+(n||'')+'</td>';}).join('')+'<td class="n'+(sure?' low':'')+'">'+(sure||'')+'</td></tr>';
     });
-    h+='</table><table><tr><th>姓名</th><th>隊伍</th><th class="n">回填</th><th class="n">回填答對</th><th class="n">有把握</th><th class="n">有把握但錯</th><th>有把握但錯的題</th></tr>'+
+    var race=q[0]==='q17'?'競速賽':'個人賽';
+    h+='</table><table><tr><th>姓名</th><th>隊伍</th><th class="n">自己估</th><th class="n">回填</th><th class="n">回填答對</th><th class="n">有把握</th><th class="n">有把握但錯</th><th>有把握但錯的題</th></tr>'+
       who.map(function(x){ var m=x.a[q[0]], f=ids.filter(function(id){return (m[id]||{}).a;}), r=f.filter(function(id){return ok(x,id);}), s=ids.filter(function(id){return (m[id]||{}).f==='有把握';}), sw=s.filter(function(id){return (m[id]||{}).a&&!ok(x,id);});
-        return '<tr><td>'+esc(x.name)+'</td><td>'+esc(x.team)+'</td><td class="n">'+f.length+'</td><td class="n">'+r.length+'</td><td class="n">'+s.length+'</td><td class="n">'+(sw.length||'')+'</td><td>'+sw.map(function(id){return +id.slice(-2);}).join('、')+'</td></tr>'; }).join('')+'</table>';
+        var est=((x.a.q13||{})[race]); est=(est===undefined||est==='')?'':est;
+        return '<tr><td>'+esc(x.name)+'</td><td>'+esc(x.team)+'</td><td class="n">'+esc(est)+'</td><td class="n">'+f.length+'</td><td class="n">'+r.length+'</td><td class="n">'+s.length+'</td><td class="n">'+(sw.length||'')+'</td><td>'+sw.map(function(id){return +id.slice(-2);}).join('、')+'</td></tr>'; }).join('')+'</table>';
     box.innerHTML=h;
   }).catch(function(){ box.innerHTML='<div class="err">讀不到答案檔 fbkey2026.json</div>'; });
 }
