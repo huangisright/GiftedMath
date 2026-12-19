@@ -60,10 +60,14 @@ var RACES=['競速賽','個人賽','團體賽'];
 var Q=[
   {id:'q1',t:'整體來說，這次比賽的感覺',type:'one',opts:['1 很不順','2','3 普通','4','5 很順'],req:1},
   {id:'q2',t:'三場各自順不順',type:'grid',rows:RACES,opts:['順','普通','卡住'],req:1},
+  {id:'q13',t:'估估看：你覺得自己大概答對幾題',hint:'選填，大概就好，成績出來可以對照',type:'num',rows:[['競速賽',26],['個人賽',8]]},
   {id:'q3',t:'跟平常練習比，比賽題目的難度',type:'one',opts:['比練習簡單','差不多','比練習難'],req:1},
   {id:'q4',t:'時間夠不夠',type:'grid',rows:RACES,opts:['很夠','剛好','不夠'],req:1},
+  {id:'q14',t:'遇到不會的題目，你當下做了什麼',hint:'可複選',type:'multi',opts:['先跳過再回來','畫圖','代小數字試','換一個方法','猜一個答案','一直耗在那題']},
+  {id:'q15',t:'比賽時，有沒有哪一題讓你想到練過的題目或講解課的方法？是哪一題、哪個方法',hint:'選填',type:'text',ph:'沒有就寫「沒有」'},
   {id:'q5',t:'團體賽分工、討論順不順',type:'one',opts:['很順','還可以','不太順'],req:1},
   {id:'q6',t:'集訓裡，哪些對比賽最有幫助',hint:'可複選',type:'multi',opts:['回家競速練習','個人賽練習','午休團體賽','講解課','錯題小複習','2024 模擬','投入榜','都還好']},
+  {id:'q16',t:'看詳解對你來說比較像',type:'one',opts:['看完真的會了','看完以為會了，自己做還是卡','沒怎麼看'],req:1},
   {id:'q7',t:'印象最深的一題：哪一場、哪一題、為什麼',hint:'選填',type:'text',ph:'例如：團體賽第 9 題，因為……'},
   {id:'q8',t:'有沒有遇到沒練過的題型？是什麼樣的題目',hint:'選填',type:'text',ph:'沒有就寫「沒有」'},
   {id:'q9',t:'明年還想參加嗎',type:'one',opts:['想','看情況','不想'],req:1},
@@ -90,6 +94,7 @@ function qHtml(q){
   var h='<div class="qq" data-q="'+q.id+'"><div class="qt">'+esc(q.t)+(q.hint?'<small>'+esc(q.hint)+'</small>':'')+'</div>';
   if(q.type==='one'||q.type==='multi') h+='<div class="seg">'+q.opts.map(function(o){return '<button type="button" data-v="'+esc(o)+'">'+esc(o)+'</button>';}).join('')+'</div>';
   if(q.type==='grid') h+='<div class="gridq">'+q.rows.map(function(r){return '<span class="rl">'+esc(r)+'</span><div class="seg" data-r="'+esc(r)+'">'+q.opts.map(function(o){return '<button type="button" data-v="'+esc(o)+'">'+esc(o)+'</button>';}).join('')+'</div>';}).join('')+'</div>';
+  if(q.type==='num') h+='<div class="gridq">'+q.rows.map(function(r){return '<span class="rl">'+esc(r[0])+'</span><div class="row" style="align-items:center;gap:6px"><input type="number" inputmode="numeric" min="0" max="'+r[1]+'" data-r="'+esc(r[0])+'" style="width:5em"><span class="muted">/ '+r[1]+' 題</span></div>';}).join('')+'</div>';
   if(q.type==='text') h+='<textarea placeholder="'+esc(q.ph||'')+'" maxlength="1500"></textarea>';
   return h+'</div>';
 }
@@ -111,6 +116,7 @@ function form(prev){
     if(q.type==='one') el.querySelectorAll('button').forEach(function(b){ b.onclick=function(){ var v=b.getAttribute('data-v'); A[q.id]=A[q.id]===v?'':v; el.classList.remove('miss'); paint(); }; });
     if(q.type==='multi') el.querySelectorAll('button').forEach(function(b){ b.onclick=function(){ var v=b.getAttribute('data-v'), L=(A[q.id]||[]).slice(), i=L.indexOf(v); if(i>=0) L.splice(i,1); else L.push(v); A[q.id]=L; paint(); }; });
     if(q.type==='grid') el.querySelectorAll('.seg').forEach(function(s){ var r=s.getAttribute('data-r'); s.querySelectorAll('button').forEach(function(b){ b.onclick=function(){ var v=b.getAttribute('data-v'), o=A[q.id]||{}; o[r]=o[r]===v?'':v; A[q.id]=o; el.classList.remove('miss'); paint(); }; }); });
+    if(q.type==='num') el.querySelectorAll('input').forEach(function(inp){ var r=inp.getAttribute('data-r'); inp.value=(A[q.id]||{})[r]||''; inp.oninput=function(){ var o=A[q.id]||{}; o[r]=inp.value; A[q.id]=o; }; });
     if(q.type==='text'){ var ta=el.querySelector('textarea'); ta.value=A[q.id]||''; ta.oninput=function(){ A[q.id]=ta.value; }; }
   });
   paint();

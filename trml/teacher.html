@@ -1683,7 +1683,7 @@ function renderStudent(){
 
 
 /* ---------- 賽後回饋（2026-12-19，後端第 29 版 fb／fbList） ---------- */
-var FBQ=[['q1','整體感覺','one'],['q2','三場順不順','grid'],['q3','難度（比練習）','one'],['q4','時間夠不夠','grid'],['q5','團體賽分工','one'],['q6','最有幫助','multi'],['q7','印象最深的一題','text'],['q8','沒練過的題型','text'],['q9','明年還想參加','one'],['q10','系統好不好用','one'],['q11','對系統的建議','text'],['q12','其他意見','text']];
+var FBQ=[['q1','整體感覺','one'],['q2','三場順不順','grid'],['q13','自己估計答對','num'],['q3','難度（比練習）','one'],['q4','時間夠不夠','grid'],['q14','不會時做了什麼','multi'],['q15','想到練過的題目或方法','text'],['q5','團體賽分工','one'],['q6','最有幫助','multi'],['q16','看詳解的感覺','one'],['q7','印象最深的一題','text'],['q8','沒練過的題型','text'],['q9','明年還想參加','one'],['q10','系統好不好用','one'],['q11','對系統的建議','text'],['q12','其他意見','text']];
 var FBLIST=null;
 function fbCount(vals){ var c={}; vals.forEach(function(v){ if(v) c[v]=(c[v]||0)+1; }); return Object.keys(c).sort().map(function(k){return '<span class="tag">'+esc(k)+' '+c[k]+'</span>';}).join(' ')||'<span class="sub">—</span>'; }
 function renderFb(){
@@ -1693,6 +1693,7 @@ function renderFb(){
   FBQ.forEach(function(q){
     if(q[2]==='text') return;
     var cell;
+    if(q[2]==='num'){ cell=L.filter(function(x){var o=x.a[q[0]]||{};return o['競速賽']||o['個人賽'];}).map(function(x){var o=x.a[q[0]];return esc(x.name)+'：競速 '+esc(o['競速賽']||'－')+'、個人 '+esc(o['個人賽']||'－');}).join('<br>')||'<span class="sub">—</span>'; h+='<tr><th style="text-align:left;white-space:nowrap">'+q[1]+'</th><td>'+cell+'</td></tr>'; return; }
     if(q[2]==='grid'){ var rows={}; L.forEach(function(x){ var o=x.a[q[0]]||{}; Object.keys(o).forEach(function(r){ (rows[r]=rows[r]||[]).push(o[r]); }); });
       cell=['競速賽','個人賽','團體賽'].map(function(r){return '<div>'+r+'：'+fbCount(rows[r]||[])+'</div>';}).join(''); }
     else if(q[2]==='multi'){ var all=[]; L.forEach(function(x){ all=all.concat(x.a[q[0]]||[]); }); cell=fbCount(all); }
