@@ -41,7 +41,7 @@
   <div class="stack" style="gap:6px">
     <div class="eyebrow">TRML 國中數學競賽・比賽之後</div>
     <h1>賽後回饋</h1>
-    <div class="muted">辛苦了！先自己做，大約 5 分鐘：逐題點當時的感覺、記得的答案填上 → 送出對答案。<b>做完再跟隊友討論</b>，不然記憶會被彼此改掉。沒有對錯，只有老師看得到；送出後還可以回來改。</div>
+    <div class="muted">辛苦了！先自己做，大約 5 分鐘：逐題點當時的感覺、記得的答案填上 → 送出。官方答案下週拿到後再一起對。<b>做完再跟隊友討論</b>，不然記憶會被彼此改掉。沒有對錯，只有老師看得到；送出後還可以回來改。</div>
   </div>
   <div class="sheet stack">
     <div class="row">
@@ -134,7 +134,6 @@ function form(prev){
   });
   paint();
   $('send').onclick=send;
-  if(prev) showKey();
 }
 function missing(){
   return Q.filter(function(q){
@@ -156,8 +155,7 @@ function send(){
   postJ(GAS,{action:'fb',save:1,ev:EV,team:AUTH.team,name:AUTH.name,apin:AUTH.apin,a:A}).then(function(d){
     $('send').disabled=false;
     if(!d.ok){ $('smsg').innerHTML='<span class="err">'+esc(d.error||'送出失敗')+'</span>'; return; }
-    $('smsg').innerHTML='<span class="mark-ok">已送出（'+esc(d.time)+'），謝謝你！</span>想改的話改完再按一次送出。';
-    showKey();
+    $('smsg').innerHTML='<span class="mark-ok">已送出（'+esc(d.time)+'），謝謝你！</span>想改的話改完再按一次送出。官方答案下週拿到後再一起對。<br><b>接下來</b>：和隊友一起拿出團體賽題本，每隊挑一題「差一點就做出來」的題目做完。';
   }).catch(function(){ $('send').disabled=false; $('smsg').innerHTML='<span class="err">連不上，請再按一次。</span>'; });
 }
 /* 送出後對答案：答案檔只在送出後才讀 */
