@@ -345,6 +345,7 @@ button.ghost{background:transparent;color:var(--indigo)}
 
 <script src="config.js"></script>
 <script src="note.js?v=20261119a"></script>
+<script src="grade.js?v=20261112a"></script>
 <script src="radar.js?v=20261130a"></script>
 <script src="profile.js?v=20261218a"></script>
 <script>
@@ -1683,7 +1684,7 @@ function renderStudent(){
 
 
 /* ---------- 賽後回饋（2026-12-19，後端第 29 版 fb／fbList） ---------- */
-var FBQ=[['q1','整體感覺','one'],['q2','三場順不順','grid'],['q13','自己估計答對','num'],['q3','難度（比練習）','one'],['q4','時間夠不夠','grid'],['q14','不會時做了什麼','multi'],['q15','想到練過的題目或方法','text'],['q5','團體賽分工','one'],['q6','最有幫助','multi'],['q16','看詳解的感覺','one'],['q7','印象最深的一題','text'],['q8','沒練過的題型','text'],['q9','明年還想參加','one'],['q10','系統好不好用','one'],['q11','對系統的建議','text'],['q12','其他意見','text']];
+var FBQ=[['q1','整體感覺','one'],['q2','三場順不順','grid'],['q13','自己估計答對','num'],['q17','競速逐題回想','recall'],['q18','個人賽逐題回想','recall'],['q3','難度（比練習）','one'],['q4','時間夠不夠','grid'],['q14','不會時做了什麼','multi'],['q15','想到練過的題目或方法','text'],['q5','團體賽分工','one'],['q6','最有幫助','multi'],['q16','看詳解的感覺','one'],['q7','印象最深的一題','text'],['q8','沒練過的題型','text'],['q9','明年還想參加','one'],['q10','系統好不好用','one'],['q11','對系統的建議','text'],['q12','其他意見','text']];
 var FBLIST=null;
 function fbCount(vals){ var c={}; vals.forEach(function(v){ if(v) c[v]=(c[v]||0)+1; }); return Object.keys(c).sort().map(function(k){return '<span class="tag">'+esc(k)+' '+c[k]+'</span>';}).join(' ')||'<span class="sub">—</span>'; }
 function renderFb(){
@@ -1701,15 +1702,39 @@ function renderFb(){
     h+='<tr><th style="text-align:left;white-space:nowrap">'+q[1]+'</th><td>'+cell+'</td></tr>';
   });
   h+='</table>';
+  FBQ.forEach(function(q){ if(q[2]==='recall') h+='<div id="fbRc-'+q[0]+'"></div>'; });
   FBQ.forEach(function(q){
     if(q[2]!=='text') return;
     var t=L.filter(function(x){return String(x.a[q[0]]||'').trim();});
     h+='<h3>'+q[1]+'（'+t.length+'）</h3>'+(t.length?'<ul>'+t.map(function(x){return '<li><b>'+esc(x.name)+'</b>（'+esc(x.team)+'）：'+esc(x.a[q[0]]).replace(/\n/g,'<br>')+'</li>';}).join('')+'</ul>':'<div class="sub">—</div>');
   });
   out.innerHTML=h;
+  FBQ.forEach(function(q){ if(q[2]==='recall') fbRecall(q,L); });
+}
+var FBKEY=null, FBFEEL=['有把握','不確定','不會','沒時間做'];
+function fbRecall(q,L){
+  var box=$('fbRc-'+q[0]); if(!box) return;
+  (FBKEY?Promise.resolve(FBKEY):fetch('fbkey2026.json?v='+Date.now()).then(function(r){return r.json();}).then(function(k){FBKEY=k;return k;})).then(function(k){
+    var G=window.TRMLGrade, pre=q[0]==='q17'?'2026-S':'2026-I';
+    var ids=Object.keys(k).filter(function(id){return id.indexOf(pre)===0;}).sort();
+    var who=L.filter(function(x){return x.a[q[0]]&&Object.keys(x.a[q[0]]).length;});
+    if(!who.length){ box.innerHTML='<h3>'+q[1]+'</h3><div class="sub">還沒有人填。</div>'; return; }
+    var ok=function(x,id){ var o=(x.a[q[0]]||{})[id]||{}; return o.a&&G?G.isCorrect(o.a,k[id]):false; };
+    var h='<h3>'+q[1]+'（'+who.length+' 人）</h3><div class="sub">「回填答對」是學生自己填的考場答案和答案比對的結果，不是正式成績。</div><table><tr><th>題</th><th>答案</th><th class="n">回填</th><th class="n">回填答對</th>'+FBFEEL.map(function(f){return '<th class="n">'+f+'</th>';}).join('')+'<th class="n">有把握但錯</th></tr>';
+    ids.forEach(function(id){
+      var c=function(f){return who.filter(f).length;}, o=function(x){return (x.a[q[0]]||{})[id]||{};};
+      var fill=c(function(x){return o(x).a;}), r=c(function(x){return ok(x,id);}), sure=c(function(x){return o(x).f==='有把握'&&o(x).a&&!ok(x,id);});
+      h+='<tr><td>'+(+id.slice(-2))+'</td><td>'+esc(String(k[id]).split('|')[0])+'</td><td class="n">'+(fill||'')+'</td><td class="n'+(fill&&r<fill/2?' low':'')+'">'+(fill?r:'')+'</td>'+
+        FBFEEL.map(function(f){var n=c(function(x){return o(x).f===f;});return '<td class="n">'+(n||'')+'</td>';}).join('')+'<td class="n'+(sure?' low':'')+'">'+(sure||'')+'</td></tr>';
+    });
+    h+='</table><table><tr><th>姓名</th><th>隊伍</th><th class="n">回填</th><th class="n">回填答對</th><th class="n">有把握</th><th class="n">有把握但錯</th><th>有把握但錯的題</th></tr>'+
+      who.map(function(x){ var m=x.a[q[0]], f=ids.filter(function(id){return (m[id]||{}).a;}), r=f.filter(function(id){return ok(x,id);}), s=ids.filter(function(id){return (m[id]||{}).f==='有把握';}), sw=s.filter(function(id){return (m[id]||{}).a&&!ok(x,id);});
+        return '<tr><td>'+esc(x.name)+'</td><td>'+esc(x.team)+'</td><td class="n">'+f.length+'</td><td class="n">'+r.length+'</td><td class="n">'+s.length+'</td><td class="n">'+(sw.length||'')+'</td><td>'+sw.map(function(id){return +id.slice(-2);}).join('、')+'</td></tr>'; }).join('')+'</table>';
+    box.innerHTML=h;
+  }).catch(function(){ box.innerHTML='<div class="err">讀不到答案檔 fbkey2026.json</div>'; });
 }
 function fbCsv(){
-  var cell=function(v){ if(v&&typeof v==='object') v=Array.isArray(v)?v.join('、'):Object.keys(v).map(function(k){return k+':'+v[k];}).join('；'); v=String(v==null?'':v); return '"'+v.replace(/"/g,'""')+'"'; };
+  var cell=function(v){ if(v&&typeof v==='object') v=Array.isArray(v)?v.join('、'):Object.keys(v).map(function(k){var x=v[k];return k+':'+(x&&typeof x==='object'?[x.a||'',x.f||''].filter(Boolean).join('/'):x);}).join('；'); v=String(v==null?'':v); return '"'+v.replace(/"/g,'""')+'"'; };
   var rows=[['時間','隊伍','姓名'].concat(FBQ.map(function(q){return q[1];}))].concat((FBLIST||[]).map(function(x){return [x.time,x.team,x.name].concat(FBQ.map(function(q){return x.a[q[0]];}));}));
   var b=new Blob(['\ufeff'+rows.map(function(r){return r.map(cell).join(',');}).join('\r\n')],{type:'text/csv'});
   var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='TRML2026_賽後回饋.csv'; a.click();

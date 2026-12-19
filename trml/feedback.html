@@ -20,6 +20,13 @@
 .gridq .rl{font-size:.92rem;color:var(--muted);min-width:4em}
 .qq textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:4px;padding:8px 10px;width:100%;min-height:4.5em;resize:vertical}
 .qq.miss .qt{color:var(--danger)}
+.rc{display:flex;flex-direction:column;gap:6px;padding:12px 0;border-top:1px dashed var(--line)}
+.rc:first-of-type{border-top:0}
+.rc img{max-width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:4px}
+.rc .rl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rc input{font:inherit;width:9em;padding:6px 8px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink)}
+.rc .rr{font-size:.92rem}
+.recall summary{cursor:pointer;color:var(--indigo);font-weight:500;padding:4px 0}
 </style>
 </head>
 <body>
@@ -42,6 +49,7 @@
 </div>
 <script src="config.js"></script>
 <script src="gauth.js?v=20261210a"></script>
+<script src="grade.js?v=20261112a"></script>
 <script>
 (function(){
 'use strict';
@@ -57,10 +65,14 @@ function postJ(url,body,n){ n=n||0;
 
 /* 題目：要改題目只改這裡（老師頁會照這份表顯示） */
 var RACES=['競速賽','個人賽','團體賽'];
+var FEEL=['有把握','不確定','不會','沒時間做'], KEYURL='fbkey2026.json';
+function RIDS(k,n){ var L=[]; for(var i=1;i<=n;i++) L.push('2026-'+k+(i<10?'0':'')+i); return L; }
 var Q=[
   {id:'q1',t:'整體來說，這次比賽的感覺',type:'one',opts:['1 很不順','2','3 普通','4','5 很順'],req:1},
   {id:'q2',t:'三場各自順不順',type:'grid',rows:RACES,opts:['順','普通','卡住'],req:1},
   {id:'q13',t:'估估看：你覺得自己大概答對幾題',hint:'選填，大概就好，成績出來可以對照',type:'num',rows:[['競速賽',26],['個人賽',8]]},
+  {id:'q17',t:'競速賽逐題回想',hint:'選填。每題點當下的感覺；記得自己寫了什麼就填上，送出後會幫你對答案',type:'recall',race:'競速賽',ids:RIDS('S',26)},
+  {id:'q18',t:'個人賽逐題回想',hint:'選填，填法同上',type:'recall',race:'個人賽',ids:RIDS('I',8)},
   {id:'q3',t:'跟平常練習比，比賽題目的難度',type:'one',opts:['比練習簡單','差不多','比練習難'],req:1},
   {id:'q4',t:'時間夠不夠',type:'grid',rows:RACES,opts:['很夠','剛好','不夠'],req:1},
   {id:'q14',t:'遇到不會的題目，你當下做了什麼',hint:'可複選',type:'multi',opts:['先跳過再回來','畫圖','代小數字試','換一個方法','猜一個答案','一直耗在那題']},
@@ -95,6 +107,10 @@ function qHtml(q){
   if(q.type==='one'||q.type==='multi') h+='<div class="seg">'+q.opts.map(function(o){return '<button type="button" data-v="'+esc(o)+'">'+esc(o)+'</button>';}).join('')+'</div>';
   if(q.type==='grid') h+='<div class="gridq">'+q.rows.map(function(r){return '<span class="rl">'+esc(r)+'</span><div class="seg" data-r="'+esc(r)+'">'+q.opts.map(function(o){return '<button type="button" data-v="'+esc(o)+'">'+esc(o)+'</button>';}).join('')+'</div>';}).join('')+'</div>';
   if(q.type==='num') h+='<div class="gridq">'+q.rows.map(function(r){return '<span class="rl">'+esc(r[0])+'</span><div class="row" style="align-items:center;gap:6px"><input type="number" inputmode="numeric" min="0" max="'+r[1]+'" data-r="'+esc(r[0])+'" style="width:5em"><span class="muted">/ '+r[1]+' 題</span></div>';}).join('')+'</div>';
+  if(q.type==='recall') h+='<details class="recall" open><summary>展開／收起 '+q.ids.length+' 題</summary>'+q.ids.map(function(id){ var n=+id.slice(-2);
+    return '<div class="rc" data-id="'+id+'"><img loading="lazy" src="img/'+id+'.png" alt="'+esc(q.race)+'第 '+n+' 題">'+
+      '<div class="rl"><b>第 '+n+' 題</b><input type="text" autocomplete="off" spellcheck="false" placeholder="考場答案" maxlength="60">'+
+      '<span class="seg">'+FEEL.map(function(o){return '<button type="button" data-v="'+esc(o)+'">'+esc(o)+'</button>';}).join('')+'</span></div><div class="rr"></div></div>'; }).join('')+'</details>';
   if(q.type==='text') h+='<textarea placeholder="'+esc(q.ph||'')+'" maxlength="1500"></textarea>';
   return h+'</div>';
 }
@@ -104,6 +120,7 @@ function paint(){
     if(q.type==='one') el.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on',A[q.id]===b.getAttribute('data-v')); });
     if(q.type==='multi') el.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on',(A[q.id]||[]).indexOf(b.getAttribute('data-v'))>=0); });
     if(q.type==='grid') el.querySelectorAll('.seg').forEach(function(s){ var r=s.getAttribute('data-r'); s.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on',(A[q.id]||{})[r]===b.getAttribute('data-v')); }); });
+    if(q.type==='recall') el.querySelectorAll('.rc').forEach(function(rc){ var o=(A[q.id]||{})[rc.getAttribute('data-id')]||{}; rc.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on',o.f===b.getAttribute('data-v')); }); });
   });
 }
 function form(prev){
@@ -117,10 +134,15 @@ function form(prev){
     if(q.type==='multi') el.querySelectorAll('button').forEach(function(b){ b.onclick=function(){ var v=b.getAttribute('data-v'), L=(A[q.id]||[]).slice(), i=L.indexOf(v); if(i>=0) L.splice(i,1); else L.push(v); A[q.id]=L; paint(); }; });
     if(q.type==='grid') el.querySelectorAll('.seg').forEach(function(s){ var r=s.getAttribute('data-r'); s.querySelectorAll('button').forEach(function(b){ b.onclick=function(){ var v=b.getAttribute('data-v'), o=A[q.id]||{}; o[r]=o[r]===v?'':v; A[q.id]=o; el.classList.remove('miss'); paint(); }; }); });
     if(q.type==='num') el.querySelectorAll('input').forEach(function(inp){ var r=inp.getAttribute('data-r'); inp.value=(A[q.id]||{})[r]||''; inp.oninput=function(){ var o=A[q.id]||{}; o[r]=inp.value; A[q.id]=o; }; });
+    if(q.type==='recall') el.querySelectorAll('.rc').forEach(function(rc){ var id=rc.getAttribute('data-id'), inp=rc.querySelector('input');
+      var get=function(){ var o=A[q.id]||{}; A[q.id]=o; return o[id]=o[id]||{}; };
+      inp.value=((A[q.id]||{})[id]||{}).a||''; inp.oninput=function(){ get().a=inp.value; };
+      rc.querySelectorAll('button').forEach(function(b){ b.onclick=function(){ var v=b.getAttribute('data-v'), o=get(); o.f=o.f===v?'':v; paint(); }; }); });
     if(q.type==='text'){ var ta=el.querySelector('textarea'); ta.value=A[q.id]||''; ta.oninput=function(){ A[q.id]=ta.value; }; }
   });
   paint();
   $('send').onclick=send;
+  if(prev) showKey();
 }
 function missing(){
   return Q.filter(function(q){
@@ -135,13 +157,36 @@ function send(){
   if(m.length){ m.forEach(function(q){ document.querySelector('[data-q="'+q.id+'"]').classList.add('miss'); });
     $('smsg').innerHTML='<span class="err">還有 '+m.length+' 題沒選（紅色標題），選填的可以空著。</span>';
     document.querySelector('[data-q="'+m[0].id+'"]').scrollIntoView({behavior:'smooth',block:'center'}); return; }
-  Q.forEach(function(q){ if(q.type==='text') A[q.id]=String(A[q.id]||'').trim(); });
+  Q.forEach(function(q){ if(q.type==='text') A[q.id]=String(A[q.id]||'').trim();
+    if(q.type==='recall'){ var o=A[q.id]||{}; Object.keys(o).forEach(function(k){ o[k].a=String(o[k].a||'').trim(); if(!o[k].a&&!o[k].f) delete o[k]; }); A[q.id]=o; } });
   $('send').disabled=true; $('smsg').textContent='送出中…';
   postJ(GAS,{action:'fb',save:1,ev:EV,team:AUTH.team,name:AUTH.name,apin:AUTH.apin,a:A}).then(function(d){
     $('send').disabled=false;
     if(!d.ok){ $('smsg').innerHTML='<span class="err">'+esc(d.error||'送出失敗')+'</span>'; return; }
     $('smsg').innerHTML='<span class="mark-ok">已送出（'+esc(d.time)+'），謝謝你！</span>想改的話改完再按一次送出。';
+    showKey();
   }).catch(function(){ $('send').disabled=false; $('smsg').innerHTML='<span class="err">連不上，請再按一次。</span>'; });
+}
+/* 送出後對答案：答案檔只在送出後才讀 */
+var KEY=null;
+function showKey(){
+  var qs=Q.filter(function(q){return q.type==='recall';}); if(!qs.length) return;
+  (KEY?Promise.resolve(KEY):fetch(KEYURL+'?v='+Date.now()).then(function(r){return r.json();}).then(function(k){KEY=k;return k;})).then(function(k){
+    var G=window.TRMLGrade, sum=[];
+    qs.forEach(function(q){
+      var el=document.querySelector('[data-q="'+q.id+'"]'); if(!el) return;
+      var o=A[q.id]||{}, filled=0, right=0;
+      el.querySelectorAll('.rc').forEach(function(rc){
+        var id=rc.getAttribute('data-id'), ans=k[id]; if(ans==null) return;
+        var mine=(o[id]||{}).a||'', ok=mine&&G?G.isCorrect(mine,ans):false;
+        if(mine){ filled++; if(ok) right++; }
+        rc.querySelector('.rr').innerHTML=(mine?(ok?'<span class="mark-ok">✓ 對</span>　':'<span class="err">✗ 你寫 '+esc(mine)+'</span>　'):'')+'<span class="muted">答案：'+esc(String(ans).split('|')[0])+'</span>';
+      });
+      sum.push(q.race+'：填了 '+filled+' 題答案，其中 '+right+' 題對（共 '+q.ids.length+' 題）');
+    });
+    var box=$('keysum'); if(!box){ box=document.createElement('div'); box.id='keysum'; box.className='muted'; $('smsg').parentNode.parentNode.insertBefore(box,$('smsg').parentNode); }
+    box.innerHTML='<b>對答案</b>　'+sum.map(esc).join('；')+'。沒填答案的題目也看得到正確答案，可以回頭想想。';
+  }).catch(function(){});
 }
 function go(){
   var b={action:'fb',ev:EV,team:$('team').value,name:$('name').value,apin:$('pin').value.trim()};
