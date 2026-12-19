@@ -41,7 +41,7 @@
   <div class="stack" style="gap:6px">
     <div class="eyebrow">TRML 國中數學競賽・比賽之後</div>
     <h1>賽後回饋</h1>
-    <div class="muted">辛苦了！先自己做，大約 5 分鐘：估分 → 逐題點當時的感覺 → 送出對答案。<b>做完再跟隊友討論</b>，不然記憶會被彼此改掉。沒有對錯，只有老師看得到；送出後還可以回來改。</div>
+    <div class="muted">辛苦了！先自己做，大約 5 分鐘：逐題點當時的感覺、記得的答案填上 → 送出對答案。<b>做完再跟隊友討論</b>，不然記憶會被彼此改掉。沒有對錯，只有老師看得到；送出後還可以回來改。</div>
   </div>
   <div class="sheet stack">
     <div class="row">
@@ -74,7 +74,7 @@ var RACES=['競速賽','個人賽','團體賽'];
 var FEEL=['有把握','不確定','不會','沒時間做'], KEYURL='fbkey2026.json';
 function RIDS(k,n){ var L=[]; for(var i=1;i<=n;i++) L.push('2026-'+k+(i<10?'0':'')+i); return L; }
 var Q=[
-  {id:'q13',t:'① 先估分：你覺得自己大概答對幾題',hint:'先估再對答案，大概就好',type:'num',rows:[['競速賽',26],['個人賽',8]],req:1},
+  {id:'q19',t:'① 你的成績',hint:'照成績單填，選填',type:'num',rows:[['競速賽',26,'分'],['個人賽',12,'分']]},
   {id:'q17',t:'② 競速賽逐題回想',hint:'每題點當時的感覺；記得自己寫了什麼就填上（選填）。想看題目就點「看題目」',type:'recall',race:'競速賽',ids:RIDS('S',26)},
   {id:'q18',t:'③ 個人賽逐題回想',hint:'填法同上',type:'recall',race:'個人賽',ids:RIDS('I',8)}
 ];
@@ -97,7 +97,7 @@ function qHtml(q){
   var h='<div class="qq" data-q="'+q.id+'"><div class="qt">'+esc(q.t)+(q.hint?'<small>'+esc(q.hint)+'</small>':'')+'</div>';
   if(q.type==='one'||q.type==='multi') h+='<div class="seg">'+q.opts.map(function(o){return '<button type="button" data-v="'+esc(o)+'">'+esc(o)+'</button>';}).join('')+'</div>';
   if(q.type==='grid') h+='<div class="gridq">'+q.rows.map(function(r){return '<span class="rl">'+esc(r)+'</span><div class="seg" data-r="'+esc(r)+'">'+q.opts.map(function(o){return '<button type="button" data-v="'+esc(o)+'">'+esc(o)+'</button>';}).join('')+'</div>';}).join('')+'</div>';
-  if(q.type==='num') h+='<div class="gridq">'+q.rows.map(function(r){return '<span class="rl">'+esc(r[0])+'</span><div class="row" style="align-items:center;gap:6px"><input type="number" inputmode="numeric" min="0" max="'+r[1]+'" data-r="'+esc(r[0])+'" style="width:5em"><span class="muted">/ '+r[1]+' 題</span></div>';}).join('')+'</div>';
+  if(q.type==='num') h+='<div class="gridq">'+q.rows.map(function(r){return '<span class="rl">'+esc(r[0])+'</span><div class="row" style="align-items:center;gap:6px"><input type="number" inputmode="numeric" min="0" max="'+r[1]+'" data-r="'+esc(r[0])+'" style="width:5em"><span class="muted">/ '+r[1]+' '+(r[2]||'題')+'</span></div>';}).join('')+'</div>';
   if(q.type==='recall') h+='<details class="recall" open><summary>展開／收起 '+q.ids.length+' 題</summary>'+q.ids.map(function(id){ var n=+id.slice(-2);
     return '<div class="rc" data-id="'+id+'">'+
       '<div class="rl"><b>第 '+n+' 題</b><input type="text" autocomplete="off" spellcheck="false" placeholder="考場答案" maxlength="60">'+
@@ -175,10 +175,10 @@ function showKey(){
         if(mine){ filled++; if(ok) right++; }
         rc.querySelector('.rr').innerHTML=(mine?(ok?'<span class="mark-ok">✓ 對</span>　':'<span class="err">✗ 你寫 '+esc(mine)+'</span>　'):'')+'<span class="muted">答案：'+esc(String(ans).split('|')[0])+'</span>';
       });
-      var est=((A.q13||{})[q.race]); sum.push(q.race+'：'+(est!==undefined&&est!==''?'你估 '+est+' 題，':'')+'填了 '+filled+' 題答案，其中 '+right+' 題對（共 '+q.ids.length+' 題）');
+      var off=((A.q19||{})[q.race]); sum.push(q.race+'：填了 '+filled+' 題答案，其中 '+right+' 題對（共 '+q.ids.length+' 題）'+(off!==undefined&&off!==''?'，官方成績 '+off+' 分':''));
     });
     var box=$('keysum'); if(!box){ box=document.createElement('div'); box.id='keysum'; box.className='muted'; $('smsg').parentNode.parentNode.insertBefore(box,$('smsg').parentNode); }
-    box.innerHTML='<b>對答案</b>　'+sum.map(esc).join('；')+'。這是你回想的答案，不是正式成績。沒填答案的題目也看得到正確答案。<br><b>接下來</b>：和隊友一起拿出團體賽題本，挑一題「差一點就做出來」的題目做完。';
+    box.innerHTML='<b>對答案</b>　'+sum.map(esc).join('；')+'。對答案用的是 AI 算的答案，不保證全對；覺得哪題答案有問題，歡迎告訴老師。沒填答案的題目也看得到正確答案。<br><b>接下來</b>：和隊友一起拿出團體賽題本，挑一題「差一點就做出來」的題目做完。';
   }).catch(function(){});
 }
 function go(){
