@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TRML 賽後回饋</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css?v=20261112a">
+<style>
+.qq{display:flex;flex-direction:column;gap:8px;padding:14px 0;border-top:1px solid var(--line)}
+.qq:first-child{border-top:0}
+.qq .qt{font-weight:700}.qq .qt small{font-weight:400;color:var(--muted);margin-left:6px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{padding:7px 14px;font-size:.95rem;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:400;cursor:pointer}
+.seg button.on{background:var(--indigo);border-color:var(--indigo);color:var(--card)}
+.gridq{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center}
+.gridq .rl{font-size:.92rem;color:var(--muted);min-width:4em}
+.qq textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:4px;padding:8px 10px;width:100%;min-height:4.5em;resize:vertical}
+.qq.miss .qt{color:var(--danger)}
+</style>
+</head>
+<body>
+<div class="wrap stack">
+  <a class="back" href="./">← 回首頁</a>
+  <div class="stack" style="gap:6px">
+    <div class="eyebrow">TRML 國中數學競賽・比賽之後</div>
+    <h1>賽後回饋</h1>
+    <div class="muted">辛苦了！花三分鐘說說這次比賽的感覺。沒有對錯，照實寫就好；只有老師看得到。送出後還可以回來改。</div>
+  </div>
+  <div class="sheet stack">
+    <div class="row">
+      <label class="f" for="team">隊伍<select id="team"></select></label>
+      <label class="f" for="name">姓名<select id="name"></select></label>
+      <label class="f" for="pin">分析密碼<input type="password" id="pin" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="4 碼數字"></label>
+    </div>
+    <div class="row"><button class="primary" id="go">開始填寫</button><span id="msg" class="muted"></span></div>
+  </div>
+  <div id="out"></div>
+</div>
+<script src="config.js"></script>
+<script src="gauth.js?v=20261210a"></script>
+<script>
+(function(){
+'use strict';
+var C=window.TRML_CONFIG||{}, API=C.apiUrl||'', GAS=C.gasUrl||C.apiUrl||'', EV='2026TRML';
+var $=function(id){return document.getElementById(id);};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function load(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null;}catch(e){return null;}}
+function postJ(url,body,n){ n=n||0;
+  return fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}).then(function(r){return r.json();}).then(function(d){
+    if(d&&d.teams&&d.sets&&n<3) return new Promise(function(res){setTimeout(res,800*(n+1));}).then(function(){return postJ(url,body,n+1);});
+    if(d&&d.teams&&d.sets) throw new Error('伺服器回覆不完整，請再按一次');
+    return d; }); }
+
+/* 題目：要改題目只改這裡（老師頁會照這份表顯示） */
+var RACES=['競速賽','個人賽','團體賽'];
+var Q=[
+  {id:'q1',t:'整體來說，這次比賽的感覺',type:'one',opts:['1 很不順','2','3 普通','4','5 很順'],req:1},
+  {id:'q2',t:'三場各自順不順',type:'grid',rows:RACES,opts:['順','普通','卡住'],req:1},
+  {id:'q3',t:'跟平常練習比，比賽題目的難度',type:'one',opts:['比練習簡單','差不多','比練習難'],req:1},
+  {id:'q4',t:'時間夠不夠',type:'grid',rows:RACES,opts:['很夠','剛好','不夠'],req:1},
+  {id:'q5',t:'團體賽分工、討論順不順',type:'one',opts:['很順','還可以','不太順'],req:1},
+  {id:'q6',t:'集訓裡，哪些對比賽最有幫助',hint:'可複選',type:'multi',opts:['回家競速練習','個人賽練習','午休團體賽','講解課','錯題小複習','2024 模擬','投入榜','都還好']},
+  {id:'q7',t:'印象最深的一題：哪一場、哪一題、為什麼',hint:'選填',type:'text',ph:'例如：團體賽第 9 題，因為……'},
+  {id:'q8',t:'有沒有遇到沒練過的題型？是什麼樣的題目',hint:'選填',type:'text',ph:'沒有就寫「沒有」'},
+  {id:'q9',t:'明年還想參加嗎',type:'one',opts:['想','看情況','不想'],req:1},
+  {id:'q10',t:'這個線上練習系統好不好用',type:'one',opts:['很好用','還可以','不太好用'],req:1},
+  {id:'q11',t:'對練習系統的建議：哪裡不方便、希望多什麼功能',hint:'選填',type:'text',ph:'例如：計時、看詳解、錯題本、手機上操作……'},
+  {id:'q12',t:'其他意見',hint:'選填，對集訓、比賽、老師想說的都可以',type:'text',ph:''}
+];
+var A={}, AUTH=null;
+
+var teams=[];
+function fillNames(sel){ var t=teams.filter(function(x){return x.team===$('team').value;})[0];
+  $('name').innerHTML='<option value="">選姓名</option>'+(t?t.members.map(function(n){return '<option>'+esc(n)+'</option>';}).join(''):''); if(sel) $('name').value=sel; }
+if(!API){ $('msg').textContent='還沒接上系統。'; return; }
+fetch(API+'?action=init').then(function(r){return r.json();}).then(function(d){
+  if(!d.ok) throw new Error(d.error);
+  teams=d.teams; var who=load('trml-who')||{};
+  $('team').innerHTML='<option value="">選隊伍</option>'+teams.map(function(t){return '<option>'+esc(t.team)+'</option>';}).join('');
+  if(who.team) $('team').value=who.team; fillNames(who.name);
+  $('team').onchange=function(){ fillNames(); $('out').innerHTML=''; };
+  $('name').onchange=function(){ $('out').innerHTML=''; };
+}).catch(function(e){ $('msg').innerHTML='<span class="err">讀不到名單：'+esc(e.message)+'</span>'; });
+
+function qHtml(q){
+  var h='<div class="qq" data-q="'+q.id+'"><div class="qt">'+esc(q.t)+(q.hint?'<small>'+esc(q.hint)+'</small>':'')+'</div>';
+  if(q.type==='one'||q.type==='multi') h+='<div class="seg">'+q.opts.map(function(o){return '<button type="button" data-v="'+esc(o)+'">'+esc(o)+'</button>';}).join('')+'</div>';
+  if(q.type==='grid') h+='<div class="gridq">'+q.rows.map(function(r){return '<span class="rl">'+esc(r)+'</span><div class="seg" data-r="'+esc(r)+'">'+q.opts.map(function(o){return '<button type="button" data-v="'+esc(o)+'">'+esc(o)+'</button>';}).join('')+'</div>';}).join('')+'</div>';
+  if(q.type==='text') h+='<textarea placeholder="'+esc(q.ph||'')+'" maxlength="1500"></textarea>';
+  return h+'</div>';
+}
+function paint(){
+  Q.forEach(function(q){
+    var el=document.querySelector('[data-q="'+q.id+'"]'); if(!el) return;
+    if(q.type==='one') el.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on',A[q.id]===b.getAttribute('data-v')); });
+    if(q.type==='multi') el.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on',(A[q.id]||[]).indexOf(b.getAttribute('data-v'))>=0); });
+    if(q.type==='grid') el.querySelectorAll('.seg').forEach(function(s){ var r=s.getAttribute('data-r'); s.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on',(A[q.id]||{})[r]===b.getAttribute('data-v')); }); });
+  });
+}
+function form(prev){
+  A=(prev&&prev.a)||{};
+  $('out').innerHTML='<div class="sheet stack"><div><b>'+esc(AUTH.name)+'・'+esc(AUTH.team)+'</b>'+(prev?'<span class="muted">　上次送出：'+esc(prev.time)+'，改完再按一次送出就會更新</span>':'')+'</div>'+
+    '<div>'+Q.map(qHtml).join('')+'</div>'+
+    '<div class="row"><button class="primary" id="send">送出</button><span id="smsg" class="muted"></span></div></div>';
+  Q.forEach(function(q){
+    var el=document.querySelector('[data-q="'+q.id+'"]');
+    if(q.type==='one') el.querySelectorAll('button').forEach(function(b){ b.onclick=function(){ var v=b.getAttribute('data-v'); A[q.id]=A[q.id]===v?'':v; el.classList.remove('miss'); paint(); }; });
+    if(q.type==='multi') el.querySelectorAll('button').forEach(function(b){ b.onclick=function(){ var v=b.getAttribute('data-v'), L=(A[q.id]||[]).slice(), i=L.indexOf(v); if(i>=0) L.splice(i,1); else L.push(v); A[q.id]=L; paint(); }; });
+    if(q.type==='grid') el.querySelectorAll('.seg').forEach(function(s){ var r=s.getAttribute('data-r'); s.querySelectorAll('button').forEach(function(b){ b.onclick=function(){ var v=b.getAttribute('data-v'), o=A[q.id]||{}; o[r]=o[r]===v?'':v; A[q.id]=o; el.classList.remove('miss'); paint(); }; }); });
+    if(q.type==='text'){ var ta=el.querySelector('textarea'); ta.value=A[q.id]||''; ta.oninput=function(){ A[q.id]=ta.value; }; }
+  });
+  paint();
+  $('send').onclick=send;
+}
+function missing(){
+  return Q.filter(function(q){
+    if(!q.req) return false;
+    if(q.type==='grid') return q.rows.some(function(r){ return !(A[q.id]||{})[r]; });
+    return !A[q.id];
+  });
+}
+function send(){
+  var m=missing();
+  document.querySelectorAll('.qq').forEach(function(el){ el.classList.remove('miss'); });
+  if(m.length){ m.forEach(function(q){ document.querySelector('[data-q="'+q.id+'"]').classList.add('miss'); });
+    $('smsg').innerHTML='<span class="err">還有 '+m.length+' 題沒選（紅色標題），選填的可以空著。</span>';
+    document.querySelector('[data-q="'+m[0].id+'"]').scrollIntoView({behavior:'smooth',block:'center'}); return; }
+  Q.forEach(function(q){ if(q.type==='text') A[q.id]=String(A[q.id]||'').trim(); });
+  $('send').disabled=true; $('smsg').textContent='送出中…';
+  postJ(GAS,{action:'fb',save:1,ev:EV,team:AUTH.team,name:AUTH.name,apin:AUTH.apin,a:A}).then(function(d){
+    $('send').disabled=false;
+    if(!d.ok){ $('smsg').innerHTML='<span class="err">'+esc(d.error||'送出失敗')+'</span>'; return; }
+    $('smsg').innerHTML='<span class="mark-ok">已送出（'+esc(d.time)+'），謝謝你！</span>想改的話改完再按一次送出。';
+  }).catch(function(){ $('send').disabled=false; $('smsg').innerHTML='<span class="err">連不上，請再按一次。</span>'; });
+}
+function go(){
+  var b={action:'fb',ev:EV,team:$('team').value,name:$('name').value,apin:$('pin').value.trim()};
+  if(!b.team||!b.name){ $('msg').textContent='先選隊伍和姓名，或用 Google 帳號登入。'; return; }
+  if(!b.apin){ $('msg').textContent='請輸入分析密碼。'; return; }
+  $('msg').textContent='讀取中…'; $('go').disabled=true;
+  postJ(GAS,b).then(function(d){
+    $('go').disabled=false;
+    if(!d.ok){ $('msg').innerHTML='<span class="err">'+esc(d.error||'讀取失敗')+'</span>'; return; }
+    $('msg').textContent='';
+    AUTH={team:d.me.team,name:d.me.name,apin:b.apin}; form(d.fb);
+  }).catch(function(){ $('go').disabled=false; $('msg').innerHTML='<span class="err">連不上系統，請確認網路後再試。</span>'; });
+}
+$('go').onclick=go;
+$('pin').addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.isComposing) go(); });
+window.TRML_FB_Q=Q;
+})();
+</script>
+</body>
+</html>

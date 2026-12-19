@@ -242,6 +242,7 @@ button.ghost{background:transparent;color:var(--indigo)}
     </div>
 
     <div id="vNotes" hidden style="display:flex;flex-direction:column;gap:14px">
+      <div class="sheet" id="fbBox"><div class="row" style="align-items:center"><h2 style="margin:0">賽後回饋（2026 TRML）</h2><button type="button" id="btnFb">讀取</button><button type="button" class="ghost" id="btnFbCsv" hidden>下載 CSV</button><span class="sub" id="fbMsg">學生在首頁「賽後回饋」填的；每人一份，改了會覆蓋。</span></div><div id="fbOut"></div></div>
       <div class="sub">學生看完詳解後留的回饋：這題難不難、卡在哪、想法或另解。只有學生自己和老師看得到；覺得好的另解按「分享」，之後交過這題的同學在詳解下方就看得到（照片能不能公開要看學校帳號的設定）。</div>
       <div class="sheet"><h2>每一題的感受</h2><div class="tbl-wrap"><table id="tNoteQ"></table></div></div>
       <div id="noteList" style="display:flex;flex-direction:column;gap:12px"></div>
@@ -1680,6 +1681,47 @@ function renderStudent(){
   TRMLProfile.render($('stuOut'),{me:me,subs:subs,resps:resps,qinfo:qi,notes:myN,cls:{year:me.year,topics:topics,zts:zts,speedSec:sp.n?sp.sec/sp.n:null}},{imgBase:IMG,teacher:true});
 }
 
+
+/* ---------- 賽後回饋（2026-12-19，後端第 29 版 fb／fbList） ---------- */
+var FBQ=[['q1','整體感覺','one'],['q2','三場順不順','grid'],['q3','難度（比練習）','one'],['q4','時間夠不夠','grid'],['q5','團體賽分工','one'],['q6','最有幫助','multi'],['q7','印象最深的一題','text'],['q8','沒練過的題型','text'],['q9','明年還想參加','one'],['q10','系統好不好用','one'],['q11','對系統的建議','text'],['q12','其他意見','text']];
+var FBLIST=null;
+function fbCount(vals){ var c={}; vals.forEach(function(v){ if(v) c[v]=(c[v]||0)+1; }); return Object.keys(c).sort().map(function(k){return '<span class="tag">'+esc(k)+' '+c[k]+'</span>';}).join(' ')||'<span class="sub">—</span>'; }
+function renderFb(){
+  var L=FBLIST||[], out=$('fbOut');
+  if(!L.length){ out.innerHTML='<div class="sub">還沒有人填。</div>'; return; }
+  var h='<div class="sub">已填 '+L.length+' 人：'+L.map(function(x){return esc(x.name);}).join('、')+'</div><table>';
+  FBQ.forEach(function(q){
+    if(q[2]==='text') return;
+    var cell;
+    if(q[2]==='grid'){ var rows={}; L.forEach(function(x){ var o=x.a[q[0]]||{}; Object.keys(o).forEach(function(r){ (rows[r]=rows[r]||[]).push(o[r]); }); });
+      cell=['競速賽','個人賽','團體賽'].map(function(r){return '<div>'+r+'：'+fbCount(rows[r]||[])+'</div>';}).join(''); }
+    else if(q[2]==='multi'){ var all=[]; L.forEach(function(x){ all=all.concat(x.a[q[0]]||[]); }); cell=fbCount(all); }
+    else cell=fbCount(L.map(function(x){return x.a[q[0]];}));
+    h+='<tr><th style="text-align:left;white-space:nowrap">'+q[1]+'</th><td>'+cell+'</td></tr>';
+  });
+  h+='</table>';
+  FBQ.forEach(function(q){
+    if(q[2]!=='text') return;
+    var t=L.filter(function(x){return String(x.a[q[0]]||'').trim();});
+    h+='<h3>'+q[1]+'（'+t.length+'）</h3>'+(t.length?'<ul>'+t.map(function(x){return '<li><b>'+esc(x.name)+'</b>（'+esc(x.team)+'）：'+esc(x.a[q[0]]).replace(/\n/g,'<br>')+'</li>';}).join('')+'</ul>':'<div class="sub">—</div>');
+  });
+  out.innerHTML=h;
+}
+function fbCsv(){
+  var cell=function(v){ if(v&&typeof v==='object') v=Array.isArray(v)?v.join('、'):Object.keys(v).map(function(k){return k+':'+v[k];}).join('；'); v=String(v==null?'':v); return '"'+v.replace(/"/g,'""')+'"'; };
+  var rows=[['時間','隊伍','姓名'].concat(FBQ.map(function(q){return q[1];}))].concat((FBLIST||[]).map(function(x){return [x.time,x.team,x.name].concat(FBQ.map(function(q){return x.a[q[0]];}));}));
+  var b=new Blob(['\ufeff'+rows.map(function(r){return r.map(cell).join(',');}).join('\r\n')],{type:'text/csv'});
+  var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='TRML2026_賽後回饋.csv'; a.click();
+}
+document.addEventListener('click',function(e){
+  if(e.target&&e.target.id==='btnFbCsv') return fbCsv();
+  if(!e.target||e.target.id!=='btnFb') return;
+  $('fbMsg').textContent='讀取中…';
+  postJ((window.TRML_CONFIG||{}).gasUrl||API,{action:'fbList',key:tkey(),ev:'2026TRML'}).then(function(d){
+    if(!d.ok){ $('fbMsg').innerHTML='<span class="err">'+esc(d.error||'讀不到')+'</span>'; return; }
+    FBLIST=d.list; $('fbMsg').textContent='已讀取 '+d.list.length+' 份。'; $('btnFb').textContent='重新讀取'; $('btnFbCsv').hidden=false; renderFb();
+  }).catch(function(){ $('fbMsg').innerHTML='<span class="err">連不上，請再按一次</span>'; });
+});
 /* ---------- 學生回饋 ---------- */
 function renderNotes(){
   var y=$('fYear').value, setId=$('fSet').value, team=$('fTeam').value;
