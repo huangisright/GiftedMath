@@ -20,6 +20,7 @@
 .gridq .rl{font-size:.92rem;color:var(--muted);min-width:4em}
 .qq textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:4px;padding:8px 10px;width:100%;min-height:4.5em;resize:vertical}
 .qq.miss .qt{color:var(--danger)}
+.rc.need{background:#fdecea;border-radius:6px}
 .rc{display:flex;flex-direction:column;gap:6px;padding:12px 0;border-top:1px dashed var(--line)}
 .rc:first-of-type{border-top:0}
 .rc img{max-width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:4px}
@@ -41,7 +42,7 @@
   <div class="stack" style="gap:6px">
     <div class="eyebrow">TRML 國中數學競賽・比賽之後</div>
     <h1>賽後回饋</h1>
-    <div class="muted">辛苦了！先自己做，大約 5 分鐘：逐題點當時的感覺、記得的答案填上 → 送出。官方答案下週拿到後再一起對。<b>做完再跟隊友討論</b>，不然記憶會被彼此改掉。沒有對錯，只有老師看得到；送出後還可以回來改。</div>
+    <div class="muted">辛苦了！先自己做，大約 5 分鐘：每一題都點當時的感覺（必填），記得的答案填上（選填）→ 送出。官方答案下週拿到後再一起對。<b>做完再跟隊友討論</b>，不然記憶會被彼此改掉。沒有對錯，只有老師看得到；送出後還可以回來改。</div>
   </div>
   <div class="sheet stack">
     <div class="row">
@@ -75,8 +76,8 @@ var FEEL=['有把握','不確定','不會','沒時間做'], KEYURL='fbkey2026.js
 function RIDS(k,n){ var L=[]; for(var i=1;i<=n;i++) L.push('2026-'+k+(i<10?'0':'')+i); return L; }
 var Q=[
   {id:'q19',t:'① 你的成績',hint:'照成績單填，選填',type:'num',rows:[['競速賽',26,'分'],['個人賽',12,'分']]},
-  {id:'q17',t:'② 競速賽逐題回想',hint:'每題點當時的感覺；記得自己寫了什麼就填上（選填）。想看題目就點「看題目」',type:'recall',race:'競速賽',ids:RIDS('S',26)},
-  {id:'q18',t:'③ 個人賽逐題回想',hint:'填法同上',type:'recall',race:'個人賽',ids:RIDS('I',8)}
+  {id:'q17',t:'② 競速賽逐題回想',hint:'每一題都要點一個當時的感覺（必填）；記得自己寫了什麼答案就填上（選填）。想看題目就點「看題目」',req:true,type:'recall',race:'競速賽',ids:RIDS('S',26)},
+  {id:'q18',t:'③ 個人賽逐題回想',hint:'每一題都要點一個感覺（必填），答案選填',req:true,type:'recall',race:'個人賽',ids:RIDS('I',8)}
 ];
 var A={}, AUTH=null;
 
@@ -117,6 +118,7 @@ function paint(){
 }
 function form(prev){
   A=(prev&&prev.a)||{};
+  Q.forEach(function(q){ if(q.type!=='recall') return; var o=A[q.id]; if(!o||typeof o!=='object'){ A[q.id]={}; return; } Object.keys(o).forEach(function(k){ if(!o[k]||typeof o[k]!=='object') delete o[k]; }); });
   $('out').innerHTML='<div class="sheet stack"><div><b>'+esc(AUTH.name)+'・'+esc(AUTH.team)+'</b>'+(prev?'<span class="muted">　上次送出：'+esc(prev.time)+'，改完再按一次送出就會更新</span>':'')+'</div>'+
     '<div>'+Q.map(qHtml).join('')+'</div>'+
     '<div class="row"><button class="primary" id="send">送出</button><span id="smsg" class="muted"></span></div></div>';
@@ -129,7 +131,7 @@ function form(prev){
     if(q.type==='recall') el.querySelectorAll('.rc').forEach(function(rc){ var id=rc.getAttribute('data-id'), inp=rc.querySelector('input');
       var get=function(){ var o=A[q.id]||{}; A[q.id]=o; return o[id]=o[id]||{}; };
       inp.value=((A[q.id]||{})[id]||{}).a||''; inp.oninput=function(){ get().a=inp.value; };
-      rc.querySelectorAll('button').forEach(function(b){ b.onclick=function(){ var v=b.getAttribute('data-v'), o=get(); o.f=o.f===v?'':v; paint(); }; }); });
+      rc.querySelectorAll('button').forEach(function(b){ b.onclick=function(){ var v=b.getAttribute('data-v'), o=get(); o.f=o.f===v?'':v; if(o.f) rc.classList.remove('need'); paint(); }; }); });
     if(q.type==='text'){ var ta=el.querySelector('textarea'); ta.value=A[q.id]||''; ta.oninput=function(){ A[q.id]=ta.value; }; }
   });
   paint();
@@ -140,15 +142,18 @@ function missing(){
     if(!q.req) return false;
     if(q.type==='grid') return q.rows.some(function(r){ return !(A[q.id]||{})[r]; });
     if(q.type==='num') return q.rows.some(function(r){ var v=(A[q.id]||{})[r[0]]; return v===undefined||v===''; });
+    if(q.type==='recall') return q.ids.some(function(id){ return !(((A[q.id]||{})[id]||{}).f); });
     return !A[q.id];
   });
 }
 function send(){
   var m=missing();
   document.querySelectorAll('.qq').forEach(function(el){ el.classList.remove('miss'); });
-  if(m.length){ m.forEach(function(q){ document.querySelector('[data-q="'+q.id+'"]').classList.add('miss'); });
-    $('smsg').innerHTML='<span class="err">還有 '+m.length+' 題沒選（紅色標題），選填的可以空著。</span>';
-    document.querySelector('[data-q="'+m[0].id+'"]').scrollIntoView({behavior:'smooth',block:'center'}); return; }
+  document.querySelectorAll('.rc.need').forEach(function(r){ r.classList.remove('need'); });
+  if(m.length){ var nf=0, first=null; m.forEach(function(q){ var el=document.querySelector('[data-q="'+q.id+'"]'); el.classList.add('miss');
+      if(q.type==='recall'){ var d=el.querySelector('details.recall'); if(d) d.open=true; el.querySelectorAll('.rc').forEach(function(rc){ if(!(((A[q.id]||{})[rc.getAttribute('data-id')]||{}).f)){ rc.classList.add('need'); nf++; if(!first) first=rc; } }); } else if(!first) first=el; });
+    $('smsg').innerHTML='<span class="err">還有 '+nf+' 題沒點感覺（紅底的題目），每一題都要點一個；答案記不得可以空著。</span>';
+    (first||document.querySelector('[data-q="'+m[0].id+'"]')).scrollIntoView({behavior:'smooth',block:'center'}); return; }
   Q.forEach(function(q){ if(q.type==='text') A[q.id]=String(A[q.id]||'').trim();
     if(q.type==='recall'){ var o=A[q.id]||{}; Object.keys(o).forEach(function(k){ o[k].a=String(o[k].a||'').trim(); if(!o[k].a&&!o[k].f) delete o[k]; }); A[q.id]=o; } });
   $('send').disabled=true; $('smsg').textContent='送出中…';
