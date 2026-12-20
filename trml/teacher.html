@@ -1689,12 +1689,14 @@ function renderStudent(){
 var FBQ=[['q1','整體感覺','one'],['q2','三場順不順','grid'],['q13','自己估計答對','num'],['q19','官方成績','num'],['q17','競速逐題回想','recall'],['q18','個人賽逐題回想','recall'],['q3','難度（比練習）','one'],['q4','時間夠不夠','grid'],['q14','不會時做了什麼','multi'],['q15','想到練過的題目或方法','text'],['q5','團體賽分工','one'],['q6','最有幫助','multi'],['q16','看詳解的感覺','one'],['q7','印象最深的一題','text'],['q8','沒練過的題型','text'],['q9','明年還想參加','one'],['q10','系統好不好用','one'],['q11','對系統的建議','text'],['q12','其他意見','text']];
 var FBLIST=null;
 function fbCount(vals){ var c={}; vals.forEach(function(v){ if(v) c[v]=(c[v]||0)+1; }); return Object.keys(c).sort().map(function(k){return '<span class="tag">'+esc(k)+' '+c[k]+'</span>';}).join(' ')||'<span class="sub">—</span>'; }
+function fbHas(L,k){ return L.some(function(x){ var v=x.a[k]; if(v==null||v==='') return false; if(typeof v==='object') return Object.keys(v).some(function(j){ var w=v[j]; return w!==''&&w!=null&&!(typeof w==='object'&&!Object.keys(w).length); }); return String(v).trim()!==''; }); }
 function renderFb(){
   var L=FBLIST||[], out=$('fbOut');
   if(!L.length){ out.innerHTML='<div class="sub">還沒有人填。</div>'; return; }
   var h='<div class="sub">已填 '+L.length+' 人：'+L.map(function(x){return esc(x.name);}).join('、')+'</div><table>';
+  var skip=FBQ.filter(function(q){return !fbHas(L,q[0]);}).map(function(q){return q[1];});
   FBQ.forEach(function(q){
-    if(q[2]==='text') return;
+    if(q[2]==='text'||q[2]==='recall'||!fbHas(L,q[0])) return;
     var cell;
     if(q[2]==='num'){ cell=L.filter(function(x){var o=x.a[q[0]]||{};return o['競速賽']||o['個人賽'];}).map(function(x){var o=x.a[q[0]];return esc(x.name)+'：競速 '+esc(o['競速賽']||'－')+'、個人 '+esc(o['個人賽']||'－');}).join('<br>')||'<span class="sub">—</span>'; h+='<tr><th style="text-align:left;white-space:nowrap">'+q[1]+'</th><td>'+cell+'</td></tr>'; return; }
     if(q[2]==='grid'){ var rows={}; L.forEach(function(x){ var o=x.a[q[0]]||{}; Object.keys(o).forEach(function(r){ (rows[r]=rows[r]||[]).push(o[r]); }); });
@@ -1703,10 +1705,10 @@ function renderFb(){
     else cell=fbCount(L.map(function(x){return x.a[q[0]];}));
     h+='<tr><th style="text-align:left;white-space:nowrap">'+q[1]+'</th><td>'+cell+'</td></tr>';
   });
-  h+='</table>';
+  h+='</table>'+(skip.length?'<div class="sub">這次的回饋表沒有問、或沒人填的題目不列出：'+esc(skip.join('、'))+'。</div>':'');
   FBQ.forEach(function(q){ if(q[2]==='recall') h+='<div id="fbRc-'+q[0]+'"></div>'; });
   FBQ.forEach(function(q){
-    if(q[2]!=='text') return;
+    if(q[2]!=='text'||!fbHas(L,q[0])) return;
     var t=L.filter(function(x){return String(x.a[q[0]]||'').trim();});
     h+='<h3>'+q[1]+'（'+t.length+'）</h3>'+(t.length?'<ul>'+t.map(function(x){return '<li><b>'+esc(x.name)+'</b>（'+esc(x.team)+'）：'+esc(x.a[q[0]]).replace(/\n/g,'<br>')+'</li>';}).join('')+'</ul>':'<div class="sub">—</div>');
   });
