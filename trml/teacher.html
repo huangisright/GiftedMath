@@ -242,7 +242,7 @@ button.ghost{background:transparent;color:var(--indigo)}
     </div>
 
     <div id="vNotes" hidden style="display:flex;flex-direction:column;gap:14px">
-      <div class="sheet" id="fbBox"><div class="row" style="align-items:center"><h2 style="margin:0">賽後回饋（2026 TRML）</h2><button type="button" id="btnFb">讀取</button><button type="button" class="ghost" id="btnFbCsv" hidden>下載 CSV</button><span class="sub" id="fbMsg">學生在首頁「賽後回饋」填的；每人一份，改了會覆蓋。</span></div><div id="fbOut"></div></div>
+      <div class="sheet" id="fbBox"><div class="row" style="align-items:center"><h2 style="margin:0">賽後回饋（2026 TRML）</h2><button type="button" id="btnFb">讀取</button><button type="button" class="ghost" id="btnFbCsv" hidden>下載 CSV</button><button type="button" id="btnRv">週二回顧投影</button><button type="button" class="ghost" id="btnOff">核對官方答案</button><span class="sub" id="fbMsg">學生在首頁「賽後回饋」填的；每人一份，改了會覆蓋。</span></div><div id="offBox" hidden style="margin:8px 0;padding:10px;border:1px dashed var(--line);border-radius:8px"><b>官方答案寄來後</b>：一行一題貼上，例如「S01 6」「I06 75/2」「T03 √6」；或照 S01…S26、I01…I08、T01…T10 的順序一行一個答案。<textarea id="offTxt" rows="6" style="width:100%;margin-top:6px"></textarea><button type="button" id="offGo">比對</button><div id="offOut"></div></div><div id="fbOut"></div></div>
       <div class="sub">學生看完詳解後留的回饋：這題難不難、卡在哪、想法或另解。只有學生自己和老師看得到；覺得好的另解按「分享」，之後交過這題的同學在詳解下方就看得到（照片能不能公開要看學校帳號的設定）。</div>
       <div class="sheet"><h2>每一題的感受</h2><div class="tbl-wrap"><table id="tNoteQ"></table></div></div>
       <div id="noteList" style="display:flex;flex-direction:column;gap:12px"></div>
@@ -1622,6 +1622,8 @@ function renderApins(){
   $('tApin').innerHTML='<tr><th>隊伍</th><th>姓名</th><th>分析密碼</th><th>已顯示</th><th>Google 帳號</th></tr>'+list.map(function(r){ var g=gm[r.id];
     return '<tr><td>'+esc(r.team)+'</td><td>'+esc(r.name)+'</td><td class="n">'+esc(r.apin||'（重新讀取後產生）')+'</td><td class="muted">'+esc(r.shown||'還沒')+'</td>'+
       '<td>'+(GLINKS===null?'<span class="muted">讀取中…</span>':g?esc(g.email)+' <span class="muted">'+esc(g.time||'')+'</span> <button type="button" class="ghost" data-gun="'+esc(r.id)+'">解除</button>':'<span class="muted">還沒連結</span>')+'</td></tr>';}).join('');
+  if(GLINKS!==null){ var nl=list.filter(function(r){return gm[r.id];}).length;
+    $('tApin').insertAdjacentHTML('afterbegin','<tr><td colspan="5" class="sub">已連結 Google 帳號：<b>'+nl+'／'+list.length+'</b> 人。還沒連結的學生照樣能用隊伍代碼＋姓名登入，作答紀錄都在；他哪天用自己的 Google 帳號、輸入一次分析密碼，舊紀錄就會一起接上。</td></tr>'); }
   Array.prototype.forEach.call($('tApin').querySelectorAll('[data-gun]'),function(b){ b.onclick=function(){
     var g=gm[b.getAttribute('data-gun')]; if(!g) return;
     if(!confirm('解除 '+g.team+'・'+g.name+' 和 '+g.email+' 的連結？\n\n解除後這個 Google 帳號就不能代表他登入；他之後可以用自己的帳號、輸入分析密碼重新連結。作答紀錄不受影響。')) return;
@@ -1749,6 +1751,96 @@ document.addEventListener('click',function(e){
     if(!d.ok){ $('fbMsg').innerHTML='<span class="err">'+esc(d.error||'讀不到')+'</span>'; return; }
     FBLIST=d.list; $('fbMsg').textContent='已讀取 '+d.list.length+' 份。'; $('btnFb').textContent='重新讀取'; $('btnFbCsv').hidden=false; renderFb();
   }).catch(function(){ $('fbMsg').innerHTML='<span class="err">連不上，請再按一次</span>'; });
+});
+/* ---------- 週二回顧投影＋官方答案核對（2026-12-20） ---------- */
+function fbScore(m,ids,race,key){ var G=window.TRMLGrade, ok=function(id){ var o=(m||{})[id]||{}; return !!(o.a&&G&&G.isCorrect(o.a,key[id])); };
+  if(race==='競速賽') return ids.filter(ok).length;
+  var s=0; for(var i=0;i<ids.length;i+=2){ var n=(ok(ids[i])?1:0)+(ok(ids[i+1])?1:0); s+=n===2?3:n; } return s; }
+function fbIds(key,pre){ return Object.keys(key).filter(function(id){return id.indexOf(pre)===0;}).sort(); }
+function rvScatter(L,race,qk,pre,max,key){
+  var ids=fbIds(key,pre), pts=[];
+  L.forEach(function(x){ var off=(x.a.q19||{})[race], m=x.a[qk]; if(off===undefined||off===''||!m||!Object.keys(m).length) return; pts.push([+off,fbScore(m,ids,race,key)]); });
+  var W=520,H=420,P=50,sx=function(v){return P+v/max*(W-P-20);}, sy=function(v){return H-P-v/max*(H-P-20);};
+  var g='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;max-width:640px;background:#fff;border-radius:8px">';
+  for(var t=0;t<=max;t+=max>20?5:2){ g+='<line x1="'+sx(t)+'" y1="'+sy(0)+'" x2="'+sx(t)+'" y2="'+sy(max)+'" stroke="#eee"/><line x1="'+sx(0)+'" y1="'+sy(t)+'" x2="'+sx(max)+'" y2="'+sy(t)+'" stroke="#eee"/><text x="'+sx(t)+'" y="'+(H-P+18)+'" font-size="12" text-anchor="middle">'+t+'</text><text x="'+(P-8)+'" y="'+(sy(t)+4)+'" font-size="12" text-anchor="end">'+t+'</text>'; }
+  g+='<line x1="'+sx(0)+'" y1="'+sy(0)+'" x2="'+sx(max)+'" y2="'+sy(max)+'" stroke="#999" stroke-dasharray="5 4"/>';
+  pts.forEach(function(p){ g+='<circle cx="'+sx(p[0])+'" cy="'+sy(p[1])+'" r="7" fill="#3f51b5" fill-opacity=".55"/>'; });
+  g+='<text x="'+(W/2)+'" y="'+(H-8)+'" font-size="13" text-anchor="middle">官方成績</text><text x="14" y="'+(H/2)+'" font-size="13" transform="rotate(-90 14 '+(H/2)+')" text-anchor="middle">回想換算分數</text></svg>';
+  var up=pts.filter(function(p){return p[1]>p[0];}).length, dn=pts.filter(function(p){return p[1]<p[0];}).length;
+  return {svg:g,n:pts.length,up:up,dn:dn};
+}
+function rvQuestions(L,qk,pre,key){
+  var G=window.TRMLGrade, ids=fbIds(key,pre), who=L.filter(function(x){return x.a[qk]&&Object.keys(x.a[qk]).length;});
+  var col={'有把握':'#4caf50','不確定':'#ffb300','不會':'#e57373','沒時間做':'#9e9e9e'};
+  var rows=ids.map(function(id){ var o=function(x){return (x.a[qk]||{})[id]||{};}, ok=function(x){var a=o(x).a;return !!(a&&G&&G.isCorrect(a,key[id]));};
+    var r={id:id,n:who.length,feel:{},fill:0,ok:0,sw:0};
+    who.forEach(function(x){ var f=o(x).f; if(f) r.feel[f]=(r.feel[f]||0)+1; if(o(x).a){ r.fill++; if(ok(x)) r.ok++; else if(f==='有把握') r.sw++; } });
+    return r; });
+  var top=rows.slice().sort(function(a,b){return b.sw-a.sw;}).filter(function(r){return r.sw>0;}).slice(0,3).map(function(r){return r.id;});
+  var h='<div class="rvLegend">'+FBFEEL.map(function(f){return '<span><i style="background:'+col[f]+'"></i>'+f+'</span>';}).join('')+'<span>｜右邊數字：回填答對／回填人數；<b style="color:#c62828">紅字</b>＝有把握但錯</span></div><div class="rvBars">';
+  rows.forEach(function(r){ var tot=r.n||1;
+    h+='<div class="rvRow'+(top.indexOf(r.id)>=0?' rvTop':'')+'"><b>'+(+r.id.slice(-2))+'</b><div class="rvBar">'+FBFEEL.map(function(f){var v=r.feel[f]||0;return v?'<span style="width:'+(v/tot*100)+'%;background:'+col[f]+'"></span>':'';}).join('')+'</div><span class="rvNum">'+(r.fill?r.ok+'／'+r.fill:'')+(r.sw?' <b style="color:#c62828">'+r.sw+'</b>':'')+'</span></div>'; });
+  return {html:h+'</div>',top:top};
+}
+function rvOpen(){
+  var L=FBLIST||[]; if(!L.length){ alert('先按「讀取」載入回饋。'); return; }
+  var key=FBOFF||FBKEY; if(!key){ fetch('fbkey2026.json?v='+Date.now()).then(function(r){return r.json();}).then(function(k){FBKEY=k;rvOpen();}); return; }
+  var src=FBOFF?'官方答案':'AI 算的答案（官方答案還沒到）';
+  var sS=rvScatter(L,'競速賽','q17','2026-S',26,key), sI=rvScatter(L,'個人賽','q18','2026-I',12,key);
+  var qS=rvQuestions(L,'q17','2026-S',key), qI=rvQuestions(L,'q18','2026-I',key);
+  var note=function(s){ return '<p>'+s.n+' 人有填成績和回想。點在虛線上方：回想換算比官方高（'+s.up+' 人），下方：比官方低（'+s.dn+' 人）。<br><span class="sub">上方的人多，可能是記錯考場答案，也可能是答案表有誤。</span></p>'; };
+  var S=[
+    '<h1>2026 TRML　回顧</h1><p style="font-size:1.3em">12/19 台北　競速賽・個人賽・團體賽</p><p>'+L.length+' 人填了賽後回饋</p><p class="sub">以下全部不具名；對照用的是'+src+'。</p>',
+    '<h2>競速賽：記得的答案 vs 官方成績</h2>'+sS.svg+note(sS),
+    '<h2>個人賽：記得的答案 vs 官方成績</h2><div class="sub">換算：每回合兩題全對 3 分、對一題 1 分</div>'+sI.svg+note(sI),
+    '<h2>競速賽：每一題當時的感覺</h2>'+qS.html+(qS.top.length?'<p>有把握卻錯最多：第 '+qS.top.map(function(i){return +i.slice(-2);}).join('、')+' 題</p>':''),
+    '<h2>個人賽：每一題當時的感覺</h2>'+qI.html+(qI.top.length?'<p>有把握卻錯最多：第 '+qI.top.map(function(i){return +i.slice(-2);}).join('、')+' 題</p>':''),
+    '<h2>團體賽：各隊差一點就做出來的那一題</h2><p>各隊輪流上台（每隊 2 分鐘）：</p><ol><li>選了哪一題</li><li>當時卡在哪裡</li><li>回來後怎麼做出來的</li></ol>',
+    '<h2>一起聊聊</h2><ol style="font-size:1.25em;line-height:1.9"><li>考場上時間夠不夠？哪一場最趕？</li><li>這兩個月哪一種練習最有用？</li><li>如果明年再參加，想怎麼練？</li><li>練習系統有什麼要改的？</li></ol>'
+  ];
+  var i=0, ov=document.createElement('div'); ov.id='rvOv';
+  ov.innerHTML='<style>#rvOv{position:fixed;inset:0;background:#fafaf7;z-index:9999;display:flex;flex-direction:column;font-size:18px}#rvOv .rvBody{flex:1;overflow:auto;padding:28px 6vw}#rvOv h1{font-size:2.4em;margin:12vh 0 .4em}#rvOv h2{margin-top:0}#rvOv .rvNav{display:flex;gap:8px;justify-content:center;align-items:center;padding:10px;border-top:1px solid #ddd}#rvOv .rvRow{display:grid;grid-template-columns:2.2em 1fr 6.5em;gap:8px;align-items:center;margin:3px 0}#rvOv .rvTop{background:#fff3e0}#rvOv .rvBar{display:flex;height:16px;background:#eee;border-radius:3px;overflow:hidden}#rvOv .rvBar span{display:block;height:100%}#rvOv .rvBars{columns:2;column-gap:40px}#rvOv .rvLegend span{margin-right:14px;font-size:.85em}#rvOv .rvLegend i{display:inline-block;width:12px;height:12px;margin-right:4px;vertical-align:middle}</style>'+
+    '<div class="rvBody" id="rvBody"></div><div class="rvNav"><button type="button" id="rvPrev">◀ 上一頁</button><span id="rvPg"></span><button type="button" id="rvNext">下一頁 ▶</button><button type="button" class="ghost" id="rvClose">關閉（Esc）</button></div>';
+  document.body.appendChild(ov);
+  var show=function(){ $('rvBody').innerHTML=S[i]; $('rvPg').textContent=(i+1)+' / '+S.length; };
+  var key2=function(e){ if(e.key==='ArrowRight'||e.key===' '){ if(i<S.length-1){i++;show();} e.preventDefault(); } else if(e.key==='ArrowLeft'){ if(i>0){i--;show();} } else if(e.key==='Escape') close(); };
+  var close=function(){ document.removeEventListener('keydown',key2); ov.remove(); };
+  $('rvPrev').onclick=function(){ if(i>0){i--;show();} }; $('rvNext').onclick=function(){ if(i<S.length-1){i++;show();} }; $('rvClose').onclick=close;
+  document.addEventListener('keydown',key2); show();
+}
+/* 官方答案：貼上→和 AI 答案比對→可改用官方答案重算、下載新答案表 */
+var FBOFF=null;
+function offParse(txt,key){
+  var ids=Object.keys(key).sort(function(a,b){ var o={S:0,I:1,T:2}; return o[a[5]]-o[b[5]]||a.localeCompare(b); }), out={}, seq=[];
+  String(txt).split(/\r?\n/).forEach(function(line){ line=line.trim(); if(!line) return;
+    var m=line.match(/^([SIT])\s*0?(\d{1,2})\s*[\.:：=、,，\s]\s*(.+)$/i);
+    if(m){ var id='2026-'+m[1].toUpperCase()+('0'+m[2]).slice(-2); if(key[id]!==undefined) out[id]=m[3].trim(); return; }
+    seq.push(line); });
+  if(!Object.keys(out).length&&seq.length) seq.forEach(function(v,k){ if(ids[k]) out[ids[k]]=v.replace(/^\d+\s*[\.:：、)]\s*/,''); });
+  return out;
+}
+var FB_T={'2026-T01':'44','2026-T02':'9/4','2026-T03':'√6','2026-T04':'8','2026-T05':'16','2026-T06':'5','2026-T07':'8','2026-T08':'-12','2026-T09':'人工:3/2','2026-T10':'人工:36'};
+function offCheck(){
+  var key0=FBKEY; if(!key0){ fetch('fbkey2026.json?v='+Date.now()).then(function(r){return r.json();}).then(function(k){FBKEY=k;offCheck();}); return; }
+  var key={}; Object.keys(key0).forEach(function(k){ if(!/-T/.test(k)) key[k]=key0[k]; }); Object.keys(FB_T).forEach(function(k){ key[k]=FB_T[k]; });
+  var off=offParse($('offTxt').value,key), G=window.TRMLGrade, ids=Object.keys(key).sort(), diff=[], miss=[];
+  ids.forEach(function(id){ var o=off[id]; if(o===undefined){ miss.push(id); return; }
+    var ai=String(key[id]); if(/^人工/.test(ai)) { diff.push([id,ai,o,'人工題，請人工核對']); return; }
+    var same=G?(G.isCorrect(o,ai)||G.isCorrect(ai,o)):o===ai; if(!same) diff.push([id,ai,o,'不一致']); });
+  var h='<div>讀到 '+Object.keys(off).length+' 題'+(miss.length?'，缺：'+miss.map(function(i){return i.slice(5);}).join('、'):'')+'。</div>';
+  h+=diff.length?'<table><tr><th>題</th><th>AI 答案</th><th>官方答案</th><th></th></tr>'+diff.map(function(d){return '<tr><td>'+d[0].slice(5)+'</td><td>'+esc(d[1])+'</td><td>'+esc(d[2])+'</td><td>'+d[3]+'</td></tr>';}).join('')+'</table>':'<div class="ok">全部一致。</div>';
+  if(Object.keys(off).length){
+    h+='<div class="row" style="margin-top:8px"><button type="button" id="offUse">改用官方答案重算回饋與回顧</button><button type="button" class="ghost" id="offDl">下載官方答案表（fbkey2026.json）</button></div><div class="sub">這裡只在這台電腦重算、不會改到系統。要正式更新（試算表、學生回饋頁、詳解、題庫），把官方答案傳給 Claude 一次同步。</div>';
+  }
+  $('offOut').innerHTML=h;
+  if($('offUse')) $('offUse').onclick=function(){ var k={}; ids.forEach(function(id){ k[id]=off[id]!==undefined?off[id]:key[id]; }); FBOFF=k; FBKEY=k; if(FBLIST) renderFb(); $('offOut').insertAdjacentHTML('beforeend','<div class="ok">已改用官方答案。</div>'); };
+  if($('offDl')) $('offDl').onclick=function(){ var k={}; ids.forEach(function(id){ k[id]=off[id]!==undefined?off[id]:key[id]; }); var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(k,null,0).replace(/,"/g,',\n"')],{type:'application/json'})); a.download='fbkey2026.json'; a.click(); };
+}
+document.addEventListener('click',function(e){
+  var id=e.target&&e.target.id;
+  if(id==='btnRv') return rvOpen();
+  if(id==='btnOff'){ var b=$('offBox'); b.hidden=!b.hidden; return; }
+  if(id==='offGo') return offCheck();
 });
 /* ---------- 學生回饋 ---------- */
 function renderNotes(){
