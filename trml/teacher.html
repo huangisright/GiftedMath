@@ -1694,7 +1694,7 @@ function fbHas(L,k){ return L.some(function(x){ var v=x.a[k]; if(v==null||v===''
 function renderFb(){
   var L=FBLIST||[], out=$('fbOut');
   if(!L.length){ out.innerHTML='<div class="sub">還沒有人填。</div>'; return; }
-  var rd=L.filter(function(x){return x.a.r6;}), rn=L.filter(function(x){return !x.a.r6;});
+  var has=function(x){return !!String(x.a.r11||'').trim();}, rd=L.filter(has), rn=L.filter(function(x){return !has(x);});
   var h='<div class="sub"><b>賽後心得已填 '+rd.length+' 人</b>'+(rn.length?'，還沒填：'+rn.map(function(x){return esc(x.name);}).join('、'):'')+'</div><div class="sub">有回饋紀錄 '+L.length+' 人：'+L.map(function(x){return esc(x.name);}).join('、')+'</div><table>';
   var skip=FBQ.filter(function(q){return !fbHas(L,q[0]);}).map(function(q){return q[1];});
   FBQ.forEach(function(q){
@@ -1755,7 +1755,7 @@ document.addEventListener('click',function(e){
   $('fbMsg').textContent='讀取中…';
   postJ((window.TRML_CONFIG||{}).gasUrl||API,{action:'fbList',key:tkey(),ev:'2026TRML'}).then(function(d){
     if(!d.ok){ $('fbMsg').innerHTML='<span class="err">'+esc(d.error||'讀不到')+'</span>'; return; }
-    FBLIST=d.list; $('fbMsg').textContent='已讀取 '+d.list.length+' 份。'; $('btnFb').textContent='重新讀取'; $('btnFbCsv').hidden=false; renderFb();
+    FBLIST=d.list.filter(function(x){return x.team!=='測試';}); $('fbMsg').textContent='已讀取 '+FBLIST.length+' 份。'; $('btnFb').textContent='重新讀取'; $('btnFbCsv').hidden=false; renderFb();
   }).catch(function(){ $('fbMsg').innerHTML='<span class="err">連不上，請再按一次</span>'; });
 });
 /* ---------- 週二回顧投影＋官方答案核對（2026-12-20） ---------- */
@@ -1817,7 +1817,7 @@ function rvOpen(){
   document.addEventListener('keydown',key2); show();
 }
 /* 心得分享投影：只投影同意的人的整體心得；不同意或還沒填的人，畫面上看不出是哪一種 */
-function shLoad(){ return postJ((window.TRML_CONFIG||{}).gasUrl||API,{action:'fbList',key:tkey(),ev:'2026TRML'}).then(function(d){ if(!d.ok) throw new Error(d.error||'讀不到'); return d.list.slice().sort(function(a,b){ return String(a.team).localeCompare(String(b.team),'zh-Hant',{numeric:true}); }); }); }
+function shLoad(){ return postJ((window.TRML_CONFIG||{}).gasUrl||API,{action:'fbList',key:tkey(),ev:'2026TRML'}).then(function(d){ if(!d.ok) throw new Error(d.error||'讀不到'); return d.list.filter(function(x){return x.team!=='測試';}).sort(function(a,b){ return String(a.team).localeCompare(String(b.team),'zh-Hant',{numeric:true}); }); }); }
 function shOpen(){
   $('fbOut').innerHTML=''; $('fbMsg').textContent='讀取中…';
   shLoad().then(function(L){
