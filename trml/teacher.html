@@ -242,7 +242,7 @@ button.ghost{background:transparent;color:var(--indigo)}
     </div>
 
     <div id="vNotes" hidden style="display:flex;flex-direction:column;gap:14px">
-      <div class="sheet" id="fbBox"><div class="row" style="align-items:center"><h2 style="margin:0">賽後心得（2026 TRML）</h2><button type="button" id="btnFb">讀取</button><button type="button" class="ghost" id="btnFbCsv" hidden>下載 CSV</button><button type="button" id="btnShare">心得分享投影</button><button type="button" class="ghost" id="btnOff">核對官方答案</button><span class="sub" id="fbMsg">學生在首頁「賽後心得」填的；每人一份，改了會覆蓋。</span></div><div id="offBox" hidden style="margin:8px 0;padding:10px;border:1px dashed var(--line);border-radius:8px"><b>官方答案寄來後</b>：一行一題貼上，例如「S01 6」「I06 75/2」「T03 √6」；或照 S01…S26、I01…I08、T01…T10 的順序一行一個答案。<textarea id="offTxt" rows="6" style="width:100%;margin-top:6px"></textarea><button type="button" id="offGo">比對</button><div id="offOut"></div></div><div id="fbOut"></div></div>
+      <div class="sheet" id="fbBox"><div class="row" style="align-items:center"><h2 style="margin:0">賽後心得（2026 TRML）</h2><button type="button" id="btnFb">讀取</button><button type="button" class="ghost" id="btnFbCsv" hidden>下載 CSV</button><button type="button" id="btnPk">整份投影（簡報＋心得）</button><input type="file" id="pkFile" accept=".json,application/json" hidden><button type="button" class="ghost" id="btnShare">只投影心得</button><button type="button" class="ghost" id="btnOff">核對官方答案</button><span class="sub" id="fbMsg">學生在首頁「賽後心得」填的；每人一份，改了會覆蓋。</span></div><div id="offBox" hidden style="margin:8px 0;padding:10px;border:1px dashed var(--line);border-radius:8px"><b>官方答案寄來後</b>：一行一題貼上，例如「S01 6」「I06 75/2」「T03 √6」；或照 S01…S26、I01…I08、T01…T10 的順序一行一個答案。<textarea id="offTxt" rows="6" style="width:100%;margin-top:6px"></textarea><button type="button" id="offGo">比對</button><div id="offOut"></div></div><div id="fbOut"></div></div>
       <div class="sub">學生看完詳解後留的回饋：這題難不難、卡在哪、想法或另解。只有學生自己和老師看得到；覺得好的另解按「分享」，之後交過這題的同學在詳解下方就看得到（照片能不能公開要看學校帳號的設定）。</div>
       <div class="sheet"><h2>每一題的感受</h2><div class="tbl-wrap"><table id="tNoteQ"></table></div></div>
       <div id="noteList" style="display:flex;flex-direction:column;gap:12px"></div>
@@ -1836,6 +1836,37 @@ function shOpen(){
     document.addEventListener('keydown',kd); show();
   }).catch(function(e){ $('fbMsg').innerHTML='<span class="err">'+esc(e.message||'連不上')+'，請再按一次</span>'; });
 }
+/* 整份投影：簡報（從這台電腦選檔讀進來，不上傳）＋ 學生心得（即時讀取），一路按到底 */
+var PK=null, PKI=0;
+document.addEventListener('change',function(e){ if(!e.target||e.target.id!=='pkFile') return; var f=e.target.files[0]; if(!f) return;
+  var rd=new FileReader(); rd.onload=function(){ var d=null; try{ d=JSON.parse(rd.result); }catch(x){} if(!d||d.kind!=='trml-pack'||!d.before||!d.after){ $('fbMsg').innerHTML='<span class="err">這不是投影檔，請選「2026TRML 投影檔.json」。</span>'; return; } PK=d; PKI=0; pkOpen(); }; rd.readAsText(f); });
+function pkOpen(){
+  $('fbOut').innerHTML=''; $('fbMsg').textContent='';
+  var L=PK.L||[], nB=PK.before.length, nA=PK.after.length, i=PKI, tm=null, left=30, poll=null, busy=false, ov=document.createElement('div'); ov.id='pkOv';
+  ov.innerHTML='<style>#pkOv{position:fixed;inset:0;background:#fff;z-index:9999;display:flex;flex-direction:column}#pkOv .B{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column}#pkOv img{width:100%;height:100%;object-fit:contain;display:block}#pkOv .P{padding:4vh 7vw;flex:1;display:flex;flex-direction:column}#pkOv .N{font-size:44px;font-weight:700;color:#28336B;margin-bottom:.6em}#pkOv .N small{font-size:24px;color:#5B6178;font-weight:400;margin-left:.6em}#pkOv .T{font-size:34px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}#pkOv .T.m{font-size:28px}#pkOv .T.s{font-size:22px;line-height:1.6}#pkOv .O{margin:auto;font-size:40px;color:#3A4BA0}#pkOv .F{display:flex;gap:8px;justify-content:center;align-items:center;padding:6px;border-top:1px solid #ddd;flex-wrap:wrap}#pkOv .C{font-size:26px;font-weight:700;min-width:3em;text-align:center;font-variant-numeric:tabular-nums}#pkOv [hidden]{display:none}</style><div class="B" id="pkB"></div><div class="F"><button type="button" id="pkP">◀ 上一頁</button><span id="pkG"></span><button type="button" id="pkX">下一頁 ▶</button><span id="pkT"><button type="button" id="pkS">開始 30 秒</button> <span class="C" id="pkC">30</span> <button type="button" class="ghost" id="pkR">重新讀取</button></span><span class="sub" id="pkM"></span><span class="sub">跳到</span><button type="button" class="ghost" data-pk="0">填心得</button><button type="button" class="ghost" data-pk="1">心得分享</button><button type="button" class="ghost" data-pk="2">各組分享</button><button type="button" class="ghost" id="pkE">關閉</button></div>';
+  document.body.appendChild(ov);
+  try{ var fp=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen(); if(fp&&fp.catch) fp.catch(function(){}); }catch(x){}
+  var total=function(){ return nB+Math.max(L.length,1)+nA; }, zone=function(){ return i<nB?0:i<nB+Math.max(L.length,1)?1:2; };
+  var stop=function(){ clearInterval(tm); tm=null; left=30; $('pkC').textContent='30'; $('pkC').style.color=''; };
+  var draw=function(){ var z=zone(), B=$('pkB'); PKI=i;
+    if(z!==1){ var im=document.createElement('img'); im.alt='投影片'; im.src=z===0?PK.before[i]:PK.after[i-nB-Math.max(L.length,1)]; B.innerHTML=''; B.appendChild(im); }
+    else { var x=L[i-nB]; if(!x) B.innerHTML='<div class="P"><div class="O">讀取中…</div></div>'; else { var ok=x.a.r12==='願意'&&String(x.a.r11||'').trim(), t=ok?String(x.a.r11).trim():'';
+      B.innerHTML='<div class="P"><div class="N">'+esc(x.name)+'<small>第 '+esc(x.team)+' 隊</small></div>'+(ok?'<div class="T'+(t.length>260?' s':t.length>130?' m':'')+'">'+esc(t)+'</div>':'<div class="O">用說的分享</div>')+'</div>'; } }
+    B.scrollTop=0; $('pkT').hidden=z!==1; $('pkG').textContent=(i+1)+' / '+total();
+    $('pkM').textContent=z===0&&L.length?'已填 '+L.filter(function(x){return String(x.a.r11||'').trim();}).length+' / '+L.length+' 人':''; };
+  var load=function(){ if(busy) return Promise.resolve(); busy=true; return shLoad().then(function(N){ var z=zone(), o=Math.max(L.length,1); L=PK.L=N.filter(function(x){return x.team!=='測試';}); if(z===2) i+=Math.max(L.length,1)-o; busy=false; if(ov.parentNode) draw(); $('pkR')&&($('pkR').textContent='重新讀取'); }).catch(function(){ busy=false; if($('pkR')) $('pkR').textContent='讀不到，再按一次'; }); };
+  var to=function(n){ if(n<0||n>=total()) return; var z=zone(); i=n; stop(); draw(); if(z===0&&zone()===1) load(); };
+  var start=function(){ if(tm){ stop(); return; } tm=setInterval(function(){ left--; $('pkC').textContent=left; if(left<=5) $('pkC').style.color='#c62828'; if(left<=0){ clearInterval(tm); tm=null; left=30; $('pkC').textContent='時間到'; } },1000); };
+  var kd=function(e){ if(['ArrowRight','PageDown',' ','Enter'].indexOf(e.key)>=0){ to(i+1); e.preventDefault(); } else if(['ArrowLeft','PageUp','Backspace'].indexOf(e.key)>=0){ to(i-1); e.preventDefault(); } };
+  var close=function(){ stop(); clearInterval(poll); document.removeEventListener('keydown',kd,true); ov.remove(); if(document.fullscreenElement) document.exitFullscreen(); };
+  $('pkP').onclick=function(){ to(i-1); }; $('pkX').onclick=function(){ to(i+1); }; $('pkS').onclick=start; $('pkE').onclick=close;
+  $('pkR').onclick=function(){ $('pkR').textContent='讀取中…'; load(); };
+  ov.querySelectorAll('[data-pk]').forEach(function(b){ b.onclick=function(){ var k=b.getAttribute('data-pk'); to(k==='0'?0:k==='1'?nB:nB+Math.max(L.length,1)); }; });
+  ov.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('button'); if(b) b.blur(); });
+  document.addEventListener('keydown',kd,true);
+  poll=setInterval(function(){ if(zone()===0) load(); },30000);
+  draw(); load();
+}
 /* 官方答案：貼上→和 AI 答案比對→可改用官方答案重算、下載新答案表 */
 var FBOFF=null;
 function offParse(txt,key){
@@ -1868,6 +1899,7 @@ document.addEventListener('click',function(e){
   var id=e.target&&e.target.id;
   if(id==='btnRv') return rvOpen();
   if(id==='btnShare') return shOpen();
+  if(id==='btnPk'){ if(PK) return pkOpen(); $('pkFile').value=''; $('pkFile').click(); return; }
   if(id==='btnOff'){ var b=$('offBox'); b.hidden=!b.hidden; return; }
   if(id==='offGo') return offCheck();
 });
