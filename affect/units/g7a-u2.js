@@ -12,7 +12,7 @@ window.YOUXIN_G7A_U2 = {
     { n: 2, must: true, vid: 'x9J3oRz6Zo4', parts: [[282, 373]], src: 'transcript', title: '「我好像還有很多時間」', note: '同一支 4:42 起：下班六點到十二點看起來是空的，其實不是。對到「高估自己有多少時間」。', qs: '〔二〕②' },
     { n: 3, must: false, vid: 'x9J3oRz6Zo4', parts: [[422, 477]], src: 'transcript', title: '把固定行程列出來，只剩 4 小時', note: '同一支 7:02 起。可以直接接〔三〕「先畫掉」。', qs: '〔三〕' },
     { n: 4, must: false, vid: 'PVu3HJ5vjsU', parts: [[0, 217]], src: 'whole', title: '被手機綁架怎麼辦', note: '少年願望事務所 EP38 精華（3:37）。第三種錯法：先做了別的事。', qs: '〔二〕②' },
-    { n: 5, must: false, vid: 'l-W89ab5Z5w', parts: [[0, 249]], src: 'whole', title: '斜槓人生：都想做還都做到最好', note: '少年願望事務所 EP42 精華（4:09）。第一種錯法：高估自己有多少時間。', qs: '〔二〕②' }
+    { n: 5, must: false, vid: 'l-W89ab5Z5w', parts: [[0, 249]], src: 'whole', title: '斜槓人生：都想做還都做到最好', note: '少年願望事務所 EP42 精華（4:09）。第二種錯法：高估自己有多少時間。', qs: '〔二〕②' }
   ],
   sections: [
     { id: 's1', title: '〔一〕想做、但最後沒做的事', when: '',
