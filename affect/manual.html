@@ -10,7 +10,8 @@
 <link rel="stylesheet" href="../iso/style.css">
 <style>
 .tabs{display:flex;gap:8px;flex-wrap:wrap}
-.tabs button.on{background:var(--ink);color:var(--paper)}
+.tabs button.on,.tabs button.on:hover:not(:disabled){background:var(--ink);color:var(--paper)}
+.own .cq .pt{display:none}
 .col{display:flex;flex-direction:column;gap:8px}
 .col h3{font-family:var(--hand);font-size:1.2rem;margin:0}
 .col .src{font-size:.85rem;color:var(--ink-3);margin:0}
@@ -20,12 +21,15 @@
 .bar{position:sticky;bottom:0;background:var(--paper);border-top:1.5px dashed var(--edge);padding:12px 0 calc(12px + env(safe-area-inset-bottom));margin-top:8px}
 .bar .row{justify-content:space-between}
 /* 角色 */
+.face{display:flex;align-items:center;justify-content:center;aspect-ratio:320/380;background:#fffefa;border:4px solid #1b1b1b;border-radius:22px;overflow:hidden;width:100%}
+.face img{width:100%;height:100%;object-fit:contain;display:block}
+.charprev .face{max-width:270px}
 .card.stack>label.f{flex:none}
 .charlay{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:18px;align-items:start}
 .charprev{position:sticky;top:12px;display:flex;flex-direction:column;gap:8px;align-items:center}
 .charprev svg{width:100%;height:auto;display:block}
 .charprev .ti{font-family:var(--hand);font-size:1.2rem;text-align:center}
-@media (max-width:680px){.charlay{grid-template-columns:1fr}.charprev{order:-1;top:0;z-index:5;background:var(--paper);padding:6px 0;flex-direction:row;border-bottom:1.5px dashed var(--edge)}.charprev svg{width:118px;flex:none}.charprev button{font-size:.85rem}}
+@media (max-width:680px){.charlay{grid-template-columns:1fr}.charprev{order:-1;top:0;z-index:5;background:var(--paper);padding:6px 0;flex-direction:row;border-bottom:1.5px dashed var(--edge)}.charprev svg,.charprev .face{width:118px;flex:none}.charprev button{font-size:.85rem}}
 .cq{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1.5px dashed var(--edge-soft)}
 .cq:first-of-type{border-top:0;padding-top:0}
 .cq p{margin:0}.cq .pt{font-size:.85rem;color:var(--ink-3)}
@@ -140,8 +144,18 @@ table.prog tr.click:hover{background:var(--hl)}
       <p class="small muted" style="margin:0">每一題選比較像你的那一個，角色身上就會多一個東西。選項沒有好壞，也沒有「你是哪一型」：這只是現在的你，下學期可以再改。</p>
       <div class="charlay">
         <div class="stack">
+          <section class="card stack">
+            <h2>用哪一張圖</h2>
+            <div id="faceMode"></div>
+            <div class="stack" id="faceUp" style="gap:10px" hidden>
+              <p class="small muted" style="margin:0">在紙上畫好自己的角色，用平板拍下來。只拍畫，<b>不要拍到臉、名字、班級座號</b>。拍的時候畫紙直放、光線均勻。</p>
+              <div class="row"><label class="btn">拍照或選圖<input type="file" id="faceFile" accept="image/*" hidden></label><button type="button" id="faceDel" hidden>拿掉這張</button></div>
+              <span class="small" id="faceMsg"></span>
+              <p class="hint">下面六題還是要選：答案會變成圖旁邊的文字說明。</p>
+            </div>
+          </section>
           <section class="card"><h2 style="margin-bottom:10px">我是怎樣的人</h2><div id="charQ"></div></section>
-          <section class="card"><h2 style="margin-bottom:10px">長什麼樣子</h2><p class="small muted" style="margin:0 0 6px">這幾題只管好看，不代表什麼。</p><div id="charL"></div></section>
+          <section class="card" id="lookSec"><h2 style="margin-bottom:10px">長什麼樣子</h2><p class="small muted" style="margin:0 0 6px">這幾題只管好看，不代表什麼。</p><div id="charL"></div></section>
           <section class="card stack">
             <h2>自己取稱號</h2>
             <label class="f">稱號（例如：半夜拼圖的守燈人）<input type="text" id="ctitle" maxlength="20" autocomplete="off"></label>
@@ -210,6 +224,16 @@ table.prog tr.click:hover{background:var(--hl)}
   var CH = window.YOUXIN_CHAR;
   function pic(look) { var d = el('div'); d.innerHTML = CH.draw(CH.parse(look)); return d.firstChild; }   // parse 只留認得的值，學生打的字不會進到圖裡
   function hasChar(look) { return CH.answered(CH.parse(look)) > 0; }
+  /* 學生可以改用自己畫的：face 是照片編號（範例模式是圖片本身），只有選「自己畫的」才會有值 */
+  function pictureOf(it) {
+    var src = window.ISO_API.photoSrc(it.face); if (!src) return pic(it.look);
+    var d = el('div', 'face'), im = el('img'); im.src = src; im.alt = '自己畫的角色'; d.appendChild(im); return d;
+  }
+  function hasPic(it) { return !!window.ISO_API.photoSrc(it.face) || hasChar(it.look); }
+  function printNow() {   // 等圖片載入完再印
+    var pa = $('printArea'); pa.hidden = false;
+    Promise.all([].map.call(pa.querySelectorAll('img'), function (i) { return i.decode().catch(function () {}); })).then(function () { window.print(); pa.hidden = true; });
+  }
   var API = window.ISO_API, MAN = 'G7A-MAN', RD = 'G7A-RD';
   var SESS = [window.YOUXIN_G7A_M1, window.YOUXIN_G7A_M2, window.YOUXIN_G7A_M3];
   var SNAME = ['第一節', '第二節', '第三節'];
@@ -232,10 +256,11 @@ table.prog tr.click:hover{background:var(--hl)}
     var w = el('article', 'man');
     var cv = el('div', 'cover'); cv.appendChild(el('div', 'eyebrow', '個人使用說明書 1.0'));
     cv.appendChild(el('h1', null, items.nick || '（還沒取暱稱）')); cv.appendChild(el('p', null, '金城國中資優班　七年級上學期')); w.appendChild(cv);
-    if (hasChar(items.look)) {
-      var wh = el('section', 'who'), tx = el('div'), ul = el('ul'); wh.appendChild(pic(items.look));
+    if (hasPic(items)) {
+      var wh = el('section', 'who'), tx = el('div'), ul = el('ul'); wh.appendChild(pictureOf(items));
+      var own = !!API.photoSrc(items.face);
       if (items.title) tx.appendChild(el('h3', null, items.title));
-      CH.legend(CH.parse(items.look)).forEach(function (t) { ul.appendChild(el('li', null, t)); });
+      CH.legend(CH.parse(items.look)).forEach(function (t) { ul.appendChild(el('li', null, own ? t.slice(t.indexOf('：') + 1) : t)); });
       tx.appendChild(ul); if (items.lookwhy) tx.appendChild(el('p', 'why', items.lookwhy));
       wh.appendChild(tx); w.appendChild(wh);
     }
@@ -344,6 +369,8 @@ table.prog tr.click:hover{background:var(--hl)}
     var LOOK = {};
     function buildChar() {
       LOOK = CH.parse(SAVED.look && SAVED.look.text);
+      if (SAVED.face) { FACE.photo = SAVED.face.photo || ''; FACE.own = !!SAVED.face.text; }
+      FM.set(FACE.own ? '自己畫的' : '系統角色');
       $('ctitle').value = SAVED.title ? SAVED.title.text : ''; $('cwhy').value = SAVED.lookwhy ? SAVED.lookwhy.text : '';
       function ask(q, box) {
         var d = el('div', 'cq'); d.appendChild(el('p', null, q.q)); if (q.part) d.appendChild(el('p', 'pt', '會變成：' + q.part));
@@ -354,7 +381,25 @@ table.prog tr.click:hover{background:var(--hl)}
       CH.Q.forEach(function (q) { ask(q, 'charQ'); }); CH.L.forEach(function (q) { ask(q, 'charL'); });
       paintChar();
     }
-    function paintChar() { $('charPic').textContent = ''; $('charPic').appendChild(pic(CH.str(LOOK))); $('charTi').textContent = $('ctitle').value.trim() || '（還沒取稱號）'; }
+    /* 自己畫的：photo 是已經存上去的，fresh 是剛選、還沒存的 */
+    var FACE = { own: false, photo: '', fresh: '' }, FM = chips(['系統角色', '自己畫的'], function (t) { FACE.own = t === '自己畫的'; paintChar(); dirty(); });
+    $('faceMode').appendChild(FM.box);
+    function faceNow() { return FACE.own ? FACE.fresh || FACE.photo : ''; }
+    $('faceFile').onchange = function () {
+      var f = this.files[0]; this.value = ''; if (!f) return;
+      $('faceMsg').textContent = '處理中…';
+      API.shrink(f).then(function (d) { FACE.fresh = d; $('faceMsg').textContent = '放好了，記得按「存起來」。'; paintChar(); dirty(); })
+        .catch(function () { $('faceMsg').textContent = '讀不到這張圖，換一張或重拍一次。'; });
+    };
+    $('faceDel').onclick = function () { FACE.fresh = FACE.photo = ''; $('faceMsg').textContent = '拿掉了，存起來之後就會刪除。'; paintChar(); dirty(); };
+    function paintChar() {
+      var own = FACE.own, has = !!(FACE.fresh || FACE.photo);
+      $('t-char').classList.toggle('own', own); $('faceUp').hidden = !own; $('lookSec').hidden = own; $('faceDel').hidden = !has; $('charPng').hidden = own;
+      $('charPic').textContent = '';
+      if (own && !has) { var e = el('div', 'face'); e.appendChild(el('span', 'small', '還沒放圖')); e.style.color = '#77756f'; $('charPic').appendChild(e); }
+      else $('charPic').appendChild(pictureOf({ face: faceNow(), look: CH.str(LOOK) })); 
+      $('charTi').textContent = $('ctitle').value.trim() || '（還沒取稱號）';
+    }
     $('ctitle').oninput = function () { paintChar(); dirty(); }; $('cwhy').oninput = dirty; $('nick').oninput = dirty;
     $('charPng').onclick = function () {
       var im = new Image(); im.onload = function () {
@@ -364,7 +409,7 @@ table.prog tr.click:hover{background:var(--hl)}
     };
     $('save2').onclick = function () { $('save').click(); };
     function items() {
-      var o = { nick: $('nick').value.trim(), look: CH.str(LOOK), title: $('ctitle').value.trim(), lookwhy: $('cwhy').value.trim() }, p = {};
+      var o = { nick: $('nick').value.trim(), look: CH.str(LOOK), face: faceNow(), title: $('ctitle').value.trim(), lookwhy: $('cwhy').value.trim() }, p = {};
       COLS.forEach(function (c) { o[c.key] = W[c.key].t.value.trim(); if (W[c.key].ch.get() === '先留給自己') p[c.key] = true; });
       return { items: o, priv: p };
     }
@@ -375,7 +420,18 @@ table.prog tr.click:hover{background:var(--hl)}
       COLS.forEach(function (c) { ans.push({ qid: c.key, text: x.items[c.key], choice: x.priv[c.key] ? '自己' : '' }); });
       ['look', 'title', 'lookwhy'].forEach(function (k) { ans.push({ qid: k, text: x.items[k], choice: '' }); });
       $('save').disabled = $('save2').disabled = true; say('存檔中…');
-      API.call({ action: 'submit', module: MAN, answers: ans }).then(function (r) {
+      /* 有新圖：先單獨存圖、拿到編號；再把編號當成 face 的文字存（選系統角色時文字留空，同學就拿不到圖） */
+      var pre = !FACE.fresh ? Promise.resolve() : API.call({ action: 'submit', module: MAN, answers: [{ qid: 'face', text: '', photo: FACE.fresh }] })
+        .then(function (r) { if (!r.ok) throw new Error(r.error); return API.call({ action: 'mine', module: MAN }); })
+        .then(function (r) {
+          var a = r.ok && r.answers.filter(function (x) { return x.qid === 'face'; })[0];
+          if (!a || !a.photo) throw new Error('圖沒有存上去，再按一次「存起來」。');
+          FACE.photo = a.photo; FACE.fresh = '';
+        });
+      pre.then(function () {
+        ans.push({ qid: 'face', text: faceNow(), choice: '', keepPhoto: !!FACE.photo });
+        return API.call({ action: 'submit', module: MAN, answers: ans });
+      }).then(function (r) {
         if (!r.ok) throw new Error(r.error);
         ans.forEach(function (a) { SAVED[a.qid] = a; });
         say('存好了（' + new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }) + '）' + (ans[0].choice ? '，已公布。' : '，還沒公布。'));
@@ -391,7 +447,7 @@ table.prog tr.click:hover{background:var(--hl)}
         if (!ns) box.appendChild(el('p', 'small muted', NEED_BACKEND));
       });
     }
-    $('printMine').onclick = function () { var pa = $('printArea'); pa.textContent = ''; var x = items(); pa.appendChild(render(x.items, x.priv, VM.get() !== '同學看到的樣子')); pa.hidden = false; window.print(); pa.hidden = true; };
+    $('printMine').onclick = function () { var pa = $('printArea'); pa.textContent = ''; var x = items(); pa.appendChild(render(x.items, x.priv, VM.get() !== '同學看到的樣子')); printNow(); };
 
     var LIST = [], WROTE = {}, CUR = null;
     function drawGallery() {
@@ -404,7 +460,7 @@ table.prog tr.click:hover{background:var(--hl)}
         if (!LIST.length) $('gal').appendChild(el('p', 'small muted', '還沒有人公布。'));
         LIST.forEach(function (m) {
           var b = el('button', null); b.type = 'button';
-          if (hasChar(m.items.look)) b.appendChild(pic(m.items.look));
+          if (hasPic(m.items)) b.appendChild(pictureOf(m.items));
           b.appendChild(el('span', 'nk', (m.items.nick || '（沒有暱稱）') + (m.mine ? '（我）' : '')));
           b.appendChild(el('span', 'pv', m.items.title || m.items.trait || m.items.style || ''));
           if (WROTE[m.g]) b.appendChild(el('span', 'done', '✓ 寫過讀者欄'));
@@ -457,7 +513,7 @@ table.prog tr.click:hover{background:var(--hl)}
       }).catch(function (e) { $('prog').textContent = ''; $('prog').appendChild(el('caption', 'err', '讀不到：' + e.message)); });
     }
     function itemsOf(p) {
-      var o = { nick: p.man.nick || '', look: p.man.look || '', title: p.man.title || '', lookwhy: p.man.lookwhy || '' };
+      var o = { nick: p.man.nick || '', look: p.man.look || '', face: p.man.face || '', title: p.man.title || '', lookwhy: p.man.lookwhy || '' };
       COLS.forEach(function (c) { o[c.key] = p.saved ? (p.man[c.key] || '') : (c.mod ? p.src[c.mod + '|' + c.qid] || '' : ''); });
       return o;
     }
@@ -486,9 +542,9 @@ table.prog tr.click:hover{background:var(--hl)}
     function proj() { var p = PL[PI]; $('projView').textContent = ''; $('projView').appendChild(render(itemsOf(p), p.priv, false)); $('projN').textContent = (PI + 1) + '／' + PL.length; $('proj').scrollTop = 0; }
     $('projBtn').onclick = function () { PL = PEOPLE.filter(function (p) { return p.pub; }); if (!PL.length) { alert('還沒有人公布。'); return; } PI = 0; $('projPrev').hidden = $('projNext').hidden = false; $('proj').hidden = false; proj(); };
     $('crowdBtn').onclick = function () {
-      var L = PEOPLE.filter(function (p) { return p.pub && hasChar(p.man.look); }); if (!L.length) { alert('還沒有人公布角色。'); return; }
+      var L = PEOPLE.filter(function (p) { return p.pub && hasPic(p.man); }); if (!L.length) { alert('還沒有人公布角色。'); return; }
       PL = []; var g = el('div', 'crowd');
-      L.forEach(function (p) { var d = el('div'); d.appendChild(pic(p.man.look)); d.appendChild(el('b', null, p.man.nick || '')); if (p.man.title) d.appendChild(el('span', null, p.man.title)); g.appendChild(d); });
+      L.forEach(function (p) { var d = el('div'); d.appendChild(pictureOf(p.man)); d.appendChild(el('b', null, p.man.nick || '')); if (p.man.title) d.appendChild(el('span', null, p.man.title)); g.appendChild(d); });
       $('projView').textContent = ''; $('projView').appendChild(g); $('projN').textContent = L.length + ' 位'; $('projPrev').hidden = $('projNext').hidden = true; $('proj').hidden = false;
     };
     $('projPrev').onclick = function () { if (!PL.length) return; PI = (PI + PL.length - 1) % PL.length; proj(); };
@@ -498,7 +554,7 @@ table.prog tr.click:hover{background:var(--hl)}
     $('printAll').onclick = function () {
       var L = PEOPLE.filter(function (p) { return p.pub; }); if (!L.length) { alert('還沒有人公布。'); return; }
       var pa = $('printArea'); pa.textContent = ''; L.forEach(function (p) { pa.appendChild(render(itemsOf(p), p.priv, false)); });
-      pa.hidden = false; window.print(); pa.hidden = true;
+      printNow();
     };
     load();
   }

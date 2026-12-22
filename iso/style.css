@@ -44,6 +44,7 @@ button:focus-visible,.btn:focus-visible{outline:3px solid var(--indigo);outline-
 .chips{display:flex;gap:8px;flex-wrap:wrap}
 .chip{border:2px solid var(--ink);border-radius:var(--wob2);padding:6px 14px;cursor:pointer;user-select:none;background:transparent}
 .chip.on{background:var(--ink);color:var(--paper)}
+.chip.on:hover:not(:disabled){background:var(--ink);color:var(--paper)}
 .demo{background:var(--orange-soft);color:var(--orange);border-radius:var(--wob2);padding:8px 12px;font-size:.9rem}
 .ok{color:var(--green)}
 .err{color:var(--orange)}
