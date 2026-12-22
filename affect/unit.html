@@ -43,6 +43,19 @@
 #big h2{font-size:clamp(28px,4vw,48px)}
 .fallback{background:var(--orange-soft);border-radius:var(--wob2);padding:12px 16px}
 .fallback a{color:var(--indigo)}
+/* 帶著學生寫：一次投一部分 */
+.otabs{display:flex;gap:8px;flex-wrap:wrap}
+.otabs button.on,.otabs button.on:hover:not(:disabled){background:var(--ink);color:var(--paper)}
+.ocard{display:flex;flex-direction:column;gap:14px;font-size:1.25rem}
+.ocard h3{font-size:1.7rem}
+.ocard .lead{font-size:1.1rem}
+.ocard .plays{display:flex;gap:10px;flex-wrap:wrap}
+.ocard .oq{border-top:1.5px dashed var(--edge-soft);padding-top:12px;display:flex;flex-direction:column;gap:6px}
+.ocard .oq p{margin:0}
+.ocard .oq .lab{font-family:var(--hand);color:var(--orange)}
+.ocard .oq ul{margin:0;padding-left:1.3em;font-size:1.1rem;white-space:pre-wrap}
+.ocard .oq .hint{font-size:1.02rem}
+.ocard .nav{display:flex;justify-content:space-between;gap:10px}
 /* ---------- 學生作答頁 ---------- */
 .q{display:flex;flex-direction:column;gap:10px}
 .q .lab{font-family:var(--hand);font-size:1.05rem;color:var(--orange)}
@@ -91,7 +104,7 @@ details.ref ul{margin:8px 0 0;padding-left:1.2em;font-size:.9rem}
       <p class="card" id="noVid" hidden>這一頁沒有影片，直接讓學生掃 QR Code 作答。</p>
       <div class="player"><div id="yt"></div></div>
       <div class="now">
-        <b id="nowT">點右邊或下面的片段開始播放</b>
+        <b id="nowT">點下面的片段開始播放</b>
         <div class="track"><i id="nowBar"></i></div>
         <span class="small muted" id="nowTime"></span>
         <button id="stopAuto" type="button" hidden>不要自動暫停</button>
@@ -113,8 +126,13 @@ details.ref ul{margin:8px 0 0;padding-left:1.2em;font-size:.9rem}
       </section>
     </aside>
   </div>
+  <section class="stack" style="gap:12px" id="outSec">
+    <h2>帶著學生寫</h2>
+    <div class="otabs" id="oTabs"></div>
+    <div class="card ocard" id="oBody"></div>
+  </section>
   <section class="stack" style="gap:10px" id="segSec">
-    <h2>要播的片段</h2>
+    <h2>全部片段</h2>
     <div class="segs" id="segs"></div>
   </section>
   <p class="small muted" id="credit"></p>
@@ -228,6 +246,8 @@ details.ref ul{margin:8px 0 0;padding-left:1.2em;font-size:.9rem}
       if (broken[vid]) { window.open('https://www.youtube.com/watch?v=' + vid + '&t=' + Math.floor(t0) + 's', '_blank', 'noopener'); return; }
       if (!ready) { $('nowT').textContent = '影片還在載入，等一下再點一次'; return; }
       play = { sg: sg, part: part, auto: true };
+      var bx = document.querySelector('.player').getBoundingClientRect();
+      if (bx.top < 0 || bx.bottom > innerHeight) document.querySelector('.player').scrollIntoView({ behavior: 'smooth', block: 'start' });
       $('stopAuto').hidden = false; $('stopAuto').textContent = '不要自動暫停';
       $('nowT').textContent = '片段 ' + sg.n + '　' + sg.title + (sg.parts.length > 1 ? '（第 ' + (part + 1) + ' 小段，共 ' + sg.parts.length + ' 小段）' : '');
       if (vid !== curVid) { curVid = vid; P.loadVideoById({ videoId: vid, startSeconds: t0 }); }
@@ -275,6 +295,37 @@ details.ref ul{margin:8px 0 0;padding-left:1.2em;font-size:.9rem}
       btn.onclick = function () { box.classList.toggle('on'); };
       $('segs').appendChild(btn); $('segs').appendChild(box);
     }
+
+    /* 帶著學生寫：每一部分的說明、要播的片段（照 sections 的 when 寫的片段號碼）、要填的題目 */
+    var OI = 0;
+    function outline(i, jump) {
+      OI = i; var sc = M.sections[i], b = $('oBody'); b.textContent = '';
+      [].forEach.call($('oTabs').children, function (x, k) { x.classList.toggle('on', k === i); });
+      b.appendChild(el('h3', null, sc.title));
+      if (sc.lead) b.appendChild(el('p', 'lead', sc.lead));
+      var ns = /片段/.test(sc.when || '') ? sc.when.match(/\d+/g) || [] : [], ps = el('div', 'plays');
+      M.segments.forEach(function (sg) {
+        if (ns.indexOf(String(sg.n)) < 0) return;
+        var x = el('button', sg.must ? 'primary' : '', '▶ 片段 ' + sg.n + '　' + sg.title + '（' + span(sg) + '）' + (sg.must ? '' : '・選播')); x.type = 'button';
+        x.onclick = function () { start(sg, 0, null); }; ps.appendChild(x);
+      });
+      if (ps.children.length) b.appendChild(ps);
+      M.questions.filter(function (q) { return q.sec === sc.id; }).forEach(function (q) {
+        var d = el('div', 'oq'); d.appendChild(el('p', 'lab', q.label)); d.appendChild(el('p', null, q.prompt));
+        var li = q.kind === 'sort' ? q.items : q.kind === 'rows' ? q.fields : q.kind === 'grid' ? q.cols : q.kind === 'choice' || q.kind === 'multi' ? q.options : [];
+        if (li.length) { var ul = el('ul'); li.forEach(function (t) { ul.appendChild(el('li', null, t)); }); d.appendChild(ul); }
+        if (q.kind === 'sort') { var how = (q.options ? '選：' + q.options.join('／') : '') + (q.options && q.fields ? '　' : '') + (q.fields ? '寫：' + q.fields.join('／') : ''); d.appendChild(el('p', 'hint', how)); }
+        if (q.hint) d.appendChild(el('p', 'hint', q.hint));
+        b.appendChild(d);
+      });
+      var nv = el('div', 'nav'), a = el('button', null, '← 上一部分'), z = el('button', null, '下一部分 →'); a.type = z.type = 'button';
+      a.disabled = i === 0; z.disabled = i === M.sections.length - 1;
+      a.onclick = function () { outline(OI - 1, true); }; z.onclick = function () { outline(OI + 1, true); };
+      nv.appendChild(a); nv.appendChild(z); b.appendChild(nv);
+      if (jump) $('outSec').scrollIntoView({ block: 'start' });
+    }
+    M.sections.forEach(function (sc, i) { var x = el('button', null, sc.title); x.type = 'button'; x.onclick = function () { outline(i); }; $('oTabs').appendChild(x); });
+    outline(0);
 
     var noVideo = !M.segments.length;
     if (noVideo) {

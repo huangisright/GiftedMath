@@ -22,6 +22,9 @@
 .page.fin .t::before{content:'★ ';color:var(--orange)}
 .later{display:flex;gap:8px;flex-wrap:wrap}
 .later span{font-size:.85rem;color:var(--ink-3);border:1.5px dashed var(--edge-soft);border-radius:var(--wob2);padding:2px 10px}
+.trow{display:flex;align-items:center;gap:12px;border-bottom:1.5px dashed var(--edge-soft)}
+.trow .page{flex:1;border-bottom:0}
+.trow .btn{white-space:nowrap;padding:4px 12px;font-size:.92rem}
 /* 整本看 */
 #book{display:flex;flex-direction:column;gap:18px}
 .bpage{display:flex;flex-direction:column;gap:12px}
@@ -114,9 +117,9 @@
     TEACHER = true; ME = { cls: '老師', seat: '0', name: r.gname || '老師' };
     $('pform').hidden = true;
     $('whoTitle').textContent = '老師你好';
-    var m = $('meLine'); m.textContent = '你用老師帳號登入。下面是學生看到的手札（老師帳號不會寄出答案）；學生寫了什麼，請到回答牆看。';
+    var m = $('meLine'); m.textContent = '你用老師帳號登入。上課時按每一頁右邊的「投影頁」：可以點片段播放、放大 QR Code、一部分一部分帶著寫。點標題是學生看到的樣子（老師帳號不會寄出答案）；學生寫了什麼，請到回答牆看。';
     var row = el('div', 'row'); row.style.marginTop = '10px';
-    [['回答牆', 'board.html'], ['誰來晚餐投影頁', 'dinner.html']].forEach(function (x) { var a = el('a', 'btn', x[0]); a.href = x[1]; a.target = '_blank'; a.rel = 'noopener'; row.appendChild(a); });
+    [['回答牆', 'board.html'], ['全班的說明書', 'manual.html']].forEach(function (x) { var a = el('a', 'btn', x[0]); a.href = x[1]; a.target = '_blank'; a.rel = 'noopener'; row.appendChild(a); });
     m.parentNode.appendChild(row);
     drawShelf();
   }
@@ -168,6 +171,10 @@
         var l = el('span'); l.appendChild(el('span', 't', p.title)); if (p.note) l.appendChild(el('span', 'n', p.note)); row.appendChild(l);
         var st = !(p.open && p.href) ? '還沒開放' : TEACHER ? '開放中' : n ? '已寄出 ' + n + ' 題' : d ? '寫到一半' : '還沒寫';
         var s = el('span', 'st', st); if (n) s.className += ' ok'; row.appendChild(s);
+        if (TEACHER && p.src && p.href) {   // 投影頁＝學生頁網址去掉 s；還沒開放的也能先看
+          var wr = el('div', 'trow'), pj = el('a', 'btn', '投影頁'); pj.href = p.href.replace(/[?&]s$/, ''); pj.target = '_blank'; pj.rel = 'noopener';
+          wr.appendChild(row); wr.appendChild(pj); list.appendChild(wr); return;
+        }
         list.appendChild(row);
       });
       c.appendChild(list);
