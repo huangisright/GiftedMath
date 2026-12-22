@@ -1763,8 +1763,9 @@ function fbScore(m,ids,race,key){ var G=window.TRMLGrade, ok=function(id){ var o
   var s=0; for(var i=0;i<ids.length;i+=2){ var n=(ok(ids[i])?1:0)+(ok(ids[i+1])?1:0); s+=n===2?3:n; } return s; }
 function fbIds(key,pre){ return Object.keys(key).filter(function(id){return id.indexOf(pre)===0;}).sort(); }
 function rvScatter(L,race,qk,pre,max,key){
-  var ids=fbIds(key,pre), pts=[];
-  L.forEach(function(x){ var off=(x.a.q19||{})[race], m=x.a[qk]; if(off===undefined||off===''||!fbValid(m)) return; pts.push([+off,fbScore(m,ids,race,key)]); });
+  var ids=fbIds(key,pre), pts=[], skip=0;
+  L.forEach(function(x){ var off=(x.a.q19||{})[race], m=x.a[qk]; if(off===undefined||off===''||!fbValid(m)) return;
+    if(ids.filter(function(id){ var o=m[id]||{}; return o.a||o.x; }).length<ids.length*0.8){ skip++; return; } /* 只點感覺、沒填答案的人不換算分數 */ pts.push([+off,fbScore(m,ids,race,key)]); });
   var W=520,H=420,P=50,sx=function(v){return P+v/max*(W-P-20);}, sy=function(v){return H-P-v/max*(H-P-20);};
   var g='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;max-width:640px;background:#fff;border-radius:8px">';
   for(var t=0;t<=max;t+=max>20?5:2){ g+='<line x1="'+sx(t)+'" y1="'+sy(0)+'" x2="'+sx(t)+'" y2="'+sy(max)+'" stroke="#eee"/><line x1="'+sx(0)+'" y1="'+sy(t)+'" x2="'+sx(max)+'" y2="'+sy(t)+'" stroke="#eee"/><text x="'+sx(t)+'" y="'+(H-P+18)+'" font-size="12" text-anchor="middle">'+t+'</text><text x="'+(P-8)+'" y="'+(sy(t)+4)+'" font-size="12" text-anchor="end">'+t+'</text>'; }
@@ -1772,7 +1773,7 @@ function rvScatter(L,race,qk,pre,max,key){
   pts.forEach(function(p){ g+='<circle cx="'+sx(p[0])+'" cy="'+sy(p[1])+'" r="7" fill="#3f51b5" fill-opacity=".55"/>'; });
   g+='<text x="'+(W/2)+'" y="'+(H-8)+'" font-size="13" text-anchor="middle">官方成績</text><text x="14" y="'+(H/2)+'" font-size="13" transform="rotate(-90 14 '+(H/2)+')" text-anchor="middle">回想換算分數</text></svg>';
   var up=pts.filter(function(p){return p[1]>p[0];}).length, dn=pts.filter(function(p){return p[1]<p[0];}).length;
-  return {svg:g,n:pts.length,up:up,dn:dn};
+  return {svg:g,n:pts.length,up:up,dn:dn,skip:skip};
 }
 function rvQuestions(L,qk,pre,key){
   var G=window.TRMLGrade, ids=fbIds(key,pre), who=L.filter(function(x){return fbValid(x.a[qk]);});
@@ -1793,7 +1794,7 @@ function rvOpen(){
   var src=FBOFF?'官方答案':'AI 算的答案（官方答案還沒到）';
   var sS=rvScatter(L,'競速賽','q17','2026-S',26,key), sI=rvScatter(L,'個人賽','q18','2026-I',12,key);
   var qS=rvQuestions(L,'q17','2026-S',key), qI=rvQuestions(L,'q18','2026-I',key);
-  var note=function(s){ return '<p>'+s.n+' 人有填成績和回想。點在虛線上方：回想換算比官方高（'+s.up+' 人），下方：比官方低（'+s.dn+' 人）。<br><span class="sub">上方的人多，可能是記錯考場答案，也可能是答案表有誤。</span></p>'; };
+  var note=function(s){ return '<p>'+s.n+' 人有填成績和考場答案'+(s.skip?'（另有 '+s.skip+' 人只填感覺，不畫在圖上）':'')+'。點在虛線上方：回想換算比官方高（'+s.up+' 人），下方：比官方低（'+s.dn+' 人）。<br><span class="sub">上方的人多，可能是記錯考場答案，也可能是答案表有誤。</span></p>'; };
   var S=[
     '<h1>2026 TRML　回顧</h1><p style="font-size:1.3em">12/19 台北　競速賽・個人賽・團體賽</p><p>'+L.length+' 人填了賽後回饋</p><p class="sub">以下全部不具名；對照用的是'+src+'。</p>',
     '<h2>競速賽：記得的答案 vs 官方成績</h2>'+sS.svg+note(sS),
