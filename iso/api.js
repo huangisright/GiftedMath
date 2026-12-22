@@ -93,7 +93,7 @@ window.ISO_API = (function () {
       var NK = 'youxin-demo-notes', ns; try { ns = JSON.parse(lget(NK) || '{}'); } catch (e) { ns = {}; }
       if (b.action === 'note') { if (b.text) ns[b.g] = b.text; else delete ns[b.g]; lset(NK, JSON.stringify(ns)); return { ok: true }; }
       if (b.action === 'notes') return { ok: true, g: 'demo00000000', notes: ns.demo00000000 ? [{ from: '（範例：自己寫給自己）', text: ns.demo00000000 }] : [], wrote: ns };
-      var list = [{ g: 'sample000000', mine: false, items: { nick: '範例同學', trait: '我不喜歡事情做到一半，上次拼圖拼到半夜十二點才睡。', style: '寫證明題要整整四十分鐘，中間被打斷就要從頭想。' } }];
+      var list = [{ g: 'sample000000', mine: false, items: { nick: '範例同學', trait: '我不喜歡事情做到一半，上次拼圖拼到半夜十二點才睡。', style: '寫證明題要整整四十分鐘，中間被打斷就要從頭想。', look: 'charge=solo;start=map;flow=one;stuck=self;mood=in;care=well;color=teal;pattern=dots;hair=bob', title: '半夜拼圖的守燈人', lookwhy: '一盞大燈最像我，拼圖沒拼完我睡不著。' } }];
       if (pubd) list.unshift({ g: 'demo00000000', mine: true, items: man });
       return { ok: true, list: list };
     }

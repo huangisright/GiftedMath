@@ -19,6 +19,27 @@
 .hint{margin:0;font-size:.88rem;color:var(--ink-3)}
 .bar{position:sticky;bottom:0;background:var(--paper);border-top:1.5px dashed var(--edge);padding:12px 0 calc(12px + env(safe-area-inset-bottom));margin-top:8px}
 .bar .row{justify-content:space-between}
+/* 角色 */
+.card.stack>label.f{flex:none}
+.charlay{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:18px;align-items:start}
+.charprev{position:sticky;top:12px;display:flex;flex-direction:column;gap:8px;align-items:center}
+.charprev svg{width:100%;height:auto;display:block}
+.charprev .ti{font-family:var(--hand);font-size:1.2rem;text-align:center}
+@media (max-width:680px){.charlay{grid-template-columns:1fr}.charprev{order:-1;top:0;z-index:5;background:var(--paper);padding:6px 0;flex-direction:row;border-bottom:1.5px dashed var(--edge)}.charprev svg{width:118px;flex:none}.charprev button{font-size:.85rem}}
+.cq{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1.5px dashed var(--edge-soft)}
+.cq:first-of-type{border-top:0;padding-top:0}
+.cq p{margin:0}.cq .pt{font-size:.85rem;color:var(--ink-3)}
+.man .who{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:center;break-inside:avoid}
+.man .who svg{width:100%;height:auto;display:block}
+.man .who h3{font-family:var(--hand);font-size:1.3rem;margin:0 0 6px;color:var(--orange)}
+.man .who ul{margin:0;padding-left:1.2em}
+.man .who .why{margin:8px 0 0;white-space:pre-wrap}
+@media (max-width:520px){.man .who{grid-template-columns:130px minmax(0,1fr);gap:12px;font-size:.92rem}}
+.gal button svg{width:100%;height:auto;display:block}
+.crowd{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:18px;max-width:1300px;margin:0 auto}
+.crowd div{text-align:center;max-width:260px}
+.crowd svg{width:100%;height:auto;display:block}
+.crowd b{font-family:var(--hand);font-size:1.25rem;display:block}
 /* 說明書本體 */
 .man{display:flex;flex-direction:column;gap:18px}
 .man .cover{text-align:center;padding:18px 0 6px;border-bottom:2.5px solid var(--ink)}
@@ -95,6 +116,7 @@ table.prog tr.click:hover{background:var(--hl)}
   <section class="stack" id="stu" hidden>
     <div class="tabs" id="tabs">
       <button type="button" data-t="edit" class="on">寫說明書</button>
+      <button type="button" data-t="char">畫角色</button>
       <button type="button" data-t="view">看成品</button>
       <button type="button" data-t="class">班上的說明書</button>
     </div>
@@ -112,6 +134,24 @@ table.prog tr.click:hover{background:var(--hl)}
         <div class="chips" id="pubBox"></div>
       </section>
       <div class="bar"><div class="row"><span class="small" id="msg"></span><button class="primary" id="save">存起來</button></div></div>
+    </div>
+
+    <div class="stack" id="t-char" hidden>
+      <p class="small muted" style="margin:0">每一題選比較像你的那一個，角色身上就會多一個東西。選項沒有好壞，也沒有「你是哪一型」：這只是現在的你，下學期可以再改。</p>
+      <div class="charlay">
+        <div class="stack">
+          <section class="card"><h2 style="margin-bottom:10px">我是怎樣的人</h2><div id="charQ"></div></section>
+          <section class="card"><h2 style="margin-bottom:10px">長什麼樣子</h2><p class="small muted" style="margin:0 0 6px">這幾題只管好看，不代表什麼。</p><div id="charL"></div></section>
+          <section class="card stack">
+            <h2>自己取稱號</h2>
+            <label class="f">稱號（例如：半夜拼圖的守燈人）<input type="text" id="ctitle" maxlength="20" autocomplete="off"></label>
+            <label class="f">上面的選擇裡，哪一個最像你？寫一件真的發生過的事<textarea id="cwhy" maxlength="200"></textarea></label>
+            <p class="hint">換一個人測試：這個稱號給班上別人用，也成立嗎？公布說明書之後，同學會看到角色、稱號和這一段。</p>
+          </section>
+        </div>
+        <div class="charprev"><div id="charPic" style="width:100%"></div><div class="stack" style="gap:6px;align-items:center"><span class="ti" id="charTi"></span><button type="button" id="charPng">下載圖片</button></div></div>
+      </div>
+      <div class="bar"><div class="row"><span class="small" id="msg2"></span><button class="primary" id="save2" type="button">存起來</button></div></div>
     </div>
 
     <div class="stack" id="t-view" hidden>
@@ -141,7 +181,7 @@ table.prog tr.click:hover{background:var(--hl)}
   <section class="stack" id="tea" hidden>
     <div class="row" style="justify-content:space-between">
       <h2 style="margin:0">全班的說明書</h2>
-      <div class="row"><button type="button" id="reload">重新整理</button><button type="button" id="projBtn">投影公布的說明書</button><button type="button" id="printAll">列印公布版（紙本交換閱讀）</button></div>
+      <div class="row"><button type="button" id="reload">重新整理</button><button type="button" id="crowdBtn">投影全班角色</button><button type="button" id="projBtn">投影公布的說明書</button><button type="button" id="printAll">列印公布版（紙本交換閱讀）</button></div>
     </div>
     <p class="small muted" style="margin:0">「三節」是前三節搬進說明書的格子寫了幾格（共 11 格）；「說明書」是學生在說明書頁存過的欄數（共 12 欄）。點一列看完整版（老師看得到「先留給自己」的欄和讀者欄是誰寫的）。</p>
     <div style="overflow-x:auto"><table class="prog" id="prog"></table></div>
@@ -161,11 +201,15 @@ table.prog tr.click:hover{background:var(--hl)}
 <script src="units/g7a-m1.js"></script>
 <script src="units/g7a-m2.js"></script>
 <script src="units/g7a-m3.js"></script>
+<script src="character.js"></script>
 <script src="../iso/api.js"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  var CH = window.YOUXIN_CHAR;
+  function pic(look) { var d = el('div'); d.innerHTML = CH.draw(CH.parse(look)); return d.firstChild; }   // parse 只留認得的值，學生打的字不會進到圖裡
+  function hasChar(look) { return CH.answered(CH.parse(look)) > 0; }
   var API = window.ISO_API, MAN = 'G7A-MAN', RD = 'G7A-RD';
   var SESS = [window.YOUXIN_G7A_M1, window.YOUXIN_G7A_M2, window.YOUXIN_G7A_M3];
   var SNAME = ['第一節', '第二節', '第三節'];
@@ -188,6 +232,13 @@ table.prog tr.click:hover{background:var(--hl)}
     var w = el('article', 'man');
     var cv = el('div', 'cover'); cv.appendChild(el('div', 'eyebrow', '個人使用說明書 1.0'));
     cv.appendChild(el('h1', null, items.nick || '（還沒取暱稱）')); cv.appendChild(el('p', null, '金城國中資優班　七年級上學期')); w.appendChild(cv);
+    if (hasChar(items.look)) {
+      var wh = el('section', 'who'), tx = el('div'), ul = el('ul'); wh.appendChild(pic(items.look));
+      if (items.title) tx.appendChild(el('h3', null, items.title));
+      CH.legend(CH.parse(items.look)).forEach(function (t) { ul.appendChild(el('li', null, t)); });
+      tx.appendChild(ul); if (items.lookwhy) tx.appendChild(el('p', 'why', items.lookwhy));
+      wh.appendChild(tx); w.appendChild(wh);
+    }
     var g = el('div', 'cols');
     COLS.forEach(function (c) {
       var t = (items[c.key] || '').trim(), p = priv && priv[c.key];
@@ -255,7 +306,7 @@ table.prog tr.click:hover{background:var(--hl)}
     [].forEach.call($('tabs').children, function (b) {
       b.onclick = function () {
         [].forEach.call($('tabs').children, function (x) { x.classList.toggle('on', x === b); });
-        ['edit', 'view', 'class'].forEach(function (t) { $('t-' + t).hidden = t !== b.dataset.t; });
+        ['edit', 'char', 'view', 'class'].forEach(function (t) { $('t-' + t).hidden = t !== b.dataset.t; });
         if (b.dataset.t === 'view') drawMine();
         if (b.dataset.t === 'class') drawGallery();
       };
@@ -283,27 +334,52 @@ table.prog tr.click:hover{background:var(--hl)}
         box.appendChild(row); $('cols').appendChild(box);
         W[c.key] = { t: t, ch: ch };
       });
+      buildChar();
       PUB = chips(['公布給同學讀', '先不公布'], dirty); $('pubBox').appendChild(PUB.box);
       PUB.set(SAVED.nick && SAVED.nick.choice === '公布' ? '公布給同學讀' : '先不公布');
       $('msg').textContent = Object.keys(SAVED).length ? '上次存的版本。' : '還沒存過。存一次，才能讀班上的說明書。';
     }
-    function dirty() { $('msg').textContent = '改過了，記得存起來。'; }
+    function say(t) { $('msg').textContent = t; $('msg2').textContent = t; }
+    function dirty() { say('改過了，記得存起來。'); }
+    var LOOK = {};
+    function buildChar() {
+      LOOK = CH.parse(SAVED.look && SAVED.look.text);
+      $('ctitle').value = SAVED.title ? SAVED.title.text : ''; $('cwhy').value = SAVED.lookwhy ? SAVED.lookwhy.text : '';
+      function ask(q, box) {
+        var d = el('div', 'cq'); d.appendChild(el('p', null, q.q)); if (q.part) d.appendChild(el('p', 'pt', '會變成：' + q.part));
+        var ch = chips(q.o.map(function (o) { return o.t; }), function (t) { LOOK[q.k] = q.o.filter(function (o) { return o.t === t; })[0].v; paintChar(); dirty(); });
+        q.o.forEach(function (o) { if (LOOK[q.k] === o.v) ch.set(o.t); });
+        d.appendChild(ch.box); $(box).appendChild(d);
+      }
+      CH.Q.forEach(function (q) { ask(q, 'charQ'); }); CH.L.forEach(function (q) { ask(q, 'charL'); });
+      paintChar();
+    }
+    function paintChar() { $('charPic').textContent = ''; $('charPic').appendChild(pic(CH.str(LOOK))); $('charTi').textContent = $('ctitle').value.trim() || '（還沒取稱號）'; }
+    $('ctitle').oninput = function () { paintChar(); dirty(); }; $('cwhy').oninput = dirty; $('nick').oninput = dirty;
+    $('charPng').onclick = function () {
+      var im = new Image(); im.onload = function () {
+        var c = document.createElement('canvas'); c.width = 960; c.height = 1140; c.getContext('2d').drawImage(im, 0, 0, 960, 1140);
+        var a = el('a'); a.download = '我的角色.png'; a.href = c.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove();
+      }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(CH.draw(LOOK));
+    };
+    $('save2').onclick = function () { $('save').click(); };
     function items() {
-      var o = { nick: $('nick').value.trim() }, p = {};
+      var o = { nick: $('nick').value.trim(), look: CH.str(LOOK), title: $('ctitle').value.trim(), lookwhy: $('cwhy').value.trim() }, p = {};
       COLS.forEach(function (c) { o[c.key] = W[c.key].t.value.trim(); if (W[c.key].ch.get() === '先留給自己') p[c.key] = true; });
       return { items: o, priv: p };
     }
     $('save').onclick = function () {
       var x = items();
-      if (!x.items.nick) { $('msg').textContent = '先在封面取一個暱稱。'; $('nick').focus(); return; }
+      if (!x.items.nick) { say('先到「寫說明書」的封面取一個暱稱，才能存。'); if (!$('t-edit').hidden) $('nick').focus(); return; }
       var ans = [{ qid: 'nick', text: x.items.nick, choice: PUB.get() === '公布給同學讀' ? '公布' : '' }];
       COLS.forEach(function (c) { ans.push({ qid: c.key, text: x.items[c.key], choice: x.priv[c.key] ? '自己' : '' }); });
-      $('save').disabled = true; $('msg').textContent = '存檔中…';
+      ['look', 'title', 'lookwhy'].forEach(function (k) { ans.push({ qid: k, text: x.items[k], choice: '' }); });
+      $('save').disabled = $('save2').disabled = true; say('存檔中…');
       API.call({ action: 'submit', module: MAN, answers: ans }).then(function (r) {
         if (!r.ok) throw new Error(r.error);
         ans.forEach(function (a) { SAVED[a.qid] = a; });
-        $('msg').textContent = '存好了（' + new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }) + '）' + (ans[0].choice ? '，已公布。' : '，還沒公布。');
-      }).catch(function (e) { $('msg').textContent = '沒存到：' + e.message; }).then(function () { $('save').disabled = false; });
+        say('存好了（' + new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }) + '）' + (ans[0].choice ? '，已公布。' : '，還沒公布。'));
+      }).catch(function (e) { say('沒存到：' + e.message); }).then(function () { $('save').disabled = $('save2').disabled = false; });
     };
 
     var VM = chips(['同學看到的樣子', '完整版（只有我和老師）'], drawMine); $('viewMode').appendChild(VM.box); VM.set('同學看到的樣子');
@@ -328,8 +404,9 @@ table.prog tr.click:hover{background:var(--hl)}
         if (!LIST.length) $('gal').appendChild(el('p', 'small muted', '還沒有人公布。'));
         LIST.forEach(function (m) {
           var b = el('button', null); b.type = 'button';
+          if (hasChar(m.items.look)) b.appendChild(pic(m.items.look));
           b.appendChild(el('span', 'nk', (m.items.nick || '（沒有暱稱）') + (m.mine ? '（我）' : '')));
-          b.appendChild(el('span', 'pv', m.items.trait || m.items.style || ''));
+          b.appendChild(el('span', 'pv', m.items.title || m.items.trait || m.items.style || ''));
           if (WROTE[m.g]) b.appendChild(el('span', 'done', '✓ 寫過讀者欄'));
           b.onclick = function () { openOne(m); };
           $('gal').appendChild(b);
@@ -380,7 +457,7 @@ table.prog tr.click:hover{background:var(--hl)}
       }).catch(function (e) { $('prog').textContent = ''; $('prog').appendChild(el('caption', 'err', '讀不到：' + e.message)); });
     }
     function itemsOf(p) {
-      var o = { nick: p.man.nick || '' };
+      var o = { nick: p.man.nick || '', look: p.man.look || '', title: p.man.title || '', lookwhy: p.man.lookwhy || '' };
       COLS.forEach(function (c) { o[c.key] = p.saved ? (p.man[c.key] || '') : (c.mod ? p.src[c.mod + '|' + c.qid] || '' : ''); });
       return o;
     }
@@ -407,9 +484,15 @@ table.prog tr.click:hover{background:var(--hl)}
     /* 投影：只投公布的，而且只投同學看得到的樣子 */
     var PI = 0, PL = [];
     function proj() { var p = PL[PI]; $('projView').textContent = ''; $('projView').appendChild(render(itemsOf(p), p.priv, false)); $('projN').textContent = (PI + 1) + '／' + PL.length; $('proj').scrollTop = 0; }
-    $('projBtn').onclick = function () { PL = PEOPLE.filter(function (p) { return p.pub; }); if (!PL.length) { alert('還沒有人公布。'); return; } PI = 0; $('proj').hidden = false; proj(); };
-    $('projPrev').onclick = function () { PI = (PI + PL.length - 1) % PL.length; proj(); };
-    $('projNext').onclick = function () { PI = (PI + 1) % PL.length; proj(); };
+    $('projBtn').onclick = function () { PL = PEOPLE.filter(function (p) { return p.pub; }); if (!PL.length) { alert('還沒有人公布。'); return; } PI = 0; $('projPrev').hidden = $('projNext').hidden = false; $('proj').hidden = false; proj(); };
+    $('crowdBtn').onclick = function () {
+      var L = PEOPLE.filter(function (p) { return p.pub && hasChar(p.man.look); }); if (!L.length) { alert('還沒有人公布角色。'); return; }
+      PL = []; var g = el('div', 'crowd');
+      L.forEach(function (p) { var d = el('div'); d.appendChild(pic(p.man.look)); d.appendChild(el('b', null, p.man.nick || '')); if (p.man.title) d.appendChild(el('span', null, p.man.title)); g.appendChild(d); });
+      $('projView').textContent = ''; $('projView').appendChild(g); $('projN').textContent = L.length + ' 位'; $('projPrev').hidden = $('projNext').hidden = true; $('proj').hidden = false;
+    };
+    $('projPrev').onclick = function () { if (!PL.length) return; PI = (PI + PL.length - 1) % PL.length; proj(); };
+    $('projNext').onclick = function () { if (!PL.length) return; PI = (PI + 1) % PL.length; proj(); };
     $('projClose').onclick = function () { $('proj').hidden = true; };
     document.addEventListener('keydown', function (e) { if ($('proj').hidden) return; if (e.key === 'ArrowRight') $('projNext').click(); if (e.key === 'ArrowLeft') $('projPrev').click(); if (e.key === 'Escape') $('projClose').click(); });
     $('printAll').onclick = function () {
