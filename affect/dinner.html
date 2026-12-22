@@ -89,6 +89,7 @@ details.ref ul{margin:8px 0 0;padding-left:1.2em;font-size:.9rem}
       <section class="card qrbox">
         <h2>掃這裡作答</h2>
         <div id="qr"></div>
+        <p style="margin:0">登入一線數光，點「優心手札」<br>→「<b class="pgT"></b>」</p>
         <span class="small muted">點 QR Code 放大投影</span>
         <span class="url" id="qrUrl"></span>
       </section>
@@ -105,7 +106,7 @@ details.ref ul{margin:8px 0 0;padding-left:1.2em;font-size:.9rem}
   </section>
   <p class="small muted">素材：公視《誰來晚餐》第 17 季第 13 集〈同學進矽谷 我選擇住溪谷〉（YouTube 正片 51:01）。</p>
 </div>
-<div id="big" hidden><h2>掃描 QR Code 作答</h2><div id="qrBig"></div><span class="small muted">點任何地方關閉</span></div>
+<div id="big" hidden><h2>掃進一線數光</h2><div id="qrBig"></div><p style="margin:0;font-size:1.5rem">登入後點「優心手札」→「<b class="pgT"></b>」</p><span class="small muted">點任何地方關閉</span></div>
 
 <!-- ======================= 學生作答頁 ======================= -->
 <div class="wrap stack" id="student" hidden>
@@ -230,8 +231,9 @@ details.ref ul{margin:8px 0 0;padding-left:1.2em;font-size:.9rem}
     s.onerror = function () { broken = true; $('fb').hidden = false; $('fb').textContent = '連不上 YouTube。點片段會試著另開 YouTube。'; };
     document.head.appendChild(s);
 
-    /* QR Code：學生作答頁的網址 */
-    var url = location.origin + location.pathname + '?s';
+    /* QR Code：全部共用一線數光那一個，登入後從「優心手札」點進來 */
+    var url = new URL('/explore-island/', location.href).href;
+    [].forEach.call(document.querySelectorAll('.pgT'), function (x) { x.textContent = '同學進矽谷，我選擇住溪谷'; });
     $('qrUrl').textContent = url.replace(/^https?:\/\//, '');
     var q = document.createElement('script'); q.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';
     q.onload = function () {

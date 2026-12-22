@@ -11,13 +11,15 @@ window.ISO_API = (function () {
   function lset(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
   function ldel(k) { try { localStorage.removeItem(k); } catch (e) { } }
 
-  /* ---------- 登入 ---------- */
+  /* ---------- 登入 ----------
+   * 和一線數光（explore-island）同一個網域、同一個 Firebase 專案，initializeApp 不取名字，登入狀態才會共用：
+   * 在一線數光登入過，這裡就不用再登入；在這裡登出，那邊也會登出。 */
   var FB_CFG = { apiKey: 'AIzaSyADSoa44HY5q0mM42Ezuomw5FmnFRA5JRM', authDomain: 'giftedmath-island.firebaseapp.com', projectId: 'giftedmath-island', appId: '1:12080862626:web:67b6a3d714ba46bfc20efb' };
   var FBV = 'https://www.gstatic.com/firebasejs/11.0.2/';
   var FB = null, TOK = '', USER = null, CODE = '', ready = null;
   function fb() {
     if (!FB) FB = Promise.all([import(FBV + 'firebase-app.js'), import(FBV + 'firebase-auth.js')]).then(function (m) {
-      var app = m[0].initializeApp(FB_CFG, 'iso'), auth = m[1].getAuth(app);
+      var app = m[0].initializeApp(FB_CFG), auth = m[1].getAuth(app);
       ready = new Promise(function (res) {
         var first = true;
         m[1].onIdTokenChanged(auth, function (u) {
@@ -52,7 +54,7 @@ window.ISO_API = (function () {
   function useCode(c) { CODE = String(c || '').trim(); TOK = ''; }
   function keepCode() { if (CODE) lset('iso-code', CODE); }
   function logout() {
-    ldel('iso-code'); CODE = ''; TOK = '';
+    ldel('iso-code'); CODE = ''; TOK = ''; try { sessionStorage.removeItem('isl:pass'); } catch (e) { }
     if (demo || !FB) return Promise.resolve();
     return fb().then(function (F) { return F.m.signOut(F.auth); });
   }
@@ -112,7 +114,20 @@ window.ISO_API = (function () {
     return send().then(function (r) {
       if (r && r.relogin && !CODE && USER) return USER.getIdToken(true).then(function (t) { TOK = t; return send(); });
       return r;
+    }).then(function (r) {
+      // 第一次進來的學生：一線數光名單上有班級、座號、名字，就直接帶過來，不用再填一次
+      if (b.action !== 'me' || !r || !r.ok || r.profile || r.role !== 'student' || CODE || !USER) return r;
+      return roster().then(function (p) { return p ? call(Object.assign({ action: 'profile' }, p)) : null; })
+        .then(function (x) { if (x && x.ok) r.profile = x.profile; return r; }, function () { return r; });
     });
+  }
+  /* 一線數光的學生名單（Firestore roster/{email}）：規則只准本人讀自己那一筆；讀不到就回 null，照舊讓學生自己填 */
+  function roster() {
+    return fetch('https://firestore.googleapis.com/v1/projects/' + FB_CFG.projectId + '/databases/(default)/documents/roster/' + encodeURIComponent(String(USER.email || '').toLowerCase()), { headers: { Authorization: 'Bearer ' + TOK } })
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+        var f = d && d.fields || {}, v = function (k) { var x = f[k] || {}; return String(x.stringValue || x.integerValue || x.doubleValue || '').trim(); };
+        return v('cls') && v('seat') && v('name') ? { cls: v('cls'), seat: v('seat'), name: v('name') } : null;
+      });
   }
 
   /* 照片：雲端模式存的是照片編號，範例模式存的是圖片本身 */
