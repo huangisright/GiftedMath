@@ -715,7 +715,7 @@ body {
 
 <nav>
   <a href="#p1">① 數線是舞台</a>
-  <a href="#p2">② 規則是被逼出來的</a>
+  <a href="#p2">② 規則的理由</a>
   <a href="#p3">③ 第二把尺</a>
   <a href="#lab1">走兩段路</a>
   <a href="#lab2">距離和</a>
@@ -798,9 +798,9 @@ body {
 </div>
 
 <section id="p2">
-  <div class="pillar-tag" style="color:var(--orange)"><span class="dot" style="background:var(--orange)"></span>支點二　規則是被逼出來的</div>
+  <div class="pillar-tag" style="color:var(--orange)"><span class="dot" style="background:var(--orange)"></span>支點二　規則的理由</div>
   <h2>乘法是伸縮，乘 (−1) 是翻轉</h2>
-  <p class="lede">抓住 0 不動，把整條數線拉長、壓短、翻過去。翻兩次回到原位，所以負負得正；乘 0 把整條線壓成一個點，壓扁了就倒不回去，所以不能除以 0。</p>
+  <p class="lede">抓住 0 不動，把整條數線拉長、壓短、翻過去。翻兩次回到原位，所以負負得正；乘 0 把整條線壓成一個點，沒辦法反過來做，所以不能除以 0。</p>
 </section>
 
 <div class="lab" id="lab4">
@@ -826,7 +826,7 @@ body {
     <div id="l4fig"></div>
     <div id="l4msg"></div>
   </div>
-  <div class="lab-foot"><i>k</i> 是負數時，連線全部交叉，那就是翻轉。<i>k</i> ＝ 0 時，所有的點都擠到同一個位置，<b>看不出原來是誰</b>。只要 <i>k</i> ≠ 1，就恰好有一個點被送回自己（綠色）。</div>
+  <div class="lab-foot"><i>k</i> 是負數時，連線全部交叉，那就是翻轉。<i>k</i> ＝ 0 時，所有的點都在同一個位置，<b>看不出原來是哪一點</b>。只要 <i>k</i> ≠ 1，就恰好有一個點被送回自己（綠色）。</div>
 </div>
 
 <div class="lab" id="lab5">
@@ -845,7 +845,7 @@ body {
     <div class="tblwrap" id="l5tbl"></div>
     <p class="hint">表中每一格：列是你出的數，欄是對方出的數。綠色是你贏、橙色是你輸。</p>
   </div>
-  <div class="lab-foot">看第 3 列：<b>出 3 永遠不會輸</b>。出 1 幾乎一定輸（1 的任何次方都是 1）。「出大的贏」和「出小的贏」都不對：2 對 3 是出大的贏，2 對 5 是出小的贏。</div>
+  <div class="lab-foot">看第 3 列：<b>出 3 一定不會輸</b>。出 1 幾乎一定輸（1 的任何次方都是 1）。「出大的贏」和「出小的贏」都不對：2 對 3 是出大的贏，2 對 5 是出小的贏。</div>
 </div>
 
 <section id="p3">
@@ -897,8 +897,8 @@ body {
 <section id="end">
   <div class="pillar-tag" style="color:var(--indigo)"><span class="dot" style="background:var(--indigo)"></span>統整</div>
   <h2>一條數線，兩把尺</h2>
-  <p class="lede">加法尺上的動作是平移，量級尺上的動作是伸縮；加法尺的距離是差，量級尺的距離是倍數。兩把尺之間的翻譯官是指數。</p>
-  <p>負數存在，是為了讓減法永遠做得出來；負負得正是被分配律逼出來的；科學記號真正在說的，是那個數的量級。</p>
+  <p class="lede">加法尺上的動作是平移，量級尺上的動作是伸縮；加法尺的距離是差，量級尺的距離是倍數。用指數可以把倍數換成差。</p>
+  <p>有了負數，減法就永遠做得出來；負負得正，是為了讓分配律繼續成立；看科學記號時，先看 10 的指數。</p>
 </section>
 
 </div>
@@ -1108,7 +1108,7 @@ function l4() {
   }
   let msg = "";
   if (k === 0) {
-    msg = verdict("bad", "整條線被壓成一個點", "−4 到 4 全部被送到 " + fmt(c) + "。只看下面那一個點，你猜得出它原來是誰嗎？這就是不能除以 0 的原因：×0 沒辦法反過來做。");
+    msg = verdict("bad", "整條線被壓成一個點", "−4 到 4 全部被送到 " + fmt(c) + "。只看下面那一個點，看不出原來是哪一點。這就是不能除以 0 的原因：×0 沒辦法反過來做。");
   } else if (k === 1) {
     msg = verdict(c ? "bad" : "ok", c ? "只剩平移" : "什麼都沒動", c ? "每一點都往" + (c > 0 ? "右 " : "左 ") + Math.abs(c) + " 格，沒有任何一點被送回自己。" : "k ＝ 1、c ＝ 0：每一點都留在原地。");
   } else {
