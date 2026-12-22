@@ -1,4 +1,4 @@
-/* 金門有多大？回答牆：Cloudflare Worker（2026-12-01；同日加展示頁 showcase、公開旗標 pub）
+/* 金門有多大？回答牆：Cloudflare Worker（2026-12-01；同日加展示頁 showcase、公開旗標 pub；2026-12-22 加優心手札說明書 manuals／note／notes）
  *
  * 登入和 TRML 老師頁同一套：學校 Google 帳號（Firebase 專案 giftedmath-island）。
  *   前端送 key：「g:」加 Firebase ID token；Worker 向 Google 查這個 token 是誰。
@@ -136,6 +136,55 @@ async function mine(env, u, b) {
   return { ok: true, answers: rs.map(shape) };
 }
 
+/* ---------- 優心手札：個人使用說明書（2026-12-22 加） ----------
+ * 說明書存在 answers，module G7A-MAN：qid nick 的 choice='公布' 表示學生同意讓同學讀；
+ * 其他欄的 choice='自己' 表示這一欄只給老師看，不會出現在同學讀到的版本。
+ * 讀者欄存在 module G7A-RD：email 是寫的人，qid 是被讀的那份說明書的匿名碼，一人對一份只留一則。
+ * 能讀同學說明書的人：老師，或自己也有一份說明書的學生。讀到的只有暱稱和公開的欄，沒有名字、班級、帳號。 */
+const MAN = 'G7A-MAN', RD = 'G7A-RD';
+const gOf = async email => (await sha256hex('youxin|' + email)).slice(0, 12);
+async function hasManual(env, email) {
+  return !!(await env.DB.prepare('SELECT 1 FROM answers WHERE email=? AND module=? LIMIT 1').bind(email, MAN).first());
+}
+async function published(env) {
+  const es = (await env.DB.prepare("SELECT email FROM answers WHERE module=? AND qid='nick' AND choice='公布'").bind(MAN).all()).results.map(r => r.email);
+  if (!es.length) return {};
+  const rs = (await env.DB.prepare('SELECT email, qid, choice, text FROM answers WHERE module=? AND email IN (' + es.map(() => '?').join(',') + ')').bind(MAN, ...es).all()).results;
+  const by = {};
+  for (const r of rs) {
+    if (r.qid !== 'nick' && r.choice === '自己') continue;
+    (by[r.email] = by[r.email] || {})[r.qid] = r.text || '';
+  }
+  return by;
+}
+async function manuals(env, u) {
+  if (!isStaff(u) && !(await hasManual(env, u.email))) return { ok: false, error: '先在上面存一次自己的說明書，就能讀同學的。' };
+  const by = await published(env), out = [];
+  for (const e of Object.keys(by)) out.push({ g: await gOf(e), mine: e === u.email, items: by[e] });
+  out.sort((a, b) => (a.items.nick || '').localeCompare(b.items.nick || '', 'zh-Hant'));
+  return { ok: true, list: out };
+}
+async function note(env, u, b) {
+  if (!(await profileOf(env, u.email)) || !(await hasManual(env, u.email))) return { ok: false, error: '先存一次自己的說明書，才能寫讀者欄。' };
+  const g = clean(b.g, 12), text = clean(b.text, 300);
+  if (!/^[0-9a-f]{12}$/.test(g)) return { ok: false, error: 'missing' };
+  if (g === await gOf(u.email)) return { ok: false, error: '自己的說明書不用寫讀者欄。' };
+  const by = await published(env); let hit = false;
+  for (const e of Object.keys(by)) if (await gOf(e) === g) { hit = true; break; }
+  if (!hit) return { ok: false, error: '這份說明書沒有公布。' };
+  if (!text) { await env.DB.prepare('DELETE FROM answers WHERE email=? AND module=? AND qid=?').bind(u.email, RD, g).run(); return { ok: true }; }
+  await env.DB.prepare('INSERT INTO answers (id,email,module,qid,choice,text,photo,star,rev,time) VALUES (?,?,?,?,?,?,?,0,1,?) ON CONFLICT(email,module,qid) DO UPDATE SET text=excluded.text, rev=answers.rev+1, time=excluded.time')
+    .bind(rid(), u.email, RD, g, '', text, '', Date.now()).run();
+  return { ok: true };
+}
+async function notes(env, u) {
+  const g = await gOf(u.email);
+  const rs = (await env.DB.prepare("SELECT a.email, a.text, a.time, n.text AS nick FROM answers a LEFT JOIN answers n ON n.email = a.email AND n.module = ? AND n.qid = 'nick' WHERE a.module = ? AND a.qid = ? ORDER BY a.time").bind(MAN, RD, g).all()).results;
+  const mineRs = (await env.DB.prepare('SELECT qid, text FROM answers WHERE email=? AND module=?').bind(u.email, RD).all()).results;
+  const wrote = {}; mineRs.forEach(r => { wrote[r.qid] = r.text; });
+  return { ok: true, g, notes: rs.map(r => ({ from: r.nick || '同學', text: r.text || '' })), wrote };
+}
+
 /* ---------- 老師 ---------- */
 async function list(env, b) {
   const module = clean(b.module, 10), cls = clean(b.cls, 10);
@@ -182,6 +231,9 @@ async function handle(env, b, ip) {
   if (a === 'profile') return u.via === 'google' ? setProfile(env, u, b) : { ok: false, error: '學生要用 Google 帳號登入。' };
   if (a === 'submit') return u.via === 'google' ? submit(env, u, b) : { ok: false, error: '學生要用 Google 帳號登入。' };
   if (a === 'mine') return mine(env, u, b);
+  if (a === 'manuals') return manuals(env, u);
+  if (a === 'note') return u.via === 'google' ? note(env, u, b) : { ok: false, error: '學生要用 Google 帳號登入。' };
+  if (a === 'notes') return notes(env, u);
   if (!isStaff(u)) return { ok: false, error: u.email + ' 不是老師帳號。請管理者在回答牆「老師帳號」把這個信箱加進來。', notStaff: true };
   if (a === 'login') return { ok: true, email: u.email, name: u.tname || u.name, role: u.role, via: u.via };
   if (a === 'list') return list(env, b);

@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>個人使用說明書｜優心手札</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://huangisright.github.io/fonts/isright-hand.css" rel="stylesheet">
+<link rel="stylesheet" href="../iso/style.css">
+<style>
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabs button.on{background:var(--ink);color:var(--paper)}
+.col{display:flex;flex-direction:column;gap:8px}
+.col h3{font-family:var(--hand);font-size:1.2rem;margin:0}
+.col .src{font-size:.85rem;color:var(--ink-3);margin:0}
+.col textarea{min-height:5em}
+.col .row{justify-content:space-between}
+.hint{margin:0;font-size:.88rem;color:var(--ink-3)}
+.bar{position:sticky;bottom:0;background:var(--paper);border-top:1.5px dashed var(--edge);padding:12px 0 calc(12px + env(safe-area-inset-bottom));margin-top:8px}
+.bar .row{justify-content:space-between}
+/* 說明書本體 */
+.man{display:flex;flex-direction:column;gap:18px}
+.man .cover{text-align:center;padding:18px 0 6px;border-bottom:2.5px solid var(--ink)}
+.man .cover .eyebrow{margin-bottom:6px}
+.man .cover h1{font-size:clamp(30px,5vw,52px);margin:0}
+.man .cover p{margin:6px 0 0;color:var(--ink-2)}
+.man .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:720px){.man .cols{grid-template-columns:1fr}}
+.man .c{border:2px solid var(--ink);border-radius:var(--wob2);padding:12px 14px;display:flex;flex-direction:column;gap:6px;break-inside:avoid}
+.man .c h3{font-family:var(--hand);font-size:1.15rem;margin:0;color:var(--orange)}
+.man .c p{margin:0;white-space:pre-wrap}
+.man .c.empty p,.man .c.priv p{color:var(--ink-3);font-size:.92rem}
+.man .c.priv{border-style:dashed}
+.man .c .lock{font-size:.78rem;color:var(--indigo);border:1.5px solid var(--indigo);border-radius:9px;padding:0 6px;align-self:flex-start}
+.man .c.quote{grid-column:1/-1;text-align:center}
+.man .c.quote p{font-family:var(--hand);font-size:1.3rem}
+.readers{border-top:2.5px solid var(--ink);padding-top:12px;display:flex;flex-direction:column;gap:8px}
+.readers h3{font-family:var(--hand);margin:0}
+.readers .n{border-left:3px solid var(--orange);padding:2px 10px;margin:0;white-space:pre-wrap}
+.readers .n b{font-weight:normal;color:var(--ink-3);font-size:.85rem;display:block}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.gal button{text-align:left;display:flex;flex-direction:column;gap:6px;padding:14px}
+.gal .nk{font-family:var(--hand);font-size:1.3rem}
+.gal .pv{font-size:.88rem;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.gal .done{font-size:.8rem;color:var(--ok, #2a7)}
+table.prog{border-collapse:collapse;width:100%;font-size:.92rem}
+table.prog th,table.prog td{border-bottom:1.5px dashed var(--edge-soft);padding:6px 6px;text-align:left;vertical-align:top}
+table.prog tr.click{cursor:pointer}
+table.prog tr.click:hover{background:var(--hl)}
+.proj{position:fixed;inset:0;background:var(--paper);z-index:30;overflow:auto;padding:28px clamp(16px,4vw,60px)}
+.proj .man{max-width:1200px;margin:0 auto;font-size:1.15rem}
+.proj .nav{position:sticky;top:0;display:flex;gap:8px;justify-content:flex-end;padding-bottom:10px;background:var(--paper)}
+@media print{
+  body *{visibility:hidden}
+  #printArea,#printArea *{visibility:visible}
+  #printArea{position:absolute;left:0;top:0;width:100%}
+  #printArea .man{page-break-after:always}
+  .man .cols{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+</style>
+</head>
+<body>
+<div class="wrap stack" id="app">
+  <header class="stack" style="gap:6px">
+    <div class="row" style="justify-content:space-between"><div class="eyebrow">優心手札　七年級上學期</div><a class="small" href="./">回我的手札</a></div>
+    <h1>個人使用說明書 1.0</h1>
+  </header>
+  <p class="demo" id="demo" hidden>範例模式：不用登入，資料只存在這台裝置。<a href="?teacher" id="demoT">看老師檢視</a></p>
+
+  <section class="card stack" id="signin" hidden>
+    <h2>先登入</h2>
+    <p class="small muted" style="margin:0">用學校的 Google 帳號登入。</p>
+    <div class="row"><button class="primary" id="gBtn">用 Google 帳號登入</button><span class="small err" id="gMsg"></span></div>
+  </section>
+
+  <section class="card stack" id="who" hidden>
+    <div class="row" style="justify-content:space-between">
+      <h2 id="whoTitle">你是誰</h2>
+      <span class="small muted"><span id="acct"></span>　<button id="out" type="button" style="padding:2px 10px;font-size:.85rem">登出</button></span>
+    </div>
+    <div class="stack" id="pform" hidden>
+      <p class="small muted" style="margin:0">第一次登入，填一次就好。填好之後要改，請找老師。</p>
+      <div class="row">
+        <label class="f">班級<input type="text" id="cls" placeholder="例如 701" autocomplete="off"></label>
+        <label class="f" style="flex:0 1 110px">座號<input type="text" id="seat" inputmode="numeric" autocomplete="off"></label>
+        <label class="f">名字<input type="text" id="name" autocomplete="off"></label>
+      </div>
+      <div class="row"><button class="primary" id="psave">確定</button><span class="small err" id="pMsg"></span></div>
+    </div>
+    <p class="small" style="margin:0" id="meLine"></p>
+  </section>
+
+  <!-- ===== 學生 ===== -->
+  <section class="stack" id="stu" hidden>
+    <div class="tabs" id="tabs">
+      <button type="button" data-t="edit" class="on">寫說明書</button>
+      <button type="button" data-t="view">看成品</button>
+      <button type="button" data-t="class">班上的說明書</button>
+    </div>
+
+    <div class="stack" id="t-edit">
+      <p class="small muted" style="margin:0">前三節「搬進說明書」寫的，已經自動搬過來了。在這裡可以再改。改這裡不會動到原本那一頁。<br>每一欄都做一次<b>換一個人測試</b>：把名字蓋住，這一句放進班上任何一個人的說明書，也成立嗎？成立，就再找一件只有你才有的事。</p>
+      <section class="card stack">
+        <h2>封面</h2>
+        <label class="f">暱稱（說明書上只會出現暱稱，不會出現名字和班級）<input type="text" id="nick" maxlength="20" autocomplete="off"></label>
+      </section>
+      <div class="stack" id="cols"></div>
+      <section class="card stack">
+        <h2>第四節：公布</h2>
+        <p class="small muted" style="margin:0">公布之後，同學登入就能讀到你的說明書：只有暱稱和設成「同學可以讀」的欄。設成「先留給自己」的欄，同學看到的是「這一欄先留給自己」。老師看得到全部。公布後還可以改，也可以收回。</p>
+        <div class="chips" id="pubBox"></div>
+      </section>
+      <div class="bar"><div class="row"><span class="small" id="msg"></span><button class="primary" id="save">存起來</button></div></div>
+    </div>
+
+    <div class="stack" id="t-view" hidden>
+      <div class="row">
+        <div class="chips" id="viewMode"></div>
+        <button type="button" id="printMine">列印／存成 PDF</button>
+      </div>
+      <div id="mineView"></div>
+    </div>
+
+    <div class="stack" id="t-class" hidden>
+      <p class="small muted" style="margin:0" id="classNote">讀一份同學的說明書，在最下面寫一句「我原本不知道：」。寫說明書裡讀到的事；不寫稱讚、不寫評語，也不寫「我覺得你……」。</p>
+      <div class="gal" id="gal"></div>
+      <div class="stack" id="one" hidden>
+        <div class="row"><button type="button" id="backGal">← 回到班上的說明書</button></div>
+        <div id="oneView"></div>
+        <section class="card stack">
+          <h3 style="margin:0">讀者欄</h3>
+          <label class="f">我原本不知道：<textarea id="noteText" maxlength="300"></textarea></label>
+          <div class="row"><button class="primary" id="noteSave" type="button">寫上去</button><span class="small" id="noteMsg"></span></div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 老師 ===== -->
+  <section class="stack" id="tea" hidden>
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0">全班的說明書</h2>
+      <div class="row"><button type="button" id="reload">重新整理</button><button type="button" id="projBtn">投影公布的說明書</button><button type="button" id="printAll">列印公布版（紙本交換閱讀）</button></div>
+    </div>
+    <p class="small muted" style="margin:0">「三節」是前三節搬進說明書的格子寫了幾格（共 11 格）；「說明書」是學生在說明書頁存過的欄數（共 12 欄）。點一列看完整版（老師看得到「先留給自己」的欄和讀者欄是誰寫的）。</p>
+    <div style="overflow-x:auto"><table class="prog" id="prog"></table></div>
+    <div class="stack" id="teaOne" hidden>
+      <div class="row"><button type="button" id="teaBack">← 回列表</button></div>
+      <div id="teaView"></div>
+    </div>
+  </section>
+  <div id="printArea" hidden></div>
+</div>
+<div class="proj" id="proj" hidden>
+  <div class="nav"><span class="small muted" id="projN"></span><button type="button" id="projPrev">上一份</button><button type="button" id="projNext">下一份</button><button type="button" id="projClose">關閉</button></div>
+  <div id="projView"></div>
+</div>
+
+<script src="../iso/config.js"></script>
+<script src="units/g7a-m1.js"></script>
+<script src="units/g7a-m2.js"></script>
+<script src="units/g7a-m3.js"></script>
+<script src="../iso/api.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  var API = window.ISO_API, MAN = 'G7A-MAN', RD = 'G7A-RD';
+  var SESS = [window.YOUXIN_G7A_M1, window.YOUXIN_G7A_M2, window.YOUXIN_G7A_M3];
+  var SNAME = ['第一節', '第二節', '第三節'];
+  /* 說明書十二欄：順序就是成品的順序 */
+  var COLS = [
+    ['trait', '自己的特質'], ['value', '我的價值'], ['misread', '別人最常誤解我的事'], ['expect', '對自己的期待'],
+    ['style', '做事的風格'], ['env', '我的使用環境'], ['impatient', '什麼事讓我沒耐心'], ['mine', '我的地雷跟底限'],
+    ['comm', '我的溝通指南'], ['help', '我喜歡怎麼被幫助'], ['works', '成果與作品'], ['quote', '一句鼓勵自己的話']
+  ].map(function (c) { return { key: c[0], title: c[1] }; });
+  /* 每一欄從哪一節、哪一題搬 */
+  COLS.forEach(function (c) {
+    SESS.forEach(function (M, i) { M.questions.forEach(function (q) { if (q.col === c.key) { c.mod = M.id; c.qid = q.id; c.sess = SNAME[i]; c.prompt = q.prompt; c.hint = q.hint; } }); });
+    if (c.key === 'works') { c.prompt = '這學期做過、想讓別人看到的東西：一份報告、一個作品、一場比賽、一件做到的事。寫它是什麼，和做的時候最難的是哪裡。'; c.hint = '沒有也可以空著，寫「還在找」。'; }
+  });
+  var MODS = SESS.map(function (M) { return M.id; });
+
+  /* ---------- 說明書成品 ---------- */
+  // items: { nick, key: text }；priv: { key: true }；full: 是否顯示「先留給自己」的內容
+  function render(items, priv, full, readers) {
+    var w = el('article', 'man');
+    var cv = el('div', 'cover'); cv.appendChild(el('div', 'eyebrow', '個人使用說明書 1.0'));
+    cv.appendChild(el('h1', null, items.nick || '（還沒取暱稱）')); cv.appendChild(el('p', null, '金城國中資優班　七年級上學期')); w.appendChild(cv);
+    var g = el('div', 'cols');
+    COLS.forEach(function (c) {
+      var t = (items[c.key] || '').trim(), p = priv && priv[c.key];
+      var box = el('section', 'c' + (c.key === 'quote' ? ' quote' : '') + (!t ? ' empty' : '') + (p ? ' priv' : ''));
+      box.appendChild(el('h3', null, c.title));
+      if (p && full) box.appendChild(el('span', 'lock', '先留給自己：同學看不到'));
+      box.appendChild(el('p', null, p && !full ? '這一欄先留給自己。' : t || '還在找。'));
+      g.appendChild(box);
+    });
+    w.appendChild(g);
+    if (readers) {
+      var r = el('section', 'readers'); r.appendChild(el('h3', null, '讀者欄'));
+      if (!readers.length) r.appendChild(el('p', 'small muted', '還沒有人寫。'));
+      readers.forEach(function (n) { var p = el('p', 'n'); p.appendChild(el('b', null, n.from)); p.appendChild(document.createTextNode('我原本不知道：' + n.text)); r.appendChild(p); });
+      w.appendChild(r);
+    }
+    return w;
+  }
+  function chips(opts, onPick) {
+    var box = el('div', 'chips'), cur = '';
+    opts.forEach(function (o) { var b = el('button', 'chip', o); b.type = 'button'; b.onclick = function () { set(o); onPick && onPick(o); }; box.appendChild(b); });
+    function set(o) { cur = o; [].forEach.call(box.children, function (b) { b.classList.toggle('on', b.textContent === o); }); }
+    return { box: box, set: set, get: function () { return cur; } };
+  }
+
+  /* ---------- 登入 ---------- */
+  var ME = null, ROLE = '';
+  if (API.demo) $('demo').hidden = false;
+  var wantTeacher = /[?&]teacher\b/.test(location.search);
+  if (wantTeacher) $('demoT').textContent = '回學生檢視', $('demoT').href = 'manual.html';
+  function signedIn(acct) {
+    $('signin').hidden = true; $('who').hidden = false;
+    $('acct').textContent = API.demo ? '範例模式' : (acct && acct.email || ''); $('out').hidden = API.demo;
+    $('meLine').textContent = '讀取中…';
+    API.call({ action: 'me' }).then(function (r) {
+      if (!r.ok) throw new Error(r.error);
+      ME = r.profile; ROLE = r.role;
+      var staff = r.role === 'admin' || r.role === 'teacher';
+      if ((API.demo && wantTeacher) || (!API.demo && staff && !ME)) { $('whoTitle').textContent = '老師檢視'; $('meLine').textContent = ''; teacher(); return; }
+      if (!ME) { $('pform').hidden = false; $('meLine').textContent = ''; $('name').value = (acct && acct.name) || ''; return; }
+      showMe();
+    }).catch(function (e) { $('meLine').textContent = '連不上：' + e.message; });
+  }
+  function showMe() {
+    $('pform').hidden = true; $('whoTitle').textContent = ME.name + ' 的說明書';
+    $('meLine').textContent = '說明書上不會出現名字和班級，只會出現暱稱。';
+    student();
+  }
+  $('psave').onclick = function () {
+    var cls = $('cls').value.trim(), seat = $('seat').value.trim(), name = $('name').value.trim();
+    if (!cls || !seat || !name) { $('pMsg').textContent = '班級、座號、名字都要填。'; return; }
+    API.call({ action: 'profile', cls: cls, seat: seat, name: name }).then(function (r) { if (!r.ok) throw new Error(r.error); ME = r.profile; showMe(); })
+      .catch(function (e) { $('pMsg').textContent = e.message; });
+  };
+  $('gBtn').onclick = function () {
+    $('gMsg').textContent = '開啟 Google 登入視窗…';
+    API.google().then(function (a) { $('gMsg').textContent = ''; signedIn(a); }).catch(function (e) { $('gMsg').textContent = 'Google 登入沒有完成：' + e.message; });
+  };
+  $('out').onclick = function () { API.logout().then(function () { location.reload(); }); };
+
+  /* ---------- 學生 ---------- */
+  function student() {
+    $('stu').hidden = false;
+    var SRC = {}, SAVED = {}, W = {}, PUB, NEED_BACKEND = '老師還沒把後端更新好，暫時讀不到同學的說明書。';
+    [].forEach.call($('tabs').children, function (b) {
+      b.onclick = function () {
+        [].forEach.call($('tabs').children, function (x) { x.classList.toggle('on', x === b); });
+        ['edit', 'view', 'class'].forEach(function (t) { $('t-' + t).hidden = t !== b.dataset.t; });
+        if (b.dataset.t === 'view') drawMine();
+        if (b.dataset.t === 'class') drawGallery();
+      };
+    });
+    Promise.all(MODS.concat([MAN]).map(function (m) {
+      return API.call({ action: 'mine', module: m }).then(function (r) { return { m: m, a: (r.ok && r.answers) || [] }; });
+    })).then(function (rs) {
+      rs.forEach(function (x) { x.a.forEach(function (a) { if (x.m === MAN) SAVED[a.qid] = a; else SRC[x.m + '|' + a.qid] = a.text || ''; }); });
+      build();
+    });
+
+    function build() {
+      $('nick').value = SAVED.nick ? SAVED.nick.text : '';
+      COLS.forEach(function (c) {
+        var src = c.mod ? (SRC[c.mod + '|' + c.qid] || '') : '';
+        var box = el('section', 'card col'); box.appendChild(el('h3', null, c.title));
+        box.appendChild(el('p', 'src', c.mod ? (src ? '從' + c.sess + '搬來的，可以再改。' : c.sess + '還沒寫這一格：先回' + c.sess + '寫，或直接寫在這裡。') : '這一欄直接寫在這裡。'));
+        if (c.prompt) box.appendChild(el('p', 'hint', c.prompt));
+        var t = el('textarea'); t.placeholder = '還沒找到，就留白：成品會寫「還在找」。';
+        t.value = SAVED[c.key] ? SAVED[c.key].text : src; t.oninput = dirty; box.appendChild(t);
+        if (c.hint) box.appendChild(el('p', 'hint', c.hint));
+        var row = el('div', 'row'), ch = chips(['同學可以讀', '先留給自己'], dirty); row.appendChild(ch.box);
+        ch.set(SAVED[c.key] && SAVED[c.key].choice === '自己' ? '先留給自己' : '同學可以讀');
+        if (c.mod && src) { var rb = el('button', null, '重新從' + c.sess + '搬'); rb.type = 'button'; rb.style.fontSize = '.85rem'; rb.onclick = function () { t.value = SRC[c.mod + '|' + c.qid] || ''; dirty(); }; row.appendChild(rb); }
+        box.appendChild(row); $('cols').appendChild(box);
+        W[c.key] = { t: t, ch: ch };
+      });
+      PUB = chips(['公布給同學讀', '先不公布'], dirty); $('pubBox').appendChild(PUB.box);
+      PUB.set(SAVED.nick && SAVED.nick.choice === '公布' ? '公布給同學讀' : '先不公布');
+      $('msg').textContent = Object.keys(SAVED).length ? '上次存的版本。' : '還沒存過。存一次，才能讀班上的說明書。';
+    }
+    function dirty() { $('msg').textContent = '改過了，記得存起來。'; }
+    function items() {
+      var o = { nick: $('nick').value.trim() }, p = {};
+      COLS.forEach(function (c) { o[c.key] = W[c.key].t.value.trim(); if (W[c.key].ch.get() === '先留給自己') p[c.key] = true; });
+      return { items: o, priv: p };
+    }
+    $('save').onclick = function () {
+      var x = items();
+      if (!x.items.nick) { $('msg').textContent = '先在封面取一個暱稱。'; $('nick').focus(); return; }
+      var ans = [{ qid: 'nick', text: x.items.nick, choice: PUB.get() === '公布給同學讀' ? '公布' : '' }];
+      COLS.forEach(function (c) { ans.push({ qid: c.key, text: x.items[c.key], choice: x.priv[c.key] ? '自己' : '' }); });
+      $('save').disabled = true; $('msg').textContent = '存檔中…';
+      API.call({ action: 'submit', module: MAN, answers: ans }).then(function (r) {
+        if (!r.ok) throw new Error(r.error);
+        ans.forEach(function (a) { SAVED[a.qid] = a; });
+        $('msg').textContent = '存好了（' + new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }) + '）' + (ans[0].choice ? '，已公布。' : '，還沒公布。');
+      }).catch(function (e) { $('msg').textContent = '沒存到：' + e.message; }).then(function () { $('save').disabled = false; });
+    };
+
+    var VM = chips(['同學看到的樣子', '完整版（只有我和老師）'], drawMine); $('viewMode').appendChild(VM.box); VM.set('同學看到的樣子');
+    function drawMine() {
+      var x = items(), box = $('mineView'); box.textContent = '讀取讀者欄…';
+      API.call({ action: 'notes' }).then(function (r) { return r.ok ? r.notes : null; }, function () { return null; }).then(function (ns) {
+        box.textContent = '';
+        box.appendChild(render(x.items, x.priv, VM.get() !== '同學看到的樣子', ns || []));
+        if (!ns) box.appendChild(el('p', 'small muted', NEED_BACKEND));
+      });
+    }
+    $('printMine').onclick = function () { var pa = $('printArea'); pa.textContent = ''; var x = items(); pa.appendChild(render(x.items, x.priv, VM.get() !== '同學看到的樣子')); pa.hidden = false; window.print(); pa.hidden = true; };
+
+    var LIST = [], WROTE = {}, CUR = null;
+    function drawGallery() {
+      $('one').hidden = true; $('gal').hidden = false; $('gal').textContent = '讀取中…';
+      Promise.all([API.call({ action: 'manuals' }), API.call({ action: 'notes' })]).then(function (rs) {
+        var r = rs[0]; $('gal').textContent = '';
+        if (!r.ok) { $('gal').appendChild(el('p', 'small muted', r.notStaff || r.error === 'unknown_action' ? NEED_BACKEND : r.error)); return; }
+        WROTE = (rs[1].ok && rs[1].wrote) || {};
+        LIST = r.list;
+        if (!LIST.length) $('gal').appendChild(el('p', 'small muted', '還沒有人公布。'));
+        LIST.forEach(function (m) {
+          var b = el('button', null); b.type = 'button';
+          b.appendChild(el('span', 'nk', (m.items.nick || '（沒有暱稱）') + (m.mine ? '（我）' : '')));
+          b.appendChild(el('span', 'pv', m.items.trait || m.items.style || ''));
+          if (WROTE[m.g]) b.appendChild(el('span', 'done', '✓ 寫過讀者欄'));
+          b.onclick = function () { openOne(m); };
+          $('gal').appendChild(b);
+        });
+      });
+    }
+    function openOne(m) {
+      CUR = m; $('gal').hidden = true; $('one').hidden = false;
+      $('oneView').textContent = ''; $('oneView').appendChild(render(m.items, {}, false));
+      $('noteText').value = WROTE[m.g] || ''; $('noteMsg').textContent = '';
+      $('noteText').parentNode.parentNode.hidden = m.mine;
+      window.scrollTo(0, $('one').offsetTop - 10);
+    }
+    $('backGal').onclick = drawGallery;
+    $('noteSave').onclick = function () {
+      var t = $('noteText').value.trim();
+      $('noteMsg').textContent = '送出中…';
+      API.call({ action: 'note', g: CUR.g, text: t }).then(function (r) {
+        if (!r.ok) throw new Error(r.notStaff ? NEED_BACKEND : r.error);
+        WROTE[CUR.g] = t; $('noteMsg').textContent = t ? '寫上去了。' : '刪掉了。';
+      }).catch(function (e) { $('noteMsg').textContent = e.message; });
+    };
+  }
+
+  /* ---------- 老師 ---------- */
+  function sha(s) {
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)).then(function (b) { return [].map.call(new Uint8Array(b), function (x) { return x.toString(16).padStart(2, '0'); }).join(''); });
+  }
+  function teacher() {
+    $('tea').hidden = false;
+    var PEOPLE = [];
+    function load() {
+      $('prog').textContent = ''; $('prog').appendChild(el('caption', 'small muted', '讀取中…'));
+      Promise.all(MODS.concat([MAN, RD]).map(function (m) { return API.call({ action: 'list', module: m }); })).then(function (rs) {
+        var bad = rs.filter(function (r) { return !r.ok; })[0]; if (bad) throw new Error(bad.error);
+        var P = {}, key = function (a) { return a.email || (a.cls + '-' + a.seat); };
+        function who(a) { var k = key(a); return P[k] = P[k] || { k: k, email: a.email || '', cls: a.cls, seat: a.seat, name: a.name, src: {}, man: {}, priv: {}, notes: [] }; }
+        rs.slice(0, 3).forEach(function (r, i) { r.answers.forEach(function (a) { var p = who(a); p.src[MODS[i] + '|' + a.qid] = a.text || ''; }); });
+        rs[3].answers.forEach(function (a) { var p = who(a); p.man[a.qid] = a.text || ''; if (a.qid === 'nick') p.pub = a.choice === '公布'; else if (a.choice === '自己') p.priv[a.qid] = true; p.saved = true; });
+        var notes = rs[4].answers;
+        PEOPLE = Object.keys(P).map(function (k) { return P[k]; }).filter(function (p) { return p.cls !== undefined; });
+        PEOPLE.sort(function (a, b) { return String(a.cls).localeCompare(String(b.cls)) || (+a.seat - +b.seat); });
+        return Promise.all(PEOPLE.map(function (p) { return p.email ? sha('youxin|' + p.email).then(function (h) { p.g = h.slice(0, 12); }) : null; })).then(function () {
+          var byG = {}; PEOPLE.forEach(function (p) { if (p.g) byG[p.g] = p; });
+          notes.forEach(function (n) { var p = byG[n.qid]; if (p) p.notes.push({ from: n.cls + ' 班 ' + n.seat + ' 號 ' + n.name, text: n.text }); });
+          table();
+        });
+      }).catch(function (e) { $('prog').textContent = ''; $('prog').appendChild(el('caption', 'err', '讀不到：' + e.message)); });
+    }
+    function itemsOf(p) {
+      var o = { nick: p.man.nick || '' };
+      COLS.forEach(function (c) { o[c.key] = p.saved ? (p.man[c.key] || '') : (c.mod ? p.src[c.mod + '|' + c.qid] || '' : ''); });
+      return o;
+    }
+    function table() {
+      var t = $('prog'); t.textContent = '';
+      var h = el('tr'); ['班級', '座號', '名字', '暱稱', '三節', '說明書', '公布', '讀者欄'].forEach(function (x) { h.appendChild(el('th', null, x)); }); t.appendChild(h);
+      if (!PEOPLE.length) { t.appendChild(el('caption', 'small muted', '還沒有人寫。')); return; }
+      PEOPLE.forEach(function (p) {
+        var nS = COLS.filter(function (c) { return c.mod && (p.src[c.mod + '|' + c.qid] || '').trim(); }).length;
+        var nM = COLS.filter(function (c) { return (p.man[c.key] || '').trim(); }).length;
+        var tr = el('tr', 'click');
+        [p.cls, p.seat, p.name, p.man.nick || '—', nS + '／11', p.saved ? nM + '／12' : '還沒存', p.pub ? '✓' : '', p.notes.length || ''].forEach(function (x) { tr.appendChild(el('td', null, String(x))); });
+        tr.onclick = function () {
+          $('teaOne').hidden = false; $('teaView').textContent = '';
+          if (!p.saved) $('teaView').appendChild(el('p', 'small muted', '這位學生還沒在說明書頁存過，下面是從前三節自動搬過來的樣子。'));
+          $('teaView').appendChild(render(itemsOf(p), p.priv, true, p.notes));
+          window.scrollTo(0, $('teaOne').offsetTop - 10);
+        };
+        t.appendChild(tr);
+      });
+    }
+    $('teaBack').onclick = function () { $('teaOne').hidden = true; window.scrollTo(0, 0); };
+    $('reload').onclick = load;
+    /* 投影：只投公布的，而且只投同學看得到的樣子 */
+    var PI = 0, PL = [];
+    function proj() { var p = PL[PI]; $('projView').textContent = ''; $('projView').appendChild(render(itemsOf(p), p.priv, false)); $('projN').textContent = (PI + 1) + '／' + PL.length; $('proj').scrollTop = 0; }
+    $('projBtn').onclick = function () { PL = PEOPLE.filter(function (p) { return p.pub; }); if (!PL.length) { alert('還沒有人公布。'); return; } PI = 0; $('proj').hidden = false; proj(); };
+    $('projPrev').onclick = function () { PI = (PI + PL.length - 1) % PL.length; proj(); };
+    $('projNext').onclick = function () { PI = (PI + 1) % PL.length; proj(); };
+    $('projClose').onclick = function () { $('proj').hidden = true; };
+    document.addEventListener('keydown', function (e) { if ($('proj').hidden) return; if (e.key === 'ArrowRight') $('projNext').click(); if (e.key === 'ArrowLeft') $('projPrev').click(); if (e.key === 'Escape') $('projClose').click(); });
+    $('printAll').onclick = function () {
+      var L = PEOPLE.filter(function (p) { return p.pub; }); if (!L.length) { alert('還沒有人公布。'); return; }
+      var pa = $('printArea'); pa.textContent = ''; L.forEach(function (p) { pa.appendChild(render(itemsOf(p), p.priv, false)); });
+      pa.hidden = false; window.print(); pa.hidden = true;
+    };
+    load();
+  }
+
+  if (API.demo) signedIn(null);
+  else API.restore().then(function (a) { if (a) signedIn(a); else $('signin').hidden = false; }).catch(function () { $('signin').hidden = false; });
+})();
+</script>
+</body>
+</html>

@@ -3,7 +3,9 @@
  *   id     回答存在回答牆的模組代號（不要改，改了舊回答會對不上）
  *   href   作答頁（學生頁要加 ?s）
  *   src    題目檔；global 是題目檔裡的變數名稱（整本看的時候要用）
- *   finale 這一冊的收尾成品 */
+ *   finale 這一冊的收尾成品
+ * 2026-12-22：七上只剩四節，改走「期末三節＋說明書」（M1～M3、manual.html）；
+ *   單元零～六、＋的完整版先關著（open: false），之後要用再改成 true。 */
 window.YOUXIN = {
   name: '優心手札',
   volumes: [
@@ -11,16 +13,20 @@ window.YOUXIN = {
       id: 'g7a', title: '七年級上學期', finaleTitle: '個人使用說明書',
       finaleNote: '這一冊寫的每一頁，最後都會整理進你的《個人使用說明書》。',
       pages: [
-        { id: 'G7A-U0', title: '自我介紹，難在哪裡？', note: '單元零：觀察自己、水桶裡的螃蟹', href: 'unit.html?u=G7A-U0&s', src: 'units/g7a-u0.js', global: 'YOUXIN_G7A_U0', open: true },
-        { id: 'G7A-U0X', title: '他其實可以不用這樣做', note: '單元零延伸：觀察家人一週', href: 'unit.html?u=G7A-U0X&s', src: 'units/g7a-u0x.js', global: 'YOUXIN_G7A_U0X', open: true },
-        { id: 'G7A-U1', title: '量得出來的那一半', note: '單元一：認識資優', href: 'unit.html?u=G7A-U1&s', src: 'units/g7a-u1.js', global: 'YOUXIN_G7A_U1', open: true },
+        { id: 'G7A-M1', title: '說明書第一節：量不出來的那一半', note: '期末三節之一：我是誰', href: 'unit.html?u=G7A-M1&s', src: 'units/g7a-m1.js', global: 'YOUXIN_G7A_M1', open: true },
+        { id: 'G7A-M2', title: '說明書第二節：我怎麼做事', note: '期末三節之二：時間與那把尺', href: 'unit.html?u=G7A-M2&s', src: 'units/g7a-m2.js', global: 'YOUXIN_G7A_M2', open: true },
+        { id: 'G7A-M3', title: '說明書第三節：怎麼跟我相處', note: '期末三節之三：情緒與溝通', href: 'unit.html?u=G7A-M3&s', src: 'units/g7a-m3.js', global: 'YOUXIN_G7A_M3', open: true },
+        { id: 'G7A-MAN', title: '個人使用說明書 1.0', note: '本冊收尾：前三節寫的自動搬進來，第四節公布', href: 'manual.html', finale: true, open: true },
+        { id: 'G7A-U0', title: '自我介紹，難在哪裡？', note: '單元零：觀察自己、水桶裡的螃蟹', href: 'unit.html?u=G7A-U0&s', src: 'units/g7a-u0.js', global: 'YOUXIN_G7A_U0', open: false },
+        { id: 'G7A-U0X', title: '他其實可以不用這樣做', note: '單元零延伸：觀察家人一週', href: 'unit.html?u=G7A-U0X&s', src: 'units/g7a-u0x.js', global: 'YOUXIN_G7A_U0X', open: false },
+        { id: 'G7A-U1', title: '量得出來的那一半', note: '單元一：認識資優', href: 'unit.html?u=G7A-U1&s', src: 'units/g7a-u1.js', global: 'YOUXIN_G7A_U1', open: false },
         { id: 'DINNER', title: '同學進矽谷，我選擇住溪谷', note: '《誰來晚餐》：跟誰比？', href: 'dinner.html?s', src: 'questions.js', global: 'AFFECT_DINNER', open: true },
-        { id: 'G7A-U2', title: '先畫掉，再填', note: '單元二：時間管理', href: 'unit.html?u=G7A-U2&s', src: 'units/g7a-u2.js', global: 'YOUXIN_G7A_U2', open: true },
-        { id: 'G7A-U3', title: '讓自己不被說服', note: '單元三：邏輯謬誤', href: 'unit.html?u=G7A-U3&s', src: 'units/g7a-u3.js', global: 'YOUXIN_G7A_U3', open: true },
-        { id: 'G7A-U4', title: '中間那一格', note: '單元四：情緒管理', href: 'unit.html?u=G7A-U4&s', src: 'units/g7a-u4.js', global: 'YOUXIN_G7A_U4', open: true },
-        { id: 'G7A-U5', title: '我想說的，跟他收到的', note: '單元五：溝通', href: 'unit.html?u=G7A-U5&s', src: 'units/g7a-u5.js', global: 'YOUXIN_G7A_U5', open: true },
-        { id: 'G7A-UP', title: '那個標準是誰訂的', note: '單元＋：完美主義', href: 'unit.html?u=G7A-UP&s', src: 'units/g7a-up.js', global: 'YOUXIN_G7A_UP', open: true },
-        { id: 'G7A-U6', title: '收割：不是重寫，是搬', note: '單元六：本冊收尾，整理成《個人使用說明書》', href: 'unit.html?u=G7A-U6&s', src: 'units/g7a-u6.js', global: 'YOUXIN_G7A_U6', finale: true, open: true }
+        { id: 'G7A-U2', title: '先畫掉，再填', note: '單元二：時間管理', href: 'unit.html?u=G7A-U2&s', src: 'units/g7a-u2.js', global: 'YOUXIN_G7A_U2', open: false },
+        { id: 'G7A-U3', title: '讓自己不被說服', note: '單元三：邏輯謬誤', href: 'unit.html?u=G7A-U3&s', src: 'units/g7a-u3.js', global: 'YOUXIN_G7A_U3', open: false },
+        { id: 'G7A-U4', title: '中間那一格', note: '單元四：情緒管理', href: 'unit.html?u=G7A-U4&s', src: 'units/g7a-u4.js', global: 'YOUXIN_G7A_U4', open: false },
+        { id: 'G7A-U5', title: '我想說的，跟他收到的', note: '單元五：溝通', href: 'unit.html?u=G7A-U5&s', src: 'units/g7a-u5.js', global: 'YOUXIN_G7A_U5', open: false },
+        { id: 'G7A-UP', title: '那個標準是誰訂的', note: '單元＋：完美主義', href: 'unit.html?u=G7A-UP&s', src: 'units/g7a-up.js', global: 'YOUXIN_G7A_UP', open: false },
+        { id: 'G7A-U6', title: '收割：不是重寫，是搬', note: '單元六：本冊收尾，整理成《個人使用說明書》', href: 'unit.html?u=G7A-U6&s', src: 'units/g7a-u6.js', global: 'YOUXIN_G7A_U6', open: false }
       ]
     },
     { id: 'g7b', title: '七年級下學期', pages: [] },

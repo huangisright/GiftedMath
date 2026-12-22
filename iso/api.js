@@ -86,6 +86,17 @@ window.ISO_API = (function () {
     if (b.action === 'star') { v.forEach(function (x) { if (x.id === b.id) x.star = !!b.star; }); keep(v); return { ok: true }; }
     if (b.action === 'pub') { v.forEach(function (x) { if (x.id === b.id) x.pub = !!b.pub; }); keep(v); return { ok: true }; }
     if (b.action === 'showcase') return { ok: true, answers: v.filter(function (x) { return x.pub || (x.module === 'FINAL' && v.some(function (y) { return y.module === 'FINAL' && y.pub && y.cls === x.cls && y.seat === x.seat; })); }).map(function (x) { return { id: x.id, g: x.cls + '-' + x.seat, module: x.module, qid: x.qid, choice: x.choice, text: x.text, photo: x.photo, cls: x.cls, time: x.time }; }) };
+    /* 優心手札說明書：範例模式只有自己這一份，加上一份範例同學的，方便試讀者欄 */
+    if (b.action === 'manuals' || b.action === 'note' || b.action === 'notes') {
+      var man = {}, pubd = false;
+      v.forEach(function (x) { if (mineOf(x) && x.module === 'G7A-MAN') { if (x.qid === 'nick') pubd = x.choice === '公布'; if (x.qid === 'nick' || x.choice !== '自己') man[x.qid] = x.text; } });
+      var NK = 'youxin-demo-notes', ns; try { ns = JSON.parse(lget(NK) || '{}'); } catch (e) { ns = {}; }
+      if (b.action === 'note') { if (b.text) ns[b.g] = b.text; else delete ns[b.g]; lset(NK, JSON.stringify(ns)); return { ok: true }; }
+      if (b.action === 'notes') return { ok: true, g: 'demo00000000', notes: ns.demo00000000 ? [{ from: '（範例：自己寫給自己）', text: ns.demo00000000 }] : [], wrote: ns };
+      var list = [{ g: 'sample000000', mine: false, items: { nick: '範例同學', trait: '我不喜歡事情做到一半，上次拼圖拼到半夜十二點才睡。', style: '寫證明題要整整四十分鐘，中間被打斷就要從頭想。' } }];
+      if (pubd) list.unshift({ g: 'demo00000000', mine: true, items: man });
+      return { ok: true, list: list };
+    }
     if (b.action === 'teachers') return { ok: true, admin: '（範例模式）', list: [] };
     if (b.action === 'students') return { ok: true, list: p ? [{ email: 'demo', cls: p.cls, seat: p.seat, name: p.name }] : [] };
     return { ok: false, error: '範例模式不能做這件事。' };

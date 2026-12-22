@@ -153,7 +153,7 @@ details.ref ul{margin:8px 0 0;padding-left:1.2em;font-size:.9rem}
   </section>
 
   <section class="stack" id="sheet" hidden>
-    <p class="small muted" style="margin:0">你寫的每一格只有你和老師看得到，不會公開，也不評分。老師說寫哪一部分再寫哪一部分，寫多少送多少，送出後還可以回來改。</p>
+    <p class="small muted" style="margin:0" id="intro">你寫的每一格只有你和老師看得到，不會公開，也不評分。老師說寫哪一部分再寫哪一部分，寫多少送多少，送出後還可以回來改。</p>
     <details class="ref"><summary>影片段落對照</summary><ul id="segRef"></ul></details>
     <div class="stack" id="qs"></div>
     <div class="bar">
@@ -326,6 +326,10 @@ details.ref ul{margin:8px 0 0;padding-left:1.2em;font-size:.9rem}
   function go() {
     var API = window.ISO_API, ME = null, keep = {}, TEACHER = false;
     if (API.demo) $('demo').hidden = false;
+    if (M.questions.some(function (q) { return q.col; })) {
+      $('intro').textContent = '這一頁大部分只有你和老師看得到。「搬進說明書」那幾格會放進你的《個人使用說明書》，第四節由你決定哪幾欄給同學讀。送出後還可以回來改。';
+      var ml = el('a', 'btn', '看我的說明書（寫到哪裡了）'); ml.href = 'manual.html'; $('intro').parentNode.insertBefore(ml, $('intro').nextSibling);
+    }
     function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
 
     M.segments.forEach(function (sg) { $('segRef').appendChild(el('li', null, '片段 ' + sg.n + '（' + span(sg) + '）' + sg.title + (sg.must ? '' : '・選播') + (sg.qs ? '　→ ' + sg.qs : ''))); });
