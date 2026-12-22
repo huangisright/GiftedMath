@@ -242,7 +242,7 @@ button.ghost{background:transparent;color:var(--indigo)}
     </div>
 
     <div id="vNotes" hidden style="display:flex;flex-direction:column;gap:14px">
-      <div class="sheet" id="fbBox"><div class="row" style="align-items:center"><h2 style="margin:0">賽後回饋（2026 TRML）</h2><button type="button" id="btnFb">讀取</button><button type="button" class="ghost" id="btnFbCsv" hidden>下載 CSV</button><button type="button" id="btnRv">週二回顧投影</button><button type="button" class="ghost" id="btnOff">核對官方答案</button><span class="sub" id="fbMsg">學生在首頁「賽後回饋」填的；每人一份，改了會覆蓋。</span></div><div id="offBox" hidden style="margin:8px 0;padding:10px;border:1px dashed var(--line);border-radius:8px"><b>官方答案寄來後</b>：一行一題貼上，例如「S01 6」「I06 75/2」「T03 √6」；或照 S01…S26、I01…I08、T01…T10 的順序一行一個答案。<textarea id="offTxt" rows="6" style="width:100%;margin-top:6px"></textarea><button type="button" id="offGo">比對</button><div id="offOut"></div></div><div id="fbOut"></div></div>
+      <div class="sheet" id="fbBox"><div class="row" style="align-items:center"><h2 style="margin:0">賽後心得（2026 TRML）</h2><button type="button" id="btnFb">讀取</button><button type="button" class="ghost" id="btnFbCsv" hidden>下載 CSV</button><button type="button" id="btnShare">心得分享投影</button><button type="button" class="ghost" id="btnOff">核對官方答案</button><span class="sub" id="fbMsg">學生在首頁「賽後心得」填的；每人一份，改了會覆蓋。</span></div><div id="offBox" hidden style="margin:8px 0;padding:10px;border:1px dashed var(--line);border-radius:8px"><b>官方答案寄來後</b>：一行一題貼上，例如「S01 6」「I06 75/2」「T03 √6」；或照 S01…S26、I01…I08、T01…T10 的順序一行一個答案。<textarea id="offTxt" rows="6" style="width:100%;margin-top:6px"></textarea><button type="button" id="offGo">比對</button><div id="offOut"></div></div><div id="fbOut"></div></div>
       <div class="sub">學生看完詳解後留的回饋：這題難不難、卡在哪、想法或另解。只有學生自己和老師看得到；覺得好的另解按「分享」，之後交過這題的同學在詳解下方就看得到（照片能不能公開要看學校帳號的設定）。</div>
       <div class="sheet"><h2>每一題的感受</h2><div class="tbl-wrap"><table id="tNoteQ"></table></div></div>
       <div id="noteList" style="display:flex;flex-direction:column;gap:12px"></div>
@@ -1686,14 +1686,16 @@ function renderStudent(){
 
 
 /* ---------- 賽後回饋（2026-12-19，後端第 29 版 fb／fbList） ---------- */
-var FBQ=[['q1','整體感覺','one'],['q2','三場順不順','grid'],['q13','自己估計答對','num'],['q19','官方成績','num'],['q17','競速逐題回想','recall'],['q18','個人賽逐題回想','recall'],['q3','難度（比練習）','one'],['q4','時間夠不夠','grid'],['q14','不會時做了什麼','multi'],['q15','想到練過的題目或方法','text'],['q5','團體賽分工','one'],['q6','最有幫助','multi'],['q16','看詳解的感覺','one'],['q7','印象最深的一題','text'],['q8','沒練過的題型','text'],['q9','明年還想參加','one'],['q10','系統好不好用','one'],['q11','對系統的建議','text'],['q12','其他意見','text']];
+var FBQ=[['r1','賽前怎麼準備','multi'],['r2','賽前狀態','one'],['r3','遇到不會的題目','multi'],['r4','團隊角色','one'],['r5','賽後感受','one'],['r7','重來會多做／少做什麼','text'],['r6','記得最清楚的瞬間','text'],['r8','最重要的一個學習','text'],['r9','下一次的具體行動','text'],['r10','給參加競賽的自己','text'],['r11','整體心得','text'],['r12','願意給大家看嗎','one'],['q1','整體感覺','one'],['q2','三場順不順','grid'],['q13','自己估計答對','num'],['q19','官方成績','num'],['q17','競速逐題回想','recall'],['q18','個人賽逐題回想','recall'],['q3','難度（比練習）','one'],['q4','時間夠不夠','grid'],['q14','不會時做了什麼','multi'],['q15','想到練過的題目或方法','text'],['q5','團體賽分工','one'],['q6','最有幫助','multi'],['q16','看詳解的感覺','one'],['q7','印象最深的一題','text'],['q8','沒練過的題型','text'],['q9','明年還想參加','one'],['q10','系統好不好用','one'],['q11','對系統的建議','text'],['q12','其他意見','text']];
 var FBLIST=null;
 function fbCount(vals){ var c={}; vals.forEach(function(v){ if(v) c[v]=(c[v]||0)+1; }); return Object.keys(c).sort().map(function(k){return '<span class="tag">'+esc(k)+' '+c[k]+'</span>';}).join(' ')||'<span class="sub">—</span>'; }
+function fbOpt(x,k){ var v=x.a[k], o=String(x.a[k+'o']||'').trim(), f=function(t){ return t==='其他'&&o?'其他：'+o:t; }; return Array.isArray(v)?v.map(f):f(v); }
 function fbHas(L,k){ return L.some(function(x){ var v=x.a[k]; if(v==null||v==='') return false; if(typeof v==='object') return Object.keys(v).some(function(j){ var w=v[j]; return w!==''&&w!=null&&!(typeof w==='object'&&!Object.keys(w).length); }); return String(v).trim()!==''; }); }
 function renderFb(){
   var L=FBLIST||[], out=$('fbOut');
   if(!L.length){ out.innerHTML='<div class="sub">還沒有人填。</div>'; return; }
-  var h='<div class="sub">已填 '+L.length+' 人：'+L.map(function(x){return esc(x.name);}).join('、')+'</div><table>';
+  var rd=L.filter(function(x){return x.a.r6;}), rn=L.filter(function(x){return !x.a.r6;});
+  var h='<div class="sub"><b>賽後心得已填 '+rd.length+' 人</b>'+(rn.length?'，還沒填：'+rn.map(function(x){return esc(x.name);}).join('、'):'')+'</div><div class="sub">有回饋紀錄 '+L.length+' 人：'+L.map(function(x){return esc(x.name);}).join('、')+'</div><table>';
   var skip=FBQ.filter(function(q){return !fbHas(L,q[0]);}).map(function(q){return q[1];});
   FBQ.forEach(function(q){
     if(q[2]==='text'||q[2]==='recall'||!fbHas(L,q[0])) return;
@@ -1701,8 +1703,8 @@ function renderFb(){
     if(q[2]==='num'){ cell=L.filter(function(x){var o=x.a[q[0]]||{};return o['競速賽']||o['個人賽'];}).map(function(x){var o=x.a[q[0]];return esc(x.name)+'：競速 '+esc(o['競速賽']||'－')+'、個人 '+esc(o['個人賽']||'－');}).join('<br>')||'<span class="sub">—</span>'; h+='<tr><th style="text-align:left;white-space:nowrap">'+q[1]+'</th><td>'+cell+'</td></tr>'; return; }
     if(q[2]==='grid'){ var rows={}; L.forEach(function(x){ var o=x.a[q[0]]||{}; Object.keys(o).forEach(function(r){ (rows[r]=rows[r]||[]).push(o[r]); }); });
       cell=['競速賽','個人賽','團體賽'].map(function(r){return '<div>'+r+'：'+fbCount(rows[r]||[])+'</div>';}).join(''); }
-    else if(q[2]==='multi'){ var all=[]; L.forEach(function(x){ all=all.concat(x.a[q[0]]||[]); }); cell=fbCount(all); }
-    else cell=fbCount(L.map(function(x){return x.a[q[0]];}));
+    else if(q[2]==='multi'){ var all=[]; L.forEach(function(x){ all=all.concat(fbOpt(x,q[0])||[]); }); cell=fbCount(all); }
+    else cell=fbCount(L.map(function(x){return fbOpt(x,q[0]);}));
     h+='<tr><th style="text-align:left;white-space:nowrap">'+q[1]+'</th><td>'+cell+'</td></tr>';
   });
   h+='</table>'+(skip.length?'<div class="sub">這次的回饋表沒有問、或沒人填的題目不列出：'+esc(skip.join('、'))+'。</div>':'');
@@ -1743,7 +1745,7 @@ function fbRecall(q,L){
 }
 function fbCsv(){
   var cell=function(v){ if(v&&typeof v==='object') v=Array.isArray(v)?v.join('、'):Object.keys(v).map(function(k){var x=v[k];return k+':'+(x&&typeof x==='object'?[x.a||'',x.f||''].filter(Boolean).join('/'):x);}).join('；'); v=String(v==null?'':v); return '"'+v.replace(/"/g,'""')+'"'; };
-  var rows=[['時間','隊伍','姓名'].concat(FBQ.map(function(q){return q[1];}))].concat((FBLIST||[]).map(function(x){return [x.time,x.team,x.name].concat(FBQ.map(function(q){return x.a[q[0]];}));}));
+  var rows=[['時間','隊伍','姓名'].concat(FBQ.map(function(q){return q[1];}))].concat((FBLIST||[]).map(function(x){return [x.time,x.team,x.name].concat(FBQ.map(function(q){return fbOpt(x,q[0]);}));}));
   var b=new Blob(['\ufeff'+rows.map(function(r){return r.map(cell).join(',');}).join('\r\n')],{type:'text/csv'});
   var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='TRML2026_賽後回饋.csv'; a.click();
 }
@@ -1814,6 +1816,26 @@ function rvOpen(){
   $('rvPrev').onclick=function(){ if(i>0){i--;show();} }; $('rvNext').onclick=function(){ if(i<S.length-1){i++;show();} }; $('rvClose').onclick=close;
   document.addEventListener('keydown',key2); show();
 }
+/* 心得分享投影：只投影同意的人的整體心得；不同意或還沒填的人，畫面上看不出是哪一種 */
+function shLoad(){ return postJ((window.TRML_CONFIG||{}).gasUrl||API,{action:'fbList',key:tkey(),ev:'2026TRML'}).then(function(d){ if(!d.ok) throw new Error(d.error||'讀不到'); return d.list.slice().sort(function(a,b){ return String(a.team).localeCompare(String(b.team),'zh-Hant',{numeric:true}); }); }); }
+function shOpen(){
+  $('fbOut').innerHTML=''; $('fbMsg').textContent='讀取中…';
+  shLoad().then(function(L){
+    $('fbMsg').textContent=''; var i=0, tm=null, left=30, ov=document.createElement('div'); ov.id='shOv';
+    ov.innerHTML='<style>#shOv{position:fixed;inset:0;background:#fff;z-index:9999;display:flex;flex-direction:column}#shOv .shB{flex:1;overflow:auto;padding:4vh 7vw;display:flex;flex-direction:column}#shOv .shN{font-size:44px;font-weight:700;color:#28336B;margin-bottom:.6em}#shOv .shN small{font-size:24px;color:#5B6178;font-weight:400;margin-left:.6em}#shOv .shT{font-size:34px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}#shOv .shT.m{font-size:28px}#shOv .shT.s{font-size:22px;line-height:1.6}#shOv .shO{margin:auto;font-size:40px;color:#3A4BA0}#shOv .shF{display:flex;gap:10px;justify-content:center;align-items:center;padding:10px;border-top:1px solid #ddd}#shOv .shC{font-size:28px;font-weight:700;min-width:3em;text-align:center;font-variant-numeric:tabular-nums}</style><div class="shB" id="shB"></div><div class="shF"><button type="button" id="shP">◀ 上一位</button><span id="shG"></span><button type="button" id="shX">下一位 ▶</button><button type="button" id="shS">開始 30 秒</button><span class="shC" id="shC">30</span><button type="button" class="ghost" id="shR">重新讀取</button><button type="button" class="ghost" id="shE">關閉（Esc）</button></div>';
+    document.body.appendChild(ov);
+    var stop=function(){ clearInterval(tm); tm=null; left=30; $('shC').textContent='30'; $('shC').style.color=''; };
+    var show=function(){ stop(); var x=L[i], ok=x&&x.a.r12==='願意'&&String(x.a.r11||'').trim(), t=ok?String(x.a.r11).trim():'';
+      $('shB').innerHTML=x?'<div class="shN">'+esc(x.name)+'<small>第 '+esc(x.team)+' 隊</small></div>'+(ok?'<div class="shT'+(t.length>260?' s':t.length>130?' m':'')+'">'+esc(t)+'</div>':'<div class="shO">用說的分享</div>'):''; $('shB').scrollTop=0; $('shG').textContent=(i+1)+' / '+L.length; };
+    var go=function(d){ var n=i+d; if(n>=0&&n<L.length){ i=n; show(); } };
+    var start=function(){ if(tm){ stop(); return; } tm=setInterval(function(){ left--; $('shC').textContent=left; if(left<=5) $('shC').style.color='#c62828'; if(left<=0){ clearInterval(tm); tm=null; left=30; $('shC').textContent='時間到'; } },1000); };
+    var kd=function(e){ if(e.key==='ArrowRight'||e.key==='PageDown'){ go(1); e.preventDefault(); } else if(e.key==='ArrowLeft'||e.key==='PageUp'){ go(-1); e.preventDefault(); } else if(e.key==='Escape') close(); };
+    var close=function(){ stop(); document.removeEventListener('keydown',kd); ov.remove(); };
+    $('shP').onclick=function(){ go(-1); }; $('shX').onclick=function(){ go(1); }; $('shS').onclick=start; $('shE').onclick=close;
+    $('shR').onclick=function(){ $('shR').textContent='讀取中…'; shLoad().then(function(N){ L=N; if(i>=L.length) i=0; show(); $('shR').textContent='重新讀取'; }).catch(function(){ $('shR').textContent='讀不到，再按一次'; }); };
+    document.addEventListener('keydown',kd); show();
+  }).catch(function(e){ $('fbMsg').innerHTML='<span class="err">'+esc(e.message||'連不上')+'，請再按一次</span>'; });
+}
 /* 官方答案：貼上→和 AI 答案比對→可改用官方答案重算、下載新答案表 */
 var FBOFF=null;
 function offParse(txt,key){
@@ -1845,6 +1867,7 @@ function offCheck(){
 document.addEventListener('click',function(e){
   var id=e.target&&e.target.id;
   if(id==='btnRv') return rvOpen();
+  if(id==='btnShare') return shOpen();
   if(id==='btnOff'){ var b=$('offBox'); b.hidden=!b.hidden; return; }
   if(id==='offGo') return offCheck();
 });
