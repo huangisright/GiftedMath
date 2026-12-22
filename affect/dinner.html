@@ -83,19 +83,19 @@ details.ref ul{margin:8px 0 0;padding-left:1.2em;font-size:.9rem}
         <button id="stopAuto" type="button" hidden>不要自動暫停</button>
       </div>
       <div class="fallback small" id="fb" hidden>這部影片不能嵌在網頁裡播放。點片段會改成開 YouTube，從那一段的開頭開始，記得看到結束時間自己暫停。</div>
-      <p class="small muted" style="margin:0">每一段播到結束時間會自動暫停。時間點是從觀眾留言和抽看畫面推出來的，上課前請先點一次核對起訖點。</p>
+      <p class="small muted" style="margin:0">（老師用）每一段播到結束時間會自動暫停。時間點是從觀眾留言和抽看畫面推出來的，上課前請先點一次核對起訖點。</p>
     </div>
     <aside class="stack side" style="gap:14px">
       <section class="card qrbox">
-        <h2>學生掃這裡作答</h2>
+        <h2>掃這裡作答</h2>
         <div id="qr"></div>
         <span class="small muted">點 QR Code 放大投影</span>
         <span class="url" id="qrUrl"></span>
       </section>
       <section class="card stack" style="gap:8px">
-        <a class="btn" href="board.html" target="_blank" rel="noopener">看學生回答（回答牆）</a>
-        <a class="btn" id="preview" href="?s" target="_blank" rel="noopener">預覽學生作答頁</a>
-        <a class="btn" href="./" target="_blank" rel="noopener">優心手札（學生入口）</a>
+        <a class="btn" href="board.html" target="_blank" rel="noopener">看回答（老師用）</a>
+        <a class="btn" id="preview" href="?s" target="_blank" rel="noopener">預覽作答頁（老師用）</a>
+        <a class="btn" href="./" target="_blank" rel="noopener">優心手札首頁</a>
       </section>
     </aside>
   </div>
@@ -245,7 +245,7 @@ details.ref ul{margin:8px 0 0;padding-left:1.2em;font-size:.9rem}
       draw($('qr'), 6).onclick = function () { $('big').hidden = false; };
       draw($('qrBig'), 12);
     };
-    q.onerror = function () { $('qr').textContent = '產生不了 QR Code，請把下面的網址給學生。'; };
+    q.onerror = function () { $('qr').textContent = '產生不了 QR Code，請改用下面的網址。'; };
     document.head.appendChild(q);
     $('big').onclick = function () { $('big').hidden = true; };
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') $('big').hidden = true; });
