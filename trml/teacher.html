@@ -335,6 +335,12 @@ button.ghost{background:transparent;color:var(--indigo)}
         </details>
         <div class="row"><button type="button" id="btnSplitPrint" class="ghost">列印分組名單</button><button type="button" id="btnSplitReset" class="ghost">分組恢復自動</button></div>
       </div>
+      <div class="sheet" id="lgBox">
+        <h2>講過的題，後來呢</h2>
+        <div class="sub">講完按一次記錄，之後學生在錯題小複習、不計時練習或重做時再遇到這題，這裡就看得到有沒有做對。學生不用多填任何東西，也看不到這一區。</div>
+        <div class="row" style="align-items:flex-end"><label class="f" for="lgDay">講解日期<input type="date" id="lgDay"></label><button type="button" id="lgAdd"></button><label class="f" for="lgWin">看多久以內講的<select id="lgWin"><option value="28">4 週</option><option value="0">整個年度</option></select></label></div>
+        <div id="lgOut"></div>
+      </div>
       <div class="lec-cols">
         <section class="lec-side" id="sideA"></section>
         <section class="lec-side" id="sideB"></section>
@@ -440,7 +446,7 @@ function fetchReport(){
 var PERM_UI={
   sets:{name:'卷子開關',desc:'開放／收起卷子、通關密碼、開放日期、交卷後顯示答案',views:['vSets'],sel:'#tSets button,#tSets input'},
   lec:{name:'講解排題與分組',desc:'講解分頁的老師名字、哪邊誰講與主題、移題、這題不講、只點到、學生換邊、鎖定學生、更新詳解圖（換成自己的版本、還原原版）',views:['vLec'],
-    sel:'#lT0,#lT1,#lockGrid select,#btnSplitReset,#vLec [data-mv],#vLec [data-off],#vLec [data-brief],#vLec [data-tsel],#vLec [data-topic],#tSplit .who'},
+    sel:'#lT0,#lT1,#lockGrid select,#btnSplitReset,#vLec [data-mv],#vLec [data-off],#vLec [data-brief],#vLec [data-tsel],#vLec [data-topic],#tSplit .who,#lgAdd,#vLec [data-lgdel]'},
   sol:{name:'開放詳解',desc:'學生「看詳解」的開放與關閉',views:['vLec'],sel:'#btnSolOn,#btnSolOff,#solList button'},
   grade:{name:'批改與另解',desc:'證明題存分數、AI 建議、公開另解、把學生回饋分享給同學、在「每週分析」改判錯因',views:['vGrade','vNotes','vAna'],sel:'#gradeList button,#gradeList input,#gradeList textarea,#noteList [data-sh],#anOut select[data-tag]'},
   board:{name:'投入榜開關',desc:'學生在「我的分析」看不看得到投入榜',views:['vWeek'],sel:'#wkBoardOn'}
@@ -839,7 +845,7 @@ function lecHandNames(){ var c=lecCfg(), o={}; ['A','B'].forEach(function(sd){ v
 function lecNames(){ var c=lecCfg(), o={}; ['A','B'].forEach(function(sd){ var tp=String(c[sd].topic||'').trim(); o[sd]=lecTName(c[sd].t)+(tp?'・'+tp:''); }); return o; }
 // 鎖定學生：某些學生講解時固定去講某主題的那一邊（例如每次都去幾何），不管當週哪位老師講、自動分組怎麼排
 // 講解設定存在試算表（settings 的「講解設定」），兩位老師共用；這台電腦的瀏覽器只當暫存
-var LEC_SYNC={teachers:'trml-lec-teachers',cfg:'trml-lec-cfg',lock:'trml-lec-lock',brief:'trml-lec-brief',side:'trml-lec-side',off:'trml-lec-off',who:'trml-lec-who'}, LEC_SERVER=false;
+var LEC_SYNC={teachers:'trml-lec-teachers',cfg:'trml-lec-cfg',lock:'trml-lec-lock',brief:'trml-lec-brief',side:'trml-lec-side',off:'trml-lec-off',who:'trml-lec-who',log:'trml-lec-log'}, LEC_SERVER=false;
 function lecFromServer(lec){
   if(!lec||typeof lec!=='object'){ LEC_SERVER=false; return; }   // 舊版後端：只存在這台電腦
   LEC_SERVER=true; var up={};
@@ -931,6 +937,39 @@ function solHistory(q){ solToast('讀取版本中…',0);
     document.body.appendChild(box);
     box.onclick=function(e){ var t=e.target; if(t===box||t.getAttribute('data-close')) box.remove(); else if(t.getAttribute('data-use')){ box.remove(); solRevert(q,Number(t.getAttribute('data-use'))); } };
   }).catch(function(){ solToast('連不上後端，請確認網路後再試。',7000); }); }
+/* ---------- 講解後追蹤（2026-12-23）：講過的題，錯的人後來有沒有做對 ----------
+ * 紀錄存在講解設定的 log：{日期:{full:[題號],brief:[題號]}}。「後來」＝講解日期之後的小複習、不計時練習、第二次以後的作答。 */
+function lgCompute(y,win){
+  var log=jget('trml-lec-log',{}), wrong={}, ev={}, when={}, ids={}, min=win?ymd(new Date(Date.now()-win*864e5)):'';
+  data.roster.forEach(function(r){ if(r.year===y&&r.team!=='測試') ids[r.id]=1; });
+  data.submissions.forEach(function(s){ if(s.year===y&&s.kind!=='團體'&&ids[s.sid]) when[s.attemptId]={d:dayOf(s.time),sid:s.sid,first:s.attemptNo===1}; });
+  var add=function(q,sid,d,ok){ if(ids[sid]&&d) (ev[q+'|'+sid]=ev[q+'|'+sid]||[]).push({d:d,ok:ok}); };
+  data.responses.forEach(function(r){ var w=when[r.attemptId]; if(!w||isManual((qinfo[r.qid]||{}).answer)) return;
+    if(w.first){ if(!r.correct) (wrong[r.qid]=wrong[r.qid]||{})[w.sid]=w.d; } else if(String(r.answer==null?'':r.answer).trim()) add(r.qid,w.sid,w.d,!!r.correct); });
+  (data.reviews||[]).concat(data.practice||[]).forEach(function(r){ if(r.year===y) add(r.qid,r.sid,dayOf(r.time),r.correct); });
+  var after=function(q,d,strict){ var o={w:0,n:0,ok:0}; Object.keys(wrong[q]||{}).forEach(function(sid){ var t=wrong[q][sid]; if(d&&t>d) return; o.w++;
+    var l=(ev[q+'|'+sid]||[]).filter(function(e){return strict?e.d>d:e.d>=(d||t);}); if(l.length){ o.n++; if(l.some(function(e){return e.ok;})) o.ok++; } }); return o; };
+  var rows=[], told={};
+  Object.keys(log).sort().reverse().forEach(function(d){ ['full','brief'].forEach(function(k){ (log[d][k]||[]).forEach(function(q){ told[q]=1; if(d.slice(0,4)!==y&&d<y+'-01-01'||(min&&d<min)) return; var o=after(q,d,true); rows.push({d:d,k:k,q:q,w:o.w,n:o.n,ok:o.ok}); }); }); });
+  var un={n:0,ok:0}; Object.keys(wrong).forEach(function(q){ if(told[q]) return; var o=after(q,min,false); un.n+=o.n; un.ok+=o.ok; });
+  return {rows:rows,un:un,log:log};
+}
+function lgRender(D,sel){
+  if(!$('lgDay').value) $('lgDay').value=ymd(new Date());
+  var brief=jget('trml-lec-brief',{}), full=[], br=[]; sel.forEach(function(x){ (brief[x.qid]?br:full).push(x.qid); });
+  $('lgAdd').textContent='記下這天講了 '+sel.length+' 題（完整 '+full.length+'、只點到 '+br.length+'）'; $('lgAdd').disabled=!sel.length;
+  var save=function(d,v){ var o=jget('trml-lec-log',{}), pt={}; if(v) o[d]=v; else delete o[d]; pt[d]=v||''; jset('trml-lec-log',o); lecPush({logPatch:pt}); lgRender(D,sel); };
+  $('lgAdd').onclick=function(){ var d=$('lgDay').value; if(!d) return; if(jget('trml-lec-log',{})[d]&&!confirm(d+' 已經記過了，要換成現在這 '+sel.length+' 題嗎？')) return; save(d,{full:full,brief:br}); };
+  $('lgWin').onchange=function(){ lgRender(D,sel); };
+  var L=lgCompute(D.y,Number($('lgWin').value)), have=L.rows.filter(function(r){return r.n;}), wait=L.rows.length-have.length;
+  var sum=function(k){ return have.filter(function(r){return !k||r.k===k;}).reduce(function(a,r){a.ok+=r.ok;a.n+=r.n;return a;},{ok:0,n:0}); }, a=sum(), f=sum('full'), b=sum('brief'), fr=function(o){return o.n?'<b>'+o.ok+'／'+o.n+'</b>':'還沒有資料';};
+  if(!L.rows.length){ $('lgOut').innerHTML='<div class="muted" style="margin-top:8px">'+(Object.keys(L.log).length?'這段期間沒有講解紀錄。':'還沒有記錄過。這個功能 12/23 才加，之前講過的題沒有存日期，補不回來。')+'</div>'; return; }
+  $('lgOut').innerHTML='<div style="margin:10px 0">當初寫錯、後來又做過的人次裡，做對的：講過的題 '+fr(a)+'（完整講 '+fr(f)+'、只點到 '+fr(b)+'）；沒講過的題 '+fr(L.un)+'。</div>'+
+    (have.length?'<div class="tbl-wrap"><table class="split"><tr><th>講解日</th><th>題目</th><th>講法</th><th>核心關鍵</th><th class="n">當初寫錯</th><th class="n">後來做過</th><th class="n">做對</th></tr>'+have.map(function(r){ return '<tr><td style="white-space:nowrap">'+esc(r.d.slice(5).replace('-','/'))+'</td><td style="white-space:nowrap">'+esc(qLabel(r.q))+'</td><td style="white-space:nowrap">'+(r.k==='full'?'完整講':'只點到')+'</td><td>'+esc((qinfo[r.q]||{}).key||'')+'</td><td class="n">'+r.w+' 人</td><td class="n">'+r.n+' 人</td><td class="n">'+r.ok+' 人</td></tr>'; }).join('')+'</table></div>':'')+
+    (wait?'<div class="sub">還在等資料：'+wait+' 題（講過以後還沒有人再做）。</div>':'')+
+    '<div class="row"><span class="sub">記錯了？</span>'+uniq(L.rows.map(function(r){return r.d;})).map(function(d){return '<button type="button" class="ghost" data-lgdel="'+esc(d)+'">刪掉 '+esc(d.slice(5).replace('-','/'))+' 的紀錄</button>';}).join('')+'</div>';
+  Array.prototype.forEach.call($('lgOut').querySelectorAll('[data-lgdel]'),function(el){ el.onclick=function(){ var d=el.getAttribute('data-lgdel'); if(confirm('刪掉 '+d+' 的講解紀錄？題目和學生的作答不受影響。')) save(d,null); }; });
+}
 function renderLec(){
   lecDefaults(); lecSets();
   var TT=lecTeachers(); $('lT0').value=TT[0]; $('lT1').value=TT[1];
@@ -943,6 +982,7 @@ function renderLec(){
   var D=lecData(), names=lecNames(), off=jget('trml-lec-off',{});
   var sel=D.top.filter(function(x){return !off[x.qid];});
   $('lNote').textContent=setMode&&D.set?('整份講〈'+D.set.title+'〉，共 '+D.top.length+' 題，依題號順序。錯誤率用這段期間的第一次作答（不含測試組）；平面幾何、圓預設放右邊，其他放左邊，可以「移到另一邊」或「這題不講」（不講的題目仍在題本和學生詳解裡）。'):('這段期間有 '+D.subs.length+' 份第一次交卷（不含測試組）。依「錯的人數」排序（團體賽一隊錯＝全隊的人都算），取前 '+$('lN').value+' 題；平面幾何、圓預設放右邊，其他放左邊。只算第一次作答，證明題要批改完才算（6 分以上算會）。');
+  lgRender(D,sel);
   var split=lecSplit(D,sel);
   $('tSplit').innerHTML='<tr><th>隊伍</th><th>'+esc(names.A)+'</th><th>'+esc(names.B)+'</th></tr>'+Object.keys(split).map(function(t){
     var g=split[t], cell=function(sd){return g[sd].map(function(m){return '<span class="who'+(m.lock?' lock':'')+'" data-sid="'+esc(m.r.id)+'" data-sd="'+sd+'"'+(m.lock?' title="已鎖定在'+esc(m.lock)+'，到下面「鎖定學生」改"':'')+'>'+esc(m.r.name)+(m.lock?'<span class="lk">鎖・'+esc(m.lock)+'</span>':'')+' <small>錯 左'+m.need.A+'・右'+m.need.B+'</small></span>';}).join('');};
