@@ -1,4 +1,4 @@
-/* 金門有多大？回答牆：Cloudflare Worker（2026-12-01；同日加展示頁 showcase、公開旗標 pub；2026-12-22 加優心手札說明書 manuals／note／notes）
+/* 金門有多大？回答牆：Cloudflare Worker（2026-12-01；同日加展示頁 showcase、公開旗標 pub；2026-12-22 加優心手札說明書 manuals／note／notes；2026-12-23 加主題開放 opened／openList／openAdd／openOff）
  *
  * 登入和 TRML 老師頁同一套：學校 Google 帳號（Firebase 專案 giftedmath-island）。
  *   前端送 key：「g:」加 Firebase ID token；Worker 向 Google 查這個 token 是誰。
@@ -34,7 +34,8 @@ async function schema(env) {
     env.DB.prepare('CREATE INDEX IF NOT EXISTS answers_module ON answers (module)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, mime TEXT, data TEXT, time INTEGER)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS teachers (email TEXT PRIMARY KEY, name TEXT, time INTEGER)'),
-    env.DB.prepare('CREATE TABLE IF NOT EXISTS fails (k TEXT PRIMARY KEY, n INTEGER, exp INTEGER)')
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS fails (k TEXT PRIMARY KEY, n INTEGER, exp INTEGER)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS openings (id TEXT PRIMARY KEY, topic TEXT, inst TEXT, cls TEXT, vol TEXT, people TEXT, memo TEXT, who TEXT, off INTEGER DEFAULT 0, time INTEGER)')
   ]);
   // 2026-12-01 加：公開到展示頁（和星號分開）
   try { await env.DB.prepare('ALTER TABLE answers ADD COLUMN pub INTEGER DEFAULT 0').run(); } catch (e) { }
@@ -105,7 +106,9 @@ async function setProfile(env, u, b) {
 async function submit(env, u, b) {
   const module = clean(b.module, 10);
   if (!module) return { ok: false, error: 'missing' };
-  if (!(await profileOf(env, u.email))) return { ok: false, error: '請先填班級、座號、名字。' };
+  const prof = await profileOf(env, u.email);
+  if (!prof) return { ok: false, error: '請先填班級、座號、名字。' };
+  if (isEV(module) && !(await openedFor(env, u.email, prof)).some(o => o.inst === module)) return { ok: false, error: '這一張沒有開放給你。' };
   const now = Date.now(), stmts = [];
   const rows = (await env.DB.prepare('SELECT id, qid, photo FROM answers WHERE email=? AND module=?').bind(u.email, module).all()).results;
   const have = {}; rows.forEach(r => { have[r.qid] = r; });
@@ -185,6 +188,66 @@ async function notes(env, u) {
   return { ok: true, g, notes: rs.map(r => ({ from: r.nick || '同學', text: r.text || '' })), wrote };
 }
 
+/* ---------- 優心手札：主題開放（2026-12-23 加） ----------
+ * 主題不綁學期，老師需要談的時候才開放給一個班（cls）或幾位同學（people：{ 信箱: 學期 }）。
+ * inst 是回答存的 module：一般主題就是主題代號；「事情發生之後」（topic EV）每開一次一個新的 EV-xxxxxx，可以重複用。
+ * vol 是貼在哪一面牆（g7a＝七上…），開放當下就定下來，升年級也不會跑掉。
+ * EV 的內容只有本人、開放的那位老師和管理者讀得到，也不能公開。memo 是老師自己的備註，學生端不會收到。 */
+const isEV = m => String(m || '').slice(0, 2) === 'EV';
+const tw = t => new Date(t + 8 * 3600e3);
+const schoolYear = t => { const d = tw(t); return d.getUTCMonth() >= 7 ? d.getUTCFullYear() : d.getUTCFullYear() - 1; };
+const volOf = (cls, t) => { const g = String(cls || '')[0], m = tw(t).getUTCMonth(); return /[789]/.test(g) ? 'g' + g + (m >= 7 || m === 0 ? 'a' : 'b') : ''; };
+const ppl = o => { try { return JSON.parse(o.people || '{}'); } catch (e) { return {}; } };
+async function openedFor(env, email, prof) {
+  const rs = (await env.DB.prepare('SELECT * FROM openings ORDER BY time').all()).results;
+  if (!rs.length) return [];
+  const wrote = new Set((await env.DB.prepare('SELECT DISTINCT module FROM answers WHERE email=?').bind(email).all()).results.map(r => r.module));
+  const year = schoolYear(Date.now()), seen = {};
+  for (const o of rs) {
+    const p = ppl(o), named = Object.prototype.hasOwnProperty.call(p, email);
+    const hit = named || (o.cls && prof && o.cls === prof.cls && schoolYear(o.time) === year);   // 同一個班名，明年是另一群人
+    if (!(hit && !o.off) && !wrote.has(o.inst)) continue;      // 收起來、或升了年級之後，寫過的人還是留著
+    // 同一個主題開過很多次時，選最像是開給我的那一次（決定貼在哪一面牆）
+    const rank = hit ? 2 : o.cls && prof && +o.cls[0] === +String(prof.cls)[0] - (year - schoolYear(o.time)) ? 1 : 0;
+    const old = seen[o.inst];
+    if (!old || rank > old.rank) seen[o.inst] = { topic: o.topic, inst: o.inst, vol: named ? p[email] : o.vol, time: new Date(o.time).toISOString(), rank };
+  }
+  return Object.values(seen).map(({ rank, ...o }) => o);
+}
+async function openAdd(env, u, b) {
+  const topic = clean(b.topic, 10), memo = clean(b.memo, 60), now = Date.now();
+  if (!/^[A-Z0-9-]{2,10}$/.test(topic)) return { ok: false, error: 'missing' };
+  const cls = [...new Set((b.cls || []).map(c => clean(c, 10)).filter(Boolean))].slice(0, 10);
+  const emails = [...new Set((b.people || []).map(e => clean(e, 120).toLowerCase()).filter(Boolean))].slice(0, 60), people = {};
+  for (const e of emails) { const p = await profileOf(env, e); if (p) people[e] = volOf(p.cls, now); }
+  if (!cls.length && !Object.keys(people).length) return { ok: false, error: '先選要開放給誰。' };
+  const inst = topic === 'EV' ? 'EV-' + rid().slice(0, 6) : topic;
+  const put = (c, v, p) => env.DB.prepare('INSERT INTO openings (id,topic,inst,cls,vol,people,memo,who,off,time) VALUES (?,?,?,?,?,?,?,?,0,?)').bind(rid(), topic, inst, c, v, JSON.stringify(p), memo, u.email, now);
+  const st = cls.map(c => put(c, volOf(c, now), {}));
+  if (Object.keys(people).length) st.push(put('', '', people));
+  await env.DB.batch(st);
+  return openList(env, u);
+}
+const mayEV = (u, o) => u.role === 'admin' || o.who === u.email;
+async function openList(env, u) {
+  const rs = (await env.DB.prepare('SELECT * FROM openings ORDER BY time DESC').all()).results.filter(o => !isEV(o.inst) || mayEV(u, o));
+  const w = {}; (await env.DB.prepare('SELECT DISTINCT module, email FROM answers').all()).results.forEach(r => { (w[r.module] = w[r.module] || []).push(r.email); });
+  return { ok: true, list: rs.map(o => ({ id: o.id, topic: o.topic, inst: o.inst, cls: o.cls || '', people: Object.keys(ppl(o)), memo: o.memo || '', off: !!o.off, time: new Date(o.time).toISOString(), wrote: w[o.inst] || [] })) };
+}
+async function openOff(env, u, b) {
+  const o = await env.DB.prepare('SELECT * FROM openings WHERE id=?').bind(clean(b.id, 40)).first();
+  if (!o || (isEV(o.inst) && !mayEV(u, o))) return { ok: false, error: 'missing' };
+  await env.DB.prepare('UPDATE openings SET off=? WHERE id=?').bind(b.off ? 1 : 0, o.id).run();
+  return openList(env, u);
+}
+/* 回答牆與匯出：EV 只給有權看的老師 */
+async function hideEV(env, u, r) {
+  if (!r.ok || u.role === 'admin') return r;
+  const my = new Set((await env.DB.prepare('SELECT inst FROM openings WHERE who=?').bind(u.email).all()).results.map(x => x.inst));
+  r.answers = r.answers.filter(a => !isEV(a.module) || my.has(a.module));
+  return r;
+}
+
 /* ---------- 老師 ---------- */
 async function list(env, b) {
   const module = clean(b.module, 10), cls = clean(b.cls, 10);
@@ -199,7 +262,7 @@ async function star(env, b) {
   return { ok: true };
 }
 async function pub(env, b) {
-  await env.DB.prepare('UPDATE answers SET pub=? WHERE id=?').bind(b.pub ? 1 : 0, clean(b.id, 40)).run();
+  await env.DB.prepare("UPDATE answers SET pub=? WHERE id=? AND module NOT LIKE 'EV%'").bind(b.pub ? 1 : 0, clean(b.id, 40)).run();
   return { ok: true };
 }
 /* 展示頁：不用登入；只給公開的回答，只帶班級，不帶名字、座號、帳號。
@@ -231,12 +294,16 @@ async function handle(env, b, ip) {
   if (a === 'profile') return u.via === 'google' ? setProfile(env, u, b) : { ok: false, error: '學生要用 Google 帳號登入。' };
   if (a === 'submit') return u.via === 'google' ? submit(env, u, b) : { ok: false, error: '學生要用 Google 帳號登入。' };
   if (a === 'mine') return mine(env, u, b);
+  if (a === 'opened') return { ok: true, list: await openedFor(env, u.email, await profileOf(env, u.email)) };
   if (a === 'manuals') return manuals(env, u);
   if (a === 'note') return u.via === 'google' ? note(env, u, b) : { ok: false, error: '學生要用 Google 帳號登入。' };
   if (a === 'notes') return notes(env, u);
   if (!isStaff(u)) return { ok: false, error: u.email + ' 不是老師帳號。請管理者在回答牆「老師帳號」把這個信箱加進來。', notStaff: true };
   if (a === 'login') return { ok: true, email: u.email, name: u.tname || u.name, role: u.role, via: u.via };
-  if (a === 'list') return list(env, b);
+  if (a === 'list') return hideEV(env, u, await list(env, b));
+  if (a === 'openList') return openList(env, u);
+  if (a === 'openAdd') return openAdd(env, u, b);
+  if (a === 'openOff') return openOff(env, u, b);
   if (a === 'star') return star(env, b);
   if (a === 'pub') return pub(env, b);
   if (a === 'students') return students(env);

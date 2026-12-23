@@ -192,8 +192,16 @@ details.ref ul{margin:8px 0 0;padding-left:1.2em;font-size:.9rem}
   /* 哪一頁：?u=頁的代號（pages.js 裡的 id）；?s 是學生作答頁 */
   var Q = new URLSearchParams(location.search), PID = Q.get('u') || 'DINNER', PG = null, VOL = null;
   window.YOUXIN.volumes.forEach(function (v) { v.pages.forEach(function (p) { if (p.id === PID) { PG = p; VOL = v; } }); });
+  if (!PG) window.YOUXIN.topics.forEach(function (p) { if (p.id === PID) PG = p; });
   if (!PG || !PG.src) { document.body.textContent = '找不到這一頁。'; return; }
-  var ld = document.createElement('script'); ld.src = PG.src; ld.onload = function () { init(window[PG.global]); }; document.body.appendChild(ld);
+  var ld = document.createElement('script'); ld.src = PG.src; ld.onload = function () {
+    var M = window[PG.global];
+    if (PG.ev && Q.has('s') && !Q.has('try')) {   // 每開放一次是新的一張，代號由牆上的紙帶進來
+      if (!/^EV-[0-9a-f]{6}$/.test(Q.get('o') || '')) { document.body.textContent = '這一張要從優心手札的牆上點進來。'; return; }
+      M = Object.assign({}, M, { id: Q.get('o') });
+    }
+    init(M);
+  }; document.body.appendChild(ld);
   function init(M) {
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -384,8 +392,10 @@ details.ref ul{margin:8px 0 0;padding-left:1.2em;font-size:.9rem}
       $('intro').textContent = '這一頁大部分只有你和老師看得到。「搬進說明書」那幾格會放進你的《個人使用說明書》，第四節由你決定哪幾欄給同學讀。送出後還可以回來改。';
       var ml = el('a', 'btn', '看我的說明書（寫到哪裡了）'); ml.href = 'manual.html'; $('intro').parentNode.insertBefore(ml, $('intro').nextSibling);
     }
+    if (M.ev) $('intro').textContent = '這一張只有你和老師看得到，不會放到同學看得到的地方，也不會收進整本。送出後還可以回來改。';
     function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
 
+    if (!M.segments.length) $('segRef').parentNode.hidden = true;
     M.segments.forEach(function (sg) { $('segRef').appendChild(el('li', null, '片段 ' + sg.n + '（' + span(sg) + '）' + sg.title + (sg.must ? '' : '・選播') + (sg.qs ? '　→ ' + sg.qs : ''))); });
 
     function signedIn(acct) {

@@ -99,6 +99,18 @@ window.ISO_API = (function () {
       if (pubd) list.unshift({ g: 'demo00000000', mine: true, items: man });
       return { ok: true, list: list };
     }
+    /* 主題開放：範例模式只有自己一個人 */
+    if (/^open/.test(b.action)) {
+      var OK = 'youxin-demo-open', os; try { os = JSON.parse(lget(OK) || '[]'); } catch (e) { os = []; }
+      if (b.action === 'openAdd') {
+        if (!(b.cls || []).length && !(b.people || []).length) return { ok: false, error: '先選要開放給誰。' };
+        os.unshift({ id: uid(), topic: b.topic, inst: b.topic === 'EV' ? 'EV-' + Math.random().toString(16).slice(2, 8) : b.topic, cls: (b.cls || [])[0] || '', people: b.people || [], memo: b.memo || '', off: false, time: new Date().toISOString() }); lset(OK, JSON.stringify(os));
+      }
+      if (b.action === 'openOff') { os.forEach(function (o) { if (o.id === b.id) o.off = !!b.off; }); lset(OK, JSON.stringify(os)); }
+      os.forEach(function (o) { o.wrote = v.some(function (x) { return x.module === o.inst; }) ? ['demo'] : []; });
+      if (b.action === 'opened') return { ok: true, list: os.filter(function (o) { return !o.off || o.wrote.length; }).map(function (o) { return { topic: o.topic, inst: o.inst, vol: '', time: o.time }; }) };
+      return { ok: true, list: os };
+    }
     if (b.action === 'teachers') return { ok: true, admin: '（範例模式）', list: [] };
     if (b.action === 'students') return { ok: true, list: p ? [{ email: 'demo', cls: p.cls, seat: p.seat, name: p.name }] : [] };
     return { ok: false, error: '範例模式不能做這件事。' };

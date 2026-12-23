@@ -46,6 +46,14 @@
 .wallf button{background:#fffdf7;color:#2b2320;border-color:#2b2320}
 @media (max-width:520px){.wall{padding:28px 14px 22px}.notes{grid-template-columns:1fr 1fr;gap:28px 14px}.note{padding:24px 12px 10px;min-height:170px}.note .t{font-size:1.08rem}.note.fin .pic{flex-basis:104px}}
 @media (prefers-reduced-motion:reduce){.note{transition:none}}
+.drawer{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;align-items:start}
+.dcard{display:flex;flex-direction:column;gap:8px;padding:14px 18px}
+.dcard p{margin:0}.dcard .when{font-size:1.02rem}.dcard.ev{background:var(--orange-soft);border-color:var(--orange)}
+.dcard .chip{padding:4px 11px;font-size:.92rem}
+.lrow{display:flex;justify-content:space-between;align-items:center;gap:8px 14px;flex-wrap:wrap;border-top:1.5px dashed var(--edge-soft);padding-top:12px}
+.lrow>div:first-child{display:flex;flex-direction:column}
+.lrow button{padding:3px 12px;font-size:.9rem}
+.ans{border-left:3px solid var(--orange);padding:2px 14px}.ans p{margin:4px 0 0}.ans .v{white-space:pre-wrap;margin-bottom:8px}
 .later{display:flex;gap:8px;flex-wrap:wrap}
 .later span{font-size:.85rem;color:var(--ink-3);border:1.5px dashed var(--edge-soft);border-radius:var(--wob2);padding:2px 10px}
 /* 整本看 */
@@ -99,6 +107,7 @@
   </section>
 
   <div class="stack" id="shelf" hidden></div>
+  <div class="stack" id="drawer" style="gap:26px"></div>
 
   <div class="stack" id="bookWrap" hidden>
     <div class="row noprint" style="justify-content:space-between">
@@ -130,7 +139,7 @@
     API.call({ action: 'me' }).then(function (r) {
       if (!r.ok) throw new Error(r.error);
       ME = r.profile;
-      if (!ME && !API.demo && (r.role === 'admin' || r.role === 'teacher')) { teacherView(r); return; }
+      if ((API.demo ? /[?&]teacher/.test(location.search) : !ME) && (r.role === 'admin' || r.role === 'teacher')) { teacherView(r); return; }
       if (!ME) { $('pform').hidden = false; $('meLine').textContent = ''; $('name').value = (acct && acct.name) || ''; return; }
       showMe();
     }).catch(function (e) { $('meLine').textContent = '連不上：' + e.message; });
@@ -141,11 +150,12 @@
     TEACHER = true; ME = { cls: '老師', seat: '0', name: r.gname || '老師' };
     $('pform').hidden = true;
     $('whoTitle').textContent = '老師你好';
-    var m = $('meLine'); m.textContent = '你用老師帳號登入。上課時按紙上的「投影頁」：可以點片段播放、放大 QR Code、一部分一部分帶著寫。點標題是學生看到的樣子（老師帳號不會寄出答案）；學生寫了什麼，請到回答牆看。';
+    var m = $('meLine'); m.textContent = '你用老師帳號登入。每張紙上的「投影頁」是上課用的。下面的「主題抽屜」可以把主題開放給一個班或幾位同學。點標題是學生看到的樣子（老師帳號不會寄出答案）；學生寫了什麼，請到回答牆看。';
     var row = el('div', 'row'); row.style.marginTop = '10px';
     [['回答牆', 'board.html'], ['全班的說明書', 'manual.html']].forEach(function (x) { var a = el('a', 'btn', x[0]); a.href = x[1]; a.target = '_blank'; a.rel = 'noopener'; row.appendChild(a); });
     m.parentNode.appendChild(row);
     drawShelf();
+    need('drawer.js').then(function () { window.YOUXIN_DRAWER($('drawer'), API, el); });
   }
   function showMe() {
     $('pform').hidden = true;
@@ -170,13 +180,27 @@
   $('out').onclick = function () { API.logout().then(function () { location.reload(); }); };
 
   /* ---------- 書架：一冊一冊列出來 ---------- */
-  function openPages(v) { return v.pages.filter(function (p) { return p.open && p.href; }); }
+  /* 牆上有哪些紙：該年級固定的頁（別的年級寫過的也留著）＋老師開放給我的主題 */
+  var OPENED = [];
+  function grade() { var g = String(ME && ME.cls || '')[0]; return /[789]/.test(g) ? g : ''; }
+  function wallPages(v) {
+    var fix = v.pages.filter(function (p) { return p.open && p.href && (TEACHER || !grade() || v.id[1] === grade() || (MINE[p.id] || []).length); });
+    var ps = OPENED.filter(function (o) { return (o.vol || nowVol()) === v.id; }).map(function (o) {
+      var t = Y.topics.filter(function (x) { return x.id === o.topic; })[0]; if (!t) return null;
+      var d = new Date(o.time);
+      return { id: o.inst, title: t.title, note: (d.getMonth() + 1) + '/' + d.getDate() + ' 貼上' + (t.ev ? '｜只有你和老師看得到' : ''), href: t.ev ? t.href + '&o=' + o.inst : t.href, src: t.src, global: t.global, ev: t.ev, open: true };
+    }).filter(Boolean);
+    return ps.reverse().concat(fix);   // 剛開放的排最前面
+  }
+  function nowVol() { var m = new Date().getMonth(); return 'g' + (grade() || '7') + (m >= 7 || m === 0 ? 'a' : 'b'); }
   function loadShelf() {
-    var ids = [];
-    Y.volumes.forEach(function (v) { openPages(v).forEach(function (p) { ids.push(p.id); }); });
-    Promise.all(ids.map(function (id) {
-      return API.call({ action: 'mine', module: id }).then(function (r) { MINE[id] = (r.ok && r.answers) || []; }, function () { MINE[id] = MINE[id] || []; });
-    })).then(drawShelf);
+    API.call({ action: 'opened' }).then(function (r) { OPENED = (r.ok && r.list) || []; }, function () { }).then(function () {
+      var ids = OPENED.map(function (o) { return o.inst; });
+      Y.volumes.forEach(function (v) { v.pages.forEach(function (p) { if (p.open) ids.push(p.id); }); });
+      return Promise.all(ids.map(function (id) {
+        return API.call({ action: 'mine', module: id }).then(function (r) { MINE[id] = (r.ok && r.answers) || []; }, function () { MINE[id] = MINE[id] || []; });
+      }));
+    }).then(drawShelf);
   }
   /* 紙上露出來的一小段：第一個自己打的字（分類題、課表那種有代號的不拿） */
   function snippet(pid) {
@@ -197,7 +221,7 @@
       a.appendChild(pc); tx = el('div', 'tx'); a.appendChild(tx);
     }
     tx.appendChild(el('span', 't', p.title)); if (p.note) tx.appendChild(el('span', 'n', p.note));
-    var sn = p.finale ? [by.nick, by.title].filter(Boolean).join('｜') : snippet(p.id); if (sn) tx.appendChild(el('p', 'mine', sn));
+    var sn = p.finale ? [by.nick, by.title].filter(Boolean).join('｜') : p.ev ? '' : snippet(p.id); if (sn) tx.appendChild(el('p', 'mine', sn));
     var s = el('span', 'st', !open ? '還沒開放' : TEACHER ? '開放中' : n ? (p.finale ? '寫過了，可以再改' : '寫了 ' + n + ' 題') : d ? '寫到一半' : '還沒寫');
     if (open && !TEACHER) s.className += n ? ' ok' : ' todo'; tx.appendChild(s);
     o.appendChild(a);
@@ -210,16 +234,13 @@
     var box = $('shelf'); box.textContent = ''; box.hidden = false; $('bookWrap').hidden = true;
     var later = [];
     Y.volumes.forEach(function (v) {
-      if (!v.pages.length) { later.push(v.title); return; }
+      var ps = wallPages(v);
+      if (!ps.length) { if (!grade() || v.id[1] >= grade()) later.push(v.title); return; }
       var c = el('section', 'wall'), h = el('div', 'wallh'), g = el('div', 'notes'), k = 0;
-      var written = TEACHER ? 0 : openPages(v).filter(function (p) { return (MINE[p.id] || []).length; }).length;
+      var written = TEACHER ? 0 : ps.filter(function (p) { return (MINE[p.id] || []).length; }).length;
       h.appendChild(el('h2', null, v.title));
-      h.appendChild(el('span', 'small', TEACHER ? '開放 ' + openPages(v).length + ' 張' : '貼了 ' + written + ' 張')); c.appendChild(h);
-      v.pages.forEach(function (p) {
-        var open = p.open && p.href;
-        if (!open && !TEACHER) return;   // 學生的牆上只放開放的
-        g.appendChild(note(p, k++));
-      });
+      h.appendChild(el('span', 'small', TEACHER ? '固定的 ' + ps.length + ' 張' : '貼了 ' + written + ' 張')); c.appendChild(h);
+      ps.forEach(function (p) { g.appendChild(note(p, k++)); });
       c.appendChild(g);
       if (!TEACHER) { var f = el('div', 'wallf'), b = el('button', null, '整本看這一冊'); b.type = 'button'; b.onclick = function () { openBook(v); }; f.appendChild(b); c.appendChild(f); }
       box.appendChild(c);
@@ -233,7 +254,7 @@
   /* ---------- 整本看：把這一冊寫過的頁排成一本，可以印 ---------- */
   function need(src) { return new Promise(function (res) { var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = res; document.body.appendChild(s); }); }
   function openBook(v) {
-    var pages = openPages(v).filter(function (p) { return p.src && (MINE[p.id] || []).length; });
+    var pages = wallPages(v).filter(function (p) { return p.src && !p.ev && (MINE[p.id] || []).length; });   // 「事情發生之後」不收進整本
     var srcs = []; pages.forEach(function (p) { if (p.src && !window[p.global] && srcs.indexOf(p.src) < 0) srcs.push(p.src); });
     Promise.all(srcs.map(need)).then(function () {
       var book = $('book'); book.textContent = '';
