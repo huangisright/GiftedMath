@@ -44,7 +44,7 @@
   <div id="out" class="stack"></div>
 </div>
 <script src="config.js"></script>
-<script src="gauth.js?v=20261210a"></script>
+<script src="gauth.js?v=20261224a"></script>
 <script src="note.js?v=20261119a"></script>
 <script>
 (function(){
@@ -82,7 +82,7 @@ function go(){
     draw();
   }).catch(function(){ $('go').disabled=false; $('msg').innerHTML='<span class="err">連不上題庫，請確認網路後再試。</span>'; });
 }
-var ORDER=['餘數','面積與相似','圓'];
+var ORDER=['因數與倍數','餘數','計數與機率','數列','面積與相似','圓'];
 function of(t){ return ITEMS.filter(function(x){return x.topic===t;}); }
 function themes(){ var l=[]; ITEMS.forEach(function(x){ if(l.indexOf(x.topic)<0) l.push(x.topic); }); return l.sort(function(a,b){ return (ORDER.indexOf(a)+99)%99-(ORDER.indexOf(b)+99)%99; }); }
 function tally(){ Array.prototype.forEach.call($('out').querySelectorAll('[data-t]'),function(b){ var L=of(b.getAttribute('data-t')); b.querySelector('span').textContent='做對 '+L.filter(function(x){return x.done;}).length+'／'+L.length; }); }

@@ -76,7 +76,7 @@ function applyMe(){
     if(n.value!==ME.name){ n.disabled=false; n.value=ME.name; n.dispatchEvent(new Event('change')); }
     lockForm(true);
     try{ localStorage.setItem('trml-who',JSON.stringify({team:ME.team,name:ME.name})); }catch(e){}
-    if(/me\.html$/.test(location.pathname)&&$('go')&&!autoGone){ autoGone=true; $('go').click(); }
+    if(/(me|free)\.html$/.test(location.pathname)&&$('go')&&!autoGone){ autoGone=true; $('go').click(); }
   })();
 }
 function draw(state,msg){
