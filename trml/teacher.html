@@ -77,6 +77,7 @@ th.n{text-align:right}
 .pill.b{background:var(--ochre-soft);color:var(--ochre)}
 .tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
 .tabs button{background:transparent;color:var(--muted);border:0;border-bottom:3px solid transparent;border-radius:0;padding:8px 14px;font-weight:500}
+.tabs .more{margin-left:auto}.tabs .brk{flex-basis:100%;height:0}
 .tabs button.on{color:var(--indigo);border-bottom-color:var(--indigo);font-weight:700}
 .tabs button .cnt{font-family:var(--f-mono);font-size:.75rem;background:var(--ochre-soft);color:var(--ochre);border-radius:8px;padding:0 6px;margin-left:4px}
 .grade{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;border:1px solid var(--line);border-radius:6px;padding:14px;background:var(--card)}
@@ -237,6 +238,15 @@ button.ghost{background:transparent;color:var(--indigo)}
         <summary style="cursor:pointer"><b>全班停損點一覽</b><span class="sub">　每個人競速「寫多久就該放下」，以及超過之後白花的時間</span></summary>
         <div class="tbl-wrap"><table id="tSl"></table></div>
       </details>
+      <div class="sheet" id="yrBox">
+        <h2>年度回顧</h2>
+        <div class="sub">每人一頁：練了多少、各題型、比賽成績、自己寫下的學習。續留的學生多一頁：該重做的題、還沒做過的卷、建議先讀的讀本。會開列印頁，也可以另存成 PDF。</div>
+        <div class="row"><button type="button" id="btnYrOne">這位學生</button><button type="button" id="btnYrStay" class="ghost">續留學生（七、八年級）</button><button type="button" id="btnYrAll" class="ghost">全部學生</button></div>
+        <details style="margin-top:8px"><summary style="cursor:pointer">年度封存（下載到自己的電腦）</summary>
+          <div class="sub">把這個年度的名單、作答、回饋和心得存成一個檔案，換年度前留底。檔案裡有學生姓名，請存在自己的電腦，不要傳給學生。密碼和代碼不會放進去。</div>
+          <div class="row"><button type="button" id="btnYrZip" class="ghost">下載封存檔</button></div></details>
+        <div class="sub" id="yrMsg" role="status"></div>
+      </div>
       <div class="sheet" id="stuHead"></div>
       <div id="stuOut"></div>
     </div>
@@ -366,8 +376,8 @@ function small(t){return '<small style="font-size:1rem;color:var(--muted)">'+t+'
 function isManual(spec){return /^人工/.test(String(spec||'').trim());}
 function showAns(a){ if(isManual(a)) return '（證明題）'+String(a).replace(/^人工[:：]?/,''); return String(a||'').split('|').map(function(x){return x.trim().replace(/^set:/i,'');}).join(' 或 ');}
 
-var data=null, qinfo={}, tab=lget('trml-tab')||'競速';
-var TABS=[['卷子','卷子開關'],['週報','週報'],['分析','每週分析'],['講解','講解'],['競速','競速賽'],['個人','個人賽'],['團體','團體賽'],['總表','全隊總表'],['學生','學生檔案'],['回饋','學生回饋'],['批改','證明題批改'],['試題','試題下載'],['帳號','老師帳號']];
+var data=null, qinfo={}, tab=lget('trml-tab')||'總表';
+var TABS=[['總表','全隊總表'],['學生','學生檔案'],['回饋','學生回饋'],['卷子','卷子開關'],['週報','週報'],['分析','每週分析'],['講解','講解'],['競速','競速賽'],['個人','個人賽'],['團體','團體賽'],['批改','證明題批改'],['試題','試題下載'],['帳號','老師帳號']], TAB_MAIN=4, tabMore=false; // 前四個平常就看得到，其餘收進「更多」（2026-12-23）
 
 /* ---------- 讀資料 ---------- */
 /* ---------- 登入（2026-11-24）：學校 Google 帳號（Firebase，和探索島同一個專案），或備用密碼 ----------
@@ -526,8 +536,11 @@ function renderTabs(){
   // 只算目前選的年度、還沒給分的團體賽證明題；年度欄被標成「重複交卷」「測試」的不算（和批改清單同一套規則）
   var py=$('fYear').value||data.year;
   var pend=data.responses.filter(function(r){return r.kind==='團體'&&r.year===py&&r.points==null&&/待批改/.test(r.graded);}).length;
-  $('tabs').innerHTML=TABS.map(function(t){return '<button role="tab" data-t="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'" aria-selected="'+(tab===t[0])+'">'+t[1]+(t[0]==='批改'&&pend?'<span class="cnt">'+pend+'</span>':'')+'</button>';}).join('');
-  Array.prototype.forEach.call($('tabs').querySelectorAll('button'),function(b){ b.onclick=function(){ tab=b.getAttribute('data-t'); lset('trml-tab',tab); renderTabs(); refill(); render(); }; });
+  var one=function(t){return '<button role="tab" data-t="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'" aria-selected="'+(tab===t[0])+'">'+t[1]+(t[0]==='批改'&&pend?'<span class="cnt">'+pend+'</span>':'')+'</button>';};
+  var rest=TABS.slice(TAB_MAIN), cur=rest.filter(function(t){return t[0]===tab;})[0];
+  $('tabs').innerHTML=TABS.slice(0,TAB_MAIN).map(one).join('')+(cur&&!tabMore?one(cur):'')+'<button type="button" class="more" id="tabMore" aria-expanded="'+tabMore+'">'+(tabMore?'收起':'更多')+(pend&&!tabMore&&tab!=='批改'?'<span class="cnt">'+pend+'</span>':'')+'</button>'+(tabMore?'<span class="brk"></span>'+rest.map(one).join(''):'');
+  Array.prototype.forEach.call($('tabs').querySelectorAll('[data-t]'),function(b){ b.onclick=function(){ tab=b.getAttribute('data-t'); tabMore=false; lset('trml-tab',tab); renderTabs(); refill(); render(); }; });
+  $('tabMore').onclick=function(){ tabMore=!tabMore; renderTabs(); $('tabMore').focus(); };
 }
 // 依分頁換篩選欄
 function refill(){
@@ -1655,6 +1668,68 @@ function renderSlAll(){
       '<td>'+(S.rounds.n?S.rounds.hog+' / '+S.rounds.n+' 回合':'<span class="muted">–</span>')+'</td></tr>';
   }).join('');
 }
+
+/* ---------- 年度回顧與封存（2026-12-23）：個人頁可列印；續留學生多一頁「明年從這裡開始」 ---------- */
+var YR_READ={'數論':['1A《骨架決定一切》','1B《留下餘數，丟掉商》'],'代數運算':['5《換個形狀，就約得掉》','2《把一團當成一個字母》'],'方程式與函數':['6《換了字母，要查身分》','18《係數記得住根》'],'數列':['8《長長一串，只剩頭尾》'],'平面幾何':['9《搬過來，就碰面了》','10《比，藏在面積裡》'],'圓':['11《角不變，積不變》'],'計數與統計':['14《每一種，剛好數一次》','4《總和不會變》'],'文字應用':['3《把答案夾出來》']};
+function yrFb(){ if(FBLIST) return Promise.resolve(FBLIST);
+  return postJ((window.TRML_CONFIG||{}).gasUrl||API,{action:'fbList',key:tkey(),ev:'2026TRML'}).then(function(d){ if(!d.ok) throw new Error(d.error||'讀不到心得'); FBLIST=d.list.filter(function(x){return x.team!=='測試';}); return FBLIST; }); }
+function yrModel(p,y,fb){
+  var subs=data.submissions.filter(function(s){return s.year===y&&s.sid===p.id&&s.kind!=='團體';}), first={}, any={};
+  subs.forEach(function(s){ any[s.attemptId]=s; if(s.attemptNo===1) first[s.attemptId]=s; });
+  var F=[], later={}, seen={};
+  data.responses.forEach(function(r){ if(!any[r.attemptId]||isManual((qinfo[r.qid]||{}).answer)) return; var filled=!!String(r.answer==null?'':r.answer).trim(); if(filled) seen[r.qid]=1;
+    if(first[r.attemptId]) F.push({qid:r.qid,ok:!!r.correct,blank:!filled,topic:(qinfo[r.qid]||{}).topic||'未分類'}); else if(r.correct) later[r.qid]=1; });
+  (data.reviews||[]).forEach(function(r){ if(r.sid===p.id&&r.year===y&&r.correct) later[r.qid]=1; });
+  var T={}; F.forEach(function(x){ var t=T[x.topic]||(T[x.topic]={t:x.topic,n:0,ok:0,bl:0}); t.n++; if(x.ok) t.ok++; if(x.blank) t.bl++; });
+  var topics=Object.keys(T).map(function(k){return T[k];}).sort(function(a,b){return b.ok/b.n-a.ok/a.n;});
+  var weeks=uniq(subs.map(function(s){return dayOf(s.time);}).filter(Boolean)).map(function(d){ var q=d.split('-'), o=new Date(+q[0],+q[1]-1,+q[2]); o.setDate(o.getDate()-(o.getDay()+6)%7); return ymd(o); });
+  var redo=[], rs={}; F.forEach(function(x){ if(!x.ok&&!later[x.qid]&&!rs[x.qid]){ rs[x.qid]=1; redo.push(x); } });
+  var f=(fb||[]).filter(function(x){return x.name===p.name;})[0], off=f&&f.a.q19||{};
+  return {p:p,y:y,subs:Object.keys(first).map(function(k){return first[k];}),F:F,done:F.filter(function(x){return !x.blank;}).length,ok:F.filter(function(x){return x.ok;}).length,
+    min:Math.round(subs.reduce(function(a,s){return a+(+s.usedSec||0);},0)/60),weeks:uniq(weeks).length,topics:topics,weak:topics.filter(function(t){return t.n>=8;}).slice(-2).reverse(),redo:redo,seen:seen,off:off,say:f?f.a:{},stay:Number(p.grade)===7||Number(p.grade)===8};
+}
+function yrPages(m){
+  var has=function(v){return v!==''&&v!=null;}, o=m.off, e=esc, p=m.p, h='';
+  h+='<section><p class="top">'+e(m.y)+' TRML　年度回顧</p><h1>'+e(p.name)+'</h1><div class="k">'+[[m.subs.length,'份卷子'],[m.done,'題動筆作答'],[m.min,'分鐘'],[m.weeks,'週有練習']].map(function(x){return '<div><b>'+x[0]+'</b><span>'+x[1]+'</span></div>';}).join('')+'</div><p class="s">只算競速和個人賽；時間包含重做。</p>';
+  if(has(o['競速賽'])||has(o['個人賽'])) h+='<h2>正式比賽</h2><p>'+[['競速賽','題'],['個人賽','分']].filter(function(x){return has(o[x[0]]);}).map(function(x){return x[0]+' <b>'+e(o[x[0]])+'</b> '+x[1];}).join('　')+'　<span class="s">自己填的成績</span></p>';
+  if(m.topics.length) h+='<h2>各題型</h2><table><tr><th>題型</th><th>答對的比例</th><th class="n">答對／題數</th><th class="n">其中空白</th></tr>'+m.topics.map(function(t){return '<tr><td>'+e(t.t)+'</td><td class="bar"><svg width="100%" height="11"><rect width="100%" height="11" fill="#e6e6e6"/><rect width="'+Math.round(t.ok/t.n*100)+'%" height="11" fill="#33528f"/></svg></td><td class="n">'+t.ok+' / '+t.n+'</td><td class="n">'+(t.bl||'—')+'</td></tr>';}).join('')+'</table><p class="s">第一次作答，空白算沒答對。競賽題本身就難，答對率比一般考試低是正常的。</p>';
+  else h+='<p>這個年度沒有競速或個人賽的練習紀錄。</p>';
+  var w=[['r8','比賽後，自己寫下最重要的學習'],['r9','下一次想這樣做']].filter(function(x){return String(m.say[x[0]]||'').trim();});
+  if(w.length) h+='<h2>自己寫的</h2>'+w.map(function(x){return '<div class="b"><span class="s">'+x[1]+'</span><br>'+e(m.say[x[0]])+'</div>';}).join('');
+  h+='</section>';
+  if(!m.stay) return h;
+  h+='<section><p class="top">'+e(p.name)+'</p><h1>明年從這裡開始</h1><p>不用整批再做一次。先把當時沒做出來的題弄懂，再換新的題。</p>';
+  if(m.weak.length) h+='<h2>先讀這幾份讀本</h2><table><tr><th>比較弱的題型</th><th>進階專題讀本</th></tr>'+m.weak.map(function(t){return '<tr><td>'+e(t.t)+'（'+t.ok+' / '+t.n+'）</td><td>'+(YR_READ[t.t]||['請老師建議']).join('、')+'</td></tr>';}).join('')+'</table>';
+  var by={}; m.redo.forEach(function(x){ (by[x.topic]=by[x.topic]||[]).push(x); });
+  h+='<h2>該重做的題</h2>'+(m.redo.length?'<p>共 '+m.redo.length+' 題，沒答對之後還沒有做對過。先不看詳解，做對了就打勾。一次挑五題就好。</p><table class="d"><tr><th>題型</th><th>題目</th></tr>'+Object.keys(by).sort(function(a,b){return by[b].length-by[a].length;}).map(function(t){
+    return '<tr><td>'+e(t)+'<br><span class="s">'+by[t].length+' 題</span></td><td>'+by[t].sort(function(a,b){return a.qid<b.qid?1:-1;}).map(function(x){return '<span class="q">□ '+e(qLabel(x.qid).replace(' 第 ',' ').replace(' 題',''))+(x.blank?'<i>空</i>':'')+'</span>';}).join('')+'</td></tr>';}).join('')+'</table><p class="s">標「空」的是當時沒有作答。</p>':'<p>沒有需要重做的題。</p>');
+  var fresh={}; data.questions.forEach(function(q){ var k=String(q.qid).match(/^(\d{4})-([SI])/); if(!k||k[1]===m.y) return; var id=k[1]+(k[2]==='S'?'競速':'個人'), z=fresh[id]||(fresh[id]={y:k[1],k:k[2]==='S'?'競速':'個人',n:0,left:0}); z.n++; if(!m.seen[q.qid]) z.left++; });
+  var nw=Object.keys(fresh).map(function(k){return fresh[k];}).filter(function(z){return z.left===z.n;}), ys=uniq(nw.map(function(z){return z.y;})).sort().reverse();
+  h+='<h2>整份還沒做過的卷</h2>'+(ys.length?'<p>這些先留著，明年拿來計時練習。</p><p>'+ys.map(function(yy){return '<span class="y"><b>'+yy+'</b> '+nw.filter(function(z){return z.y===yy;}).map(function(z){return z.k;}).join('、')+'</span>';}).join('')+'</p>':'<p>題庫裡每一份都做過一些了，計時練習要請老師另外找題。</p>')+'</section>';
+  return h;
+}
+function yrPrint(list){
+  var y=$('fYear').value, w=window.open('','_blank'); if(!w){ $('yrMsg').innerHTML='<span class="err">瀏覽器擋住了新視窗，請允許後再按一次。</span>'; return; }
+  w.document.write('<p style="font-family:sans-serif;padding:2em">整理中…</p>'); $('yrMsg').textContent='整理中…';
+  var go=function(fb,note){
+    w.document.open(); w.document.write('<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>'+esc(y)+' TRML 年度回顧'+(list.length===1?'　'+esc(list[0].name):'')+'</title><style>@page{size:A4;margin:14mm}body{font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;margin:0 auto;max-width:182mm;color:#111;font-size:13.5px;line-height:1.65}section{break-after:page;padding-top:4px}section:last-child{break-after:auto}h1{font-size:25px;margin:0 0 8px}h2{font-size:15.5px;margin:15px 0 4px;break-after:avoid}p{margin:0 0 6px}.top{color:#555;margin:0}.s{color:#555;font-size:12px}.k{display:flex;gap:26px;margin:4px 0 6px}.k b{font-size:25px;display:block;line-height:1.2}.k span{color:#555}td.bar{width:62mm;vertical-align:middle}.y{display:inline-block;margin-right:9mm}table{border-collapse:collapse;width:100%;margin:3px 0 5px}th,td{border:1px solid #aaa;padding:3px 9px;text-align:left;vertical-align:top}th{background:#eee;font-weight:600}td.n,th.n{text-align:right}.d td:first-child{width:24mm}.q{display:inline-block;width:31mm;white-space:nowrap}.q i{font-style:normal;font-size:10.5px;color:#666;margin-left:2px}.b{border:1px solid #888;border-radius:4px;padding:6px 11px;margin:5px 0;break-inside:avoid}tr{break-inside:avoid}@media screen{body{padding:20px}}</style>'+list.map(function(p){return yrPages(yrModel(p,y,fb));}).join('')+'</html>');
+    w.document.close(); w.focus(); $('yrMsg').textContent='已開啟列印頁，共 '+list.length+' 人。'+(note||''); setTimeout(function(){ w.print(); },500); };
+  yrFb().then(function(fb){ go(fb); }).catch(function(){ go([],'心得和正式成績這次沒讀到，可以再按一次。'); });
+}
+function yrRoster(){ var y=$('fYear').value; return data.roster.filter(function(r){return r.year===y&&r.team!=='測試';}); }
+$('btnYrOne').onclick=function(){ var id=$('fStu').value, l=data.roster.filter(function(r){return r.year===$('fYear').value&&r.id===id;}).slice(0,1); if(l.length) yrPrint(l); };
+$('btnYrStay').onclick=function(){ var l=yrRoster().filter(function(r){return Number(r.grade)===7||Number(r.grade)===8;}); if(l.length) yrPrint(l); else $('yrMsg').textContent='這個年度的名單沒有填七、八年級的學生。'; };
+$('btnYrAll').onclick=function(){ yrPrint(yrRoster()); };
+$('btnYrZip').onclick=function(){
+  var y=$('fYear').value, b=this; b.disabled=true; $('yrMsg').textContent='整理中…';
+  var of=function(l){return (l||[]).filter(function(x){return x.year===y;});};
+  yrFb().then(function(fb){
+    var o={kind:'trml-archive',year:y,saved:new Date().toISOString(),roster:yrRoster().map(function(r){return {id:r.id,name:r.name,team:r.team,grade:r.grade};}),sets:data.sets,questions:data.questions.map(function(q){return {qid:q.qid,answer:q.answer,topic:q.topic,zt:q.zt,key:q.key};}),submissions:of(data.submissions),responses:of(data.responses),notes:of(data.notes),reviews:of(data.reviews),errTags:data.errTags||[],feedback:y==='2026'?fb:[]};
+    var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'})); a.download='TRML'+y+'_年度封存_'+ymd(new Date())+'.json'; a.click();
+    $('yrMsg').textContent='已下載：'+o.roster.length+' 人、'+o.submissions.length+' 份交卷、'+o.responses.length+' 筆作答、'+o.feedback.length+' 份心得。';
+  }).catch(function(){ $('yrMsg').innerHTML='<span class="err">心得沒讀到，還沒下載。請再按一次，不要用缺資料的檔案當封存。</span>'; }).then(function(){ b.disabled=false; });
+};
+
 function renderStudent(){
   renderApins(); renderSlAll();
   var sid=$('fStu').value, y=$('fYear').value;
