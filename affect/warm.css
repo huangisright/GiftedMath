@@ -1,0 +1,4 @@
+/* 優心手札的暖色底：跟一線數光的數學頁分開。入口卡片（explore-island 首頁 .yx）用同一組顏色 */
+:root{--paper:#fdf4ec;--card:#fffaf5;--edge:#d3ab98;--edge-soft:#ecd6c9;--orange:#a5492f;--orange-soft:#fbe4d8;--hl:#ffe3b8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#231c19;--card:#2b2320;--edge:#7a5b4e;--edge-soft:#4a3a33;--orange:#f0977b;--orange-soft:#44291f;--hl:#54401f}}
+:root[data-theme="dark"]{--paper:#231c19;--card:#2b2320;--edge:#7a5b4e;--edge-soft:#4a3a33;--orange:#f0977b;--orange-soft:#44291f;--hl:#54401f}
