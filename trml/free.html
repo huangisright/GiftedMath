@@ -104,14 +104,12 @@ function card(q){
     (qsrc(q)?'<img src="'+esc(qsrc(q))+'" alt="'+esc(qname(q.qid))+' 題目">':'')+(q.text?'<div class="qbody">'+esc(q.text)+'</div>':'')+
     '<div class="ans"><input type="text" class="fa" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="答案" aria-label="'+esc(qname(q.qid))+' 答案"><button type="button" class="primary fgo">對答案</button></div>'+
     '<div class="keys">'+['√','π','/','^','(',')',',','-'].map(function(k){return '<button type="button" data-k="'+k+'" aria-label="輸入 '+k+'">'+k+'</button>';}).join('')+'</div>'+
-    '<div class="row">'+(q.hasKey?'<button type="button" class="fh">看提示</button>':'')+'<span class="fm" role="status"></span></div><div class="fk"></div><div class="fs"></div></section>';
+    '<div class="row">'+(q.key?'<button type="button" class="fh">看提示</button>':'')+'<span class="fm" role="status"></span></div><div class="fk"></div><div class="fs"></div></section>';
 }
 function wire(q){
   var el=$('out').querySelector('[data-q="'+q.qid+'"]'), inp=el.querySelector('.fa'), bt=el.querySelector('.fgo'), m=el.querySelector('.fm'), h=el.querySelector('.fh'), usedHint=false;
   Array.prototype.forEach.call(el.querySelectorAll('[data-k]'),function(b){ b.onclick=function(){ if(inp.disabled) return; var s=inp.selectionStart,e=inp.selectionEnd,k=b.getAttribute('data-k'); inp.value=inp.value.slice(0,s)+k+inp.value.slice(e); inp.focus(); inp.setSelectionRange(s+k.length,s+k.length); }; });
-  if(h) h.onclick=function(){ h.disabled=true; m.textContent='讀取中…';
-    call('freeHint',{qid:q.qid}).then(function(d){ if(!d.ok) throw new Error(d.error); usedHint=true; m.textContent=''; h.style.display='none'; el.querySelector('.fk').innerHTML='<div class="keyline">提示：'+esc(d.key||'這一題還沒有寫提示。')+'</div>'; })
-    .catch(function(e){ h.disabled=false; m.innerHTML='<span class="err">'+esc(e.message||'連不上，請再試一次。')+'</span>'; }); };
+  if(h) h.onclick=function(){ usedHint=true; h.style.display='none'; el.querySelector('.fk').innerHTML='<div class="keyline">提示：'+esc(q.key)+'</div>'; };
   function send(){ var a=inp.value.trim(); if(bt.disabled) return; if(!a){ m.textContent='先填答案。'; return; }
     bt.disabled=true; m.textContent='對答案中…';
     call('freeAns',{qid:q.qid,answer:a,hint:usedHint?1:0}).then(function(d){
