@@ -123,7 +123,7 @@ function groupHtml(card,hist,team,name){
 }
 function renderSets(){
   var hist=load(HIST_KEY)||{}, team=$('team').value, name=$('name').value, ready=!!(team&&name);
-  if(!cfg.sets.length){ $('sets').innerHTML='<div class="muted">目前沒有開放的卷子。</div>'; return; }
+  if(!cfg.sets.length){ $('sets').innerHTML='<div class="muted">歷屆試題先收起來，留到明年集訓時計時寫。以前寫過的，到「我的分析」還看得到。</div>'; return; }
   var card=function(i){
     var s=cfg.sets[i], n=hist[s.id+'|'+team+'|'+name];
     var head='<b>'+esc(s.title)+'</b><div class="meta">'+meta(s)+'</div>'+(s.note?'<div class="note">'+esc(s.note)+'</div>':'');

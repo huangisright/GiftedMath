@@ -337,7 +337,7 @@ button.ghost{background:transparent;color:var(--indigo)}
       </div>
       <div class="sheet" id="lgBox">
         <h2>講過的題，後來呢</h2>
-        <div class="sub">講完按一次記錄，之後學生在錯題小複習、不計時練習或重做時再遇到這題，這裡就看得到有沒有做對。學生不用多填任何東西，也看不到這一區。</div>
+        <div class="sub">講完按一次記錄，之後學生在錯題小複習或重做時再遇到這題，這裡就看得到有沒有做對。學生不用多填任何東西，也看不到這一區。</div>
         <div class="row" style="align-items:flex-end"><label class="f" for="lgDay">講解日期<input type="date" id="lgDay"></label><button type="button" id="lgAdd"></button><label class="f" for="lgWin">看多久以內講的<select id="lgWin"><option value="28">4 週</option><option value="0">整個年度</option></select></label></div>
         <div id="lgOut"></div>
       </div>
@@ -938,7 +938,7 @@ function solHistory(q){ solToast('讀取版本中…',0);
     box.onclick=function(e){ var t=e.target; if(t===box||t.getAttribute('data-close')) box.remove(); else if(t.getAttribute('data-use')){ box.remove(); solRevert(q,Number(t.getAttribute('data-use'))); } };
   }).catch(function(){ solToast('連不上後端，請確認網路後再試。',7000); }); }
 /* ---------- 講解後追蹤（2026-12-23）：講過的題，錯的人後來有沒有做對 ----------
- * 紀錄存在講解設定的 log：{日期:{full:[題號],brief:[題號]}}。「後來」＝講解日期之後的小複習、不計時練習、第二次以後的作答。 */
+ * 紀錄存在講解設定的 log：{日期:{full:[題號],brief:[題號]}}。「後來」＝講解日期之後的小複習、第二次以後的作答。 */
 function lgCompute(y,win){
   var log=jget('trml-lec-log',{}), wrong={}, ev={}, when={}, ids={}, min=win?ymd(new Date(Date.now()-win*864e5)):'';
   data.roster.forEach(function(r){ if(r.year===y&&r.team!=='測試') ids[r.id]=1; });
@@ -1813,7 +1813,8 @@ $('yoSet').onclick=function(){
 };
 function prLine(sid){ var l=(data.practice||[]).filter(function(r){return r.sid===sid;}); if(!l.length) return '';
   var q=uniq(l.map(function(r){return r.qid;})), ok=uniq(l.filter(function(r){return r.correct;}).map(function(r){return r.qid;})), hi=uniq(l.filter(function(r){return r.hint;}).map(function(r){return r.qid;}));
-  return '<div class="sub">不計時練習：做了 '+q.length+' 題，做對 '+ok.length+' 題，看過提示 '+hi.length+' 題；最近一次 '+esc(String(l[l.length-1].time).slice(0,10))+'。不列入下面的統計。</div>'; }
+var NM={r:'餘數',m:'面積與相似',c:'圓'}, by={}; q.forEach(function(x){ var t=NM[(x.match(/^ap-([a-z]+)/)||[])[1]]||'其他', o=by[t]||(by[t]={n:0,ok:0}); o.n++; if(ok.indexOf(x)>=0) o.ok++; });
+  return '<div class="sub">主題練習：'+Object.keys(by).map(function(t){return esc(t)+' 做對 '+by[t].ok+'／做過 '+by[t].n;}).join('、')+'；看過提示 '+hi.length+' 題；最近一次 '+esc(String(l[l.length-1].time).slice(0,10))+'。不列入下面的統計。</div>'; }
 
 function renderStudent(){
   yoInit();

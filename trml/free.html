@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>TRML 不計時練習</title>
+<title>TRML 主題練習</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,7 +11,13 @@
 <link rel="stylesheet" href="style.css?v=20261112a">
 <style>
 .fq{border-top:1px solid var(--line);padding-top:16px;display:flex;flex-direction:column;gap:12px}
-.fq img{max-width:100%;height:auto;background:#fff;border-radius:2px;display:block}
+.fq img{max-width:min(100%,380px);max-height:320px;width:auto;height:auto;background:#fff;border-radius:2px;display:block}
+.fq .q{font-size:1.1rem;line-height:1.9}.fq sup{line-height:0}
+.sol{padding:10px 12px;border:1px solid var(--line);border-radius:4px;line-height:1.85}
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.themes button{text-align:left;display:flex;flex-direction:column;gap:2px;padding:12px 14px}
+.themes button[aria-pressed="true"]{border-color:var(--indigo);background:var(--indigo-soft)}
+.step h2{margin:0;font-size:1.15rem}
 .fq .ans{flex-wrap:wrap}.fq .ans input{flex:1 1 180px;min-width:0}
 .keyline{border-left:4px solid var(--indigo);padding:8px 12px;border-radius:3px;background:var(--indigo-soft)}
 #login input[type="password"]{font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink)}
@@ -24,8 +30,8 @@
   <a class="back" href="./">← 回首頁</a>
   <div class="stack" style="gap:6px">
     <div class="eyebrow">TRML 國中數學競賽・平常練</div>
-    <h1>不計時練習</h1>
-    <div class="muted">一次 3 題，慢慢想，錯了可以再答。卡住可以看提示；答對或答錯兩次以後，可以看詳解。這裡的紀錄不算進競速和個人賽的成績。</div>
+    <h1>主題練習</h1>
+    <div class="muted">一次練一個主題，由淺到深分三步，不計時。錯了可以再答，卡住可以看提示；答對或答錯兩次以後，會出現解法。做過的題會記住，下次可以接著做。</div>
   </div>
   <div class="sheet stack" id="login">
     <div class="row">
@@ -47,10 +53,9 @@ var C=window.TRML_CONFIG||{}, API=C.apiUrl||'', GAS=C.gasUrl||API, IMG=C.imgBase
 var $=function(id){return document.getElementById(id);};
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function load(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null;}catch(e){return null;}}
-function solUrl(s){ s=String(s||''); if(!s) return ''; if(s.indexOf('ov:')===0){ var p=s.split(':'); return 'https://drive.google.com/thumbnail?id='+p[1]+'&sz=w1600&v='+(p[2]||1); } return /^(data:|https?:)/.test(s)?s:ROOT+s; }
-function qsrc(q){ var f=q.img||(q.text?'':q.qid+'.png'); return !f?'':/^(https?:|data:|\/)/.test(f)?f:IMG+f; }
-function qname(id){ var m=/^(\d{4})-([SI])0*(\d+)$/.exec(id); return m?m[1]+' '+(m[2]==='S'?'競速':'個人')+'第 '+m[3]+' 題':id; }
-var teams=[], AUTH=null, ITEMS=[], src='redo', topic='', cur=[];
+// 題目裡的次方寫成 x^{2}；單獨一個英文字母用斜體（ABCD 這類頂點也是）
+function tex(t){ return esc(t).replace(/\^\{([^}]*)\}/g,'<sup>$1</sup>').replace(/(<\/?sup>)|(^|[^A-Za-z&])([A-Za-z]{1,4})(?![A-Za-z;])/g,function(m,g,p,w){ return g?g:p+'<i>'+w+'</i>'; }); }
+var teams=[], AUTH=null, ITEMS=[], topic='';
 function fillNames(sel){ var t=teams.filter(function(x){return x.team===$('team').value;})[0];
   $('name').innerHTML='<option value="">選姓名</option>'+(t?t.members.map(function(n){return '<option>'+esc(n)+'</option>';}).join(''):''); if(sel) $('name').value=sel; }
 if(!API){ $('msg').textContent='還沒接上題庫。'; return; }
@@ -73,52 +78,43 @@ function go(){
     $('go').disabled=false;
     if(!d.ok){ AUTH=null; $('msg').innerHTML='<span class="err">'+esc(d.error||'讀取失敗')+'</span>'; return; }
     $('msg').textContent=d.me.name+'・'+d.me.team; ITEMS=d.items; topic='';
-    src=left('redo').length?'redo':'new'; pick(); draw();
+    if(!ITEMS.length){ $('out').innerHTML='<div class="sheet">題目還在準備，過幾天再來看。</div>'; return; }
+    draw();
   }).catch(function(){ $('go').disabled=false; $('msg').innerHTML='<span class="err">連不上題庫，請確認網路後再試。</span>'; });
 }
-function of(s){ return ITEMS.filter(function(x){return x.src===s;}); }
-function left(s,t){ return of(s).filter(function(x){return !x.done&&(!t||x.topic===t);}); }
-function pick(){
-  var old=cur.map(function(x){return x.qid;}), L=left(src,topic).map(function(x){ return {x:x,k:(old.indexOf(x.qid)>=0?2:0)+Math.random()}; });
-  L.sort(function(a,b){return a.k-b.k;}); cur=L.slice(0,3).map(function(o){return o.x;});
-}
+var ORDER=['餘數','面積與相似','圓'];
+function of(t){ return ITEMS.filter(function(x){return x.topic===t;}); }
+function themes(){ var l=[]; ITEMS.forEach(function(x){ if(l.indexOf(x.topic)<0) l.push(x.topic); }); return l.sort(function(a,b){ return (ORDER.indexOf(a)+99)%99-(ORDER.indexOf(b)+99)%99; }); }
+function tally(){ Array.prototype.forEach.call($('out').querySelectorAll('[data-t]'),function(b){ var L=of(b.getAttribute('data-t')); b.querySelector('span').textContent='做對 '+L.filter(function(x){return x.done;}).length+'／'+L.length; }); }
 function draw(){
-  var n1=left('redo').length, n2=left('new').length, tp={};
-  left(src).forEach(function(x){ tp[x.topic]=(tp[x.topic]||0)+1; });
-  if(topic&&!tp[topic]) tp[topic]=0;
-  $('out').innerHTML='<div class="sheet stack"><div class="tabs" role="group" aria-label="練哪一種題目">'+
-      '<button type="button" data-s="redo" aria-pressed="'+(src==='redo')+'">以前沒做對的（剩 '+n1+' 題）</button>'+
-      '<button type="button" data-s="new" aria-pressed="'+(src==='new')+'">沒寫過的（剩 '+n2+' 題）</button></div>'+
-    '<div class="row"><label class="f" for="tp">題型<select id="tp"><option value="">全部</option>'+Object.keys(tp).sort(function(a,b){return tp[b]-tp[a];}).map(function(t){return '<option value="'+esc(t)+'"'+(t===topic?' selected':'')+'>'+esc(t)+'（'+tp[t]+'）</option>';}).join('')+'</select></label>'+
-      '<button type="button" id="next">換 3 題</button></div>'+
-    (cur.length?cur.map(card).join(''):'<div>'+(topic?'這個題型的題目都做對了，換一個題型。':src==='redo'?'以前沒做對的題目都做對了。可以改做「沒寫過的」。':'這裡的題目都做完了。')+'</div>')+
-    (cur.length?'<div class="row" style="border-top:1px solid var(--line);padding-top:16px"><button type="button" class="primary" id="next2">換 3 題</button></div>':'')+'</div>';
-  Array.prototype.forEach.call($('out').querySelectorAll('[data-s]'),function(b){ b.onclick=function(){ src=b.getAttribute('data-s'); topic=''; pick(); draw(); }; });
-  $('tp').onchange=function(){ topic=this.value; pick(); draw(); };
-  $('next').onclick=function(){ pick(); draw(); };
-  if($('next2')) $('next2').onclick=function(){ pick(); draw(); $('out').scrollIntoView(); };
-  cur.forEach(wire);
+  $('out').innerHTML='<div class="sheet stack"><div class="themes" role="group" aria-label="選主題">'+themes().map(function(t){ return '<button type="button" data-t="'+esc(t)+'" aria-pressed="'+(t===topic)+'"><b>'+esc(t)+'</b><span class="muted"></span></button>'; }).join('')+'</div>'+(topic?'':'<div class="muted">先選一個主題。</div>')+'</div>'+
+    [1,2,3].map(function(n){ var L=of(topic).filter(function(x){return x.step===n;}); if(!L.length) return '';
+      return '<div class="sheet stack step"><h2>第'+'一二三'.charAt(n-1)+'步　'+esc(L[0].stepName)+'</h2>'+L.map(card).join('')+'</div>'; }).join('');
+  tally();
+  Array.prototype.forEach.call($('out').querySelectorAll('[data-t]'),function(b){ b.onclick=function(){ topic=b.getAttribute('data-t'); draw(); }; });
+  of(topic).forEach(wire);
 }
+function num(q){ return of(q.topic).indexOf(q)+1; }
+function solHtml(t){ return t?'<details'+'><summary style="cursor:pointer;color:var(--indigo);font-weight:700">看解法</summary><div class="sol">'+tex(t)+'</div></details>':''; }
 function card(q){
-  return '<section class="fq" data-q="'+esc(q.qid)+'"><div class="row"><b>'+esc(qname(q.qid))+'</b><span class="badge">'+esc(q.topic)+'</span></div>'+
-    (qsrc(q)?'<img src="'+esc(qsrc(q))+'" alt="'+esc(qname(q.qid))+' 題目">':'')+(q.text?'<div class="qbody">'+esc(q.text)+'</div>':'')+
-    '<div class="ans"><input type="text" class="fa" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="答案" aria-label="'+esc(qname(q.qid))+' 答案"><button type="button" class="primary fgo">對答案</button></div>'+
-    '<div class="keys">'+['√','π','/','^','(',')',',','-'].map(function(k){return '<button type="button" data-k="'+k+'" aria-label="輸入 '+k+'">'+k+'</button>';}).join('')+'</div>'+
-    '<div class="row">'+(q.key?'<button type="button" class="fh">看提示</button>':'')+'<span class="fm" role="status"></span></div><div class="fk"></div><div class="fs"></div></section>';
+  return '<section class="fq" data-q="'+esc(q.qid)+'"><div class="row"><b>第 '+num(q)+' 題</b>'+(q.grade==='9'?'<span class="badge">會用到九年級的內容</span>':q.grade==='8'?'<span class="badge">會用到八年級的內容</span>':'')+'</div>'+
+    '<div class="q">'+tex(q.text)+'</div>'+(q.img?'<img src="'+esc(IMG+q.img)+'" alt="第 '+num(q)+' 題的圖（示意圖）">':'')+
+    '<div class="ans"><input type="text" class="fa" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="答案" aria-label="第 '+num(q)+' 題答案" value="'+esc(q.last)+'"'+(q.done?' disabled':'')+'><button type="button" class="primary fgo"'+(q.done?' disabled':'')+'>對答案</button></div>'+
+    (q.done?'':'<div class="keys">'+['√','π','/','-','(',')'].map(function(k){return '<button type="button" data-k="'+k+'" aria-label="輸入 '+k+'">'+k+'</button>';}).join('')+'</div>')+
+    '<div class="row">'+(q.hint&&!q.done?'<button type="button" class="fh">看提示</button>':'')+'<span class="fm" role="status">'+(q.done?'<span class="mark-ok">○ 答對了</span>':q.bad?'<span class="mark-no">× 上次不對</span>，再想一次。':'')+'</span></div><div class="fk"></div><div class="fs">'+solHtml(q.sol)+'</div></section>';
 }
 function wire(q){
   var el=$('out').querySelector('[data-q="'+q.qid+'"]'), inp=el.querySelector('.fa'), bt=el.querySelector('.fgo'), m=el.querySelector('.fm'), h=el.querySelector('.fh'), usedHint=false;
   Array.prototype.forEach.call(el.querySelectorAll('[data-k]'),function(b){ b.onclick=function(){ if(inp.disabled) return; var s=inp.selectionStart,e=inp.selectionEnd,k=b.getAttribute('data-k'); inp.value=inp.value.slice(0,s)+k+inp.value.slice(e); inp.focus(); inp.setSelectionRange(s+k.length,s+k.length); }; });
-  if(h) h.onclick=function(){ usedHint=true; h.style.display='none'; el.querySelector('.fk').innerHTML='<div class="keyline">提示：'+esc(q.key)+'</div>'; };
+  if(h) h.onclick=function(){ usedHint=true; h.style.display='none'; el.querySelector('.fk').innerHTML='<div class="keyline">提示：'+tex(q.hint)+'</div>'; };
   function send(){ var a=inp.value.trim(); if(bt.disabled) return; if(!a){ m.textContent='先填答案。'; return; }
     bt.disabled=true; m.textContent='對答案中…';
     call('freeAns',{qid:q.qid,answer:a,hint:usedHint?1:0}).then(function(d){
       bt.disabled=false; if(!d.ok) throw new Error(d.error);
-      q.tried++;
-      if(d.correct){ q.done=true; inp.disabled=true; bt.disabled=true; m.innerHTML='<span class="mark-ok">○ 答對了</span>'; }
-      else m.innerHTML='<span class="mark-no">× 不對</span>，'+(d.sol?'可以再想，也可以看詳解。':'再想一次。');
-      var s=el.querySelector('.fs'); if(d.sol&&!s.innerHTML){ s.innerHTML='<details><summary style="cursor:pointer;color:var(--indigo);font-weight:700">看詳解</summary></details>';
-        s.firstChild.addEventListener('toggle',function(){ if(this.open&&!this.querySelector('img')){ var g=new Image(); g.alt=qname(q.qid)+' 詳解'; g.src=solUrl(d.sol); this.appendChild(g); } }); }
+      q.last=a; if(d.sol) q.sol=d.sol;
+      if(d.correct){ q.done=true; inp.disabled=true; bt.disabled=true; m.innerHTML='<span class="mark-ok">○ 答對了</span>'; tally(); }
+      else { q.bad=d.wrong; m.innerHTML='<span class="mark-no">× 不對</span>，'+(d.sol?'可以再想，也可以看解法。':'再想一次。'); }
+      var s=el.querySelector('.fs'); if(d.sol&&!s.innerHTML) s.innerHTML=solHtml(d.sol);
     }).catch(function(e){ bt.disabled=false; m.innerHTML='<span class="err">'+esc(/fetch|JSON/i.test(e.message)?'連不上，請再試一次。':e.message)+'</span>'; }); }
   bt.onclick=send; inp.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.isComposing) send(); });
 }
