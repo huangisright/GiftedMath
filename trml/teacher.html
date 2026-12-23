@@ -245,6 +245,14 @@ button.ghost{background:transparent;color:var(--indigo)}
         <details style="margin-top:8px"><summary style="cursor:pointer">年度封存（下載到自己的電腦）</summary>
           <div class="sub">把這個年度的名單、作答、回饋和心得存成一個檔案，換年度前留底。檔案裡有學生姓名，請存在自己的電腦，不要傳給學生。密碼和代碼不會放進去。</div>
           <div class="row"><button type="button" id="btnYrZip" class="ghost">下載封存檔</button></div></details>
+        <details style="margin-top:8px" id="yoBox" hidden><summary style="cursor:pointer">開新年度（貼上新名單、切換年度）</summary>
+          <div class="sub">一行一位學生：隊伍、姓名、年級、隊伍代碼，用空格或 Tab 隔開（可以從試算表直接複製貼上）。續留的學生會接回原本的紀錄、分析密碼和 Google 帳號；去年的資料都不會動。寫入名單和切換年度是兩個動作，寫好名單不會馬上影響學生。</div>
+          <div class="row" style="align-items:flex-end"><label class="f">新年度<input type="text" id="yoY" inputmode="numeric" maxlength="4" style="width:6em"></label></div>
+          <textarea id="yoTxt" rows="6" aria-label="新年度名單" placeholder="1 王小明 9 1234" style="width:100%;margin-top:6px"></textarea>
+          <div class="row"><button type="button" id="yoGo">先看對照</button></div>
+          <div id="yoOut"></div>
+          <div class="row" style="margin-top:10px;align-items:flex-end"><label class="f">學生看到的年度<select id="yoSel"></select></label><button type="button" class="ghost" id="yoSet">切換</button></div>
+          <div class="sub" id="yoMsg" role="status"></div></details>
         <div class="sub" id="yrMsg" role="status"></div>
       </div>
       <div class="sheet" id="stuHead"></div>
@@ -1680,6 +1688,7 @@ function yrModel(p,y,fb){
   data.responses.forEach(function(r){ if(!any[r.attemptId]||isManual((qinfo[r.qid]||{}).answer)) return; var filled=!!String(r.answer==null?'':r.answer).trim(); if(filled) seen[r.qid]=1;
     if(first[r.attemptId]) F.push({qid:r.qid,ok:!!r.correct,blank:!filled,topic:(qinfo[r.qid]||{}).topic||'未分類'}); else if(r.correct) later[r.qid]=1; });
   (data.reviews||[]).forEach(function(r){ if(r.sid===p.id&&r.year===y&&r.correct) later[r.qid]=1; });
+  (data.practice||[]).forEach(function(r){ if(r.sid===p.id&&r.correct) later[r.qid]=1; });
   var T={}; F.forEach(function(x){ var t=T[x.topic]||(T[x.topic]={t:x.topic,n:0,ok:0,bl:0}); t.n++; if(x.ok) t.ok++; if(x.blank) t.bl++; });
   var topics=Object.keys(T).map(function(k){return T[k];}).sort(function(a,b){return b.ok/b.n-a.ok/a.n;});
   var weeks=uniq(subs.map(function(s){return dayOf(s.time);}).filter(Boolean)).map(function(d){ var q=d.split('-'), o=new Date(+q[0],+q[1]-1,+q[2]); o.setDate(o.getDate()-(o.getDay()+6)%7); return ymd(o); });
@@ -1724,13 +1733,50 @@ $('btnYrZip').onclick=function(){
   var y=$('fYear').value, b=this; b.disabled=true; $('yrMsg').textContent='整理中…';
   var of=function(l){return (l||[]).filter(function(x){return x.year===y;});};
   yrFb().then(function(fb){
-    var o={kind:'trml-archive',year:y,saved:new Date().toISOString(),roster:yrRoster().map(function(r){return {id:r.id,name:r.name,team:r.team,grade:r.grade};}),sets:data.sets,questions:data.questions.map(function(q){return {qid:q.qid,answer:q.answer,topic:q.topic,zt:q.zt,key:q.key};}),submissions:of(data.submissions),responses:of(data.responses),notes:of(data.notes),reviews:of(data.reviews),errTags:data.errTags||[],feedback:y==='2026'?fb:[]};
+    var o={kind:'trml-archive',year:y,saved:new Date().toISOString(),roster:yrRoster().map(function(r){return {id:r.id,name:r.name,team:r.team,grade:r.grade};}),sets:data.sets,questions:data.questions.map(function(q){return {qid:q.qid,answer:q.answer,topic:q.topic,zt:q.zt,key:q.key};}),submissions:of(data.submissions),responses:of(data.responses),notes:of(data.notes),reviews:of(data.reviews),practice:of(data.practice),errTags:data.errTags||[],feedback:y==='2026'?fb:[]};
     var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'})); a.download='TRML'+y+'_年度封存_'+ymd(new Date())+'.json'; a.click();
     $('yrMsg').textContent='已下載：'+o.roster.length+' 人、'+o.submissions.length+' 份交卷、'+o.responses.length+' 筆作答、'+o.feedback.length+' 份心得。';
   }).catch(function(){ $('yrMsg').innerHTML='<span class="err">心得沒讀到，還沒下載。請再按一次，不要用缺資料的檔案當封存。</span>'; }).then(function(){ b.disabled=false; });
 };
 
+/* ---------- 開新年度（2026-12-23）：貼名單→對照續留→寫入 roster；切換年度另外按 ---------- */
+var YO=null;
+function yoYears(){ var l=uniq(data.roster.map(function(r){return r.year;})).sort(); $('yoSel').innerHTML=l.map(function(y){return '<option'+(y===data.year?' selected':'')+'>'+esc(y)+'</option>';}).join(''); }
+function yoInit(){ var ad=data.me&&data.me.role==='admin'; $('yoBox').hidden=!ad; if(!ad) return; yoYears(); if(!$('yoY').value) $('yoY').value=String(Number(data.year)+1); }
+function yoPost(b){ b.key=tkey(); return postJ((window.TRML_CONFIG||{}).gasUrl||API,b).then(function(d){ if(!d.ok) throw new Error(d.error||'沒有完成'); return d; }); }
+function yoErr(e){ $('yoMsg').innerHTML='<span class="err">'+esc(e.message||'連不上，請再試一次')+'</span>'; }
+function yoOld(name){ var o={}; data.roster.forEach(function(r){ if(r.team!=='測試'&&r.name===name&&(!o[r.id]||o[r.id].year<r.year)) o[r.id]=r; }); return Object.keys(o).map(function(k){return o[k];}); }
+$('yoGo').onclick=function(){
+  var bad=[]; YO=null; $('yoMsg').textContent='';
+  var rows=$('yoTxt').value.split(/\n/).map(function(l){return l.trim();}).filter(Boolean).map(function(l){ var a=l.split(/[\s,，、]+/); if(a.length<2||(a[2]&&!/^[789]$/.test(a[2]))) bad.push(l); return {team:a[0],name:a[1]||'',grade:a[2]||'',pin:a[3]||''}; });
+  if(!rows.length||bad.length){ $('yoOut').innerHTML='<div class="err">'+(rows.length?'這幾行看不懂，請寫成「隊伍 姓名 年級 代碼」：'+bad.slice(0,4).map(esc).join('；'):'還沒有貼名單。')+'</div>'; return; }
+  YO=rows; var ny=Number($('yoY').value);
+  $('yoOut').innerHTML='<div class="tbl-wrap"><table><tr><th>隊伍</th><th>姓名</th><th>年級</th><th>代碼</th><th>接續哪一位</th></tr>'+rows.map(function(r,i){
+    var old=yoOld(r.name), fit=old.filter(function(o){return !r.grade||!o.grade||Number(o.grade)+(ny-Number(o.year))===Number(r.grade);}), one=fit.length===1?fit[0].id:'';
+    return '<tr><td>'+esc(r.team)+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.grade||'–')+'</td><td>'+(r.pin?esc(r.pin):'<span class="err">沒有代碼</span>')+'</td><td>'+(old.length?'<select data-i="'+i+'" aria-label="'+esc(r.name)+' 接續哪一位"><option value="">新學生（同名不同人）</option>'+old.map(function(o){return '<option value="'+esc(o.id)+'"'+(o.id===one?' selected':'')+'>'+esc(o.year+' 第 '+o.team+' 隊 '+o.name+(o.grade?'（'+o.grade+' 年級）':''))+'</option>';}).join('')+'</select>'+(one?'':' <span class="err">年級對不上，請自己選</span>'):'新學生')+'</td></tr>';
+  }).join('')+'</table></div><div class="row"><button type="button" id="yoWrite">寫入名單</button><span class="sub">先檢查一次再寫入；寫入後學生看到的年度還是 '+esc(data.year)+'。</span></div>';
+  $('yoWrite').onclick=yoWrite;
+};
+function yoWrite(){
+  var y=$('yoY').value.trim(), bt=$('yoWrite'); bt.disabled=true; $('yoMsg').textContent='檢查中…';
+  Array.prototype.forEach.call($('yoOut').querySelectorAll('select[data-i]'),function(s){ YO[+s.getAttribute('data-i')].id=s.value; });
+  yoPost({action:'yearOpen',dry:1,year:y,rows:YO}).then(function(d){
+    if(!confirm('要把 '+y+' 年度的 '+d.n+' 位學生寫進名單嗎？其中 '+d.stay+' 位接續原本的紀錄，'+(d.n-d.stay)+' 位是新學生。')){ $('yoMsg').textContent='沒有寫入。'; return; }
+    $('yoMsg').textContent='寫入中…';
+    return yoPost({action:'yearOpen',year:y,rows:YO}).then(function(r){ $('yoSel').insertAdjacentHTML('beforeend','<option>'+esc(y)+'</option>'); $('yoOut').innerHTML=''; $('yoMsg').textContent='已寫入 '+r.n+' 位。學生現在看到的還是 '+r.year+'；準備好了再切換年度。重新整理這一頁就看得到新名單。'; });
+  }).catch(yoErr).then(function(){ bt.disabled=false; });
+}
+$('yoSet').onclick=function(){
+  var y=$('yoSel').value, b=this; if(y===data.year){ $('yoMsg').textContent='現在就是 '+y+' 年度。'; return; }
+  if(!confirm('要把學生看到的年度從 '+data.year+' 換成 '+y+' 嗎？換了以後，學生頁的隊伍和姓名會變成 '+y+' 年度的名單。之後可以再換回來。')) return;
+  b.disabled=true; yoPost({action:'yearSet',year:y}).then(function(d){ data.year=d.year; $('yoMsg').textContent='已切換到 '+d.year+' 年度（原本是 '+d.from+'）。'; }).catch(yoErr).then(function(){ b.disabled=false; });
+};
+function prLine(sid){ var l=(data.practice||[]).filter(function(r){return r.sid===sid;}); if(!l.length) return '';
+  var q=uniq(l.map(function(r){return r.qid;})), ok=uniq(l.filter(function(r){return r.correct;}).map(function(r){return r.qid;})), hi=uniq(l.filter(function(r){return r.hint;}).map(function(r){return r.qid;}));
+  return '<div class="sub">不計時練習：做了 '+q.length+' 題，做對 '+ok.length+' 題，看過提示 '+hi.length+' 題；最近一次 '+esc(String(l[l.length-1].time).slice(0,10))+'。不列入下面的統計。</div>'; }
+
 function renderStudent(){
+  yoInit();
   renderApins(); renderSlAll();
   var sid=$('fStu').value, y=$('fYear').value;
   if(!sid){ $('stuHead').innerHTML='<span class="muted">這個年度的名單是空的。</span>'; $('stuOut').innerHTML=''; return; }
@@ -1754,7 +1800,7 @@ function renderStudent(){
     var z=(qinfo[r.qid]||{}).zt; if(z){ var w=zts[z]||(zts[z]={n:0,ok:0,sec:0}); w.n++; if(r.correct) w.ok++; w.sec+=r.seconds; }
     if(r.kind==='競速'){sp.n++;sp.sec+=r.seconds;}
   });
-  $('stuHead').innerHTML='<h2>'+esc(me.name||sid)+'</h2><div class="sub">學生編號 '+esc(sid)+'・'+esc(uniq(yearsIn).join('、'))+'。題型比較的是 '+esc(me.year)+' 年度所有人的第一次作答。</div>';
+  $('stuHead').innerHTML='<h2>'+esc(me.name||sid)+'</h2><div class="sub">學生編號 '+esc(sid)+'・'+esc(uniq(yearsIn).join('、'))+'。題型比較的是 '+esc(me.year)+' 年度所有人的第一次作答。</div>'+prLine(sid);
   var myN={}; (data.notes||[]).forEach(function(n){ if(n.sid===sid) myN[n.qid]={diff:n.diff,stuck:n.stuck,text:n.text,nphotos:n.photos.length,time:n.time}; });
   TRMLProfile.render($('stuOut'),{me:me,subs:subs,resps:resps,qinfo:qi,notes:myN,cls:{year:me.year,topics:topics,zts:zts,speedSec:sp.n?sp.sec/sp.n:null}},{imgBase:IMG,teacher:true});
 }

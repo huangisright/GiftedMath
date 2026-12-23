@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TRML 不計時練習</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css?v=20261112a">
+<style>
+.fq{border-top:1px solid var(--line);padding-top:16px;display:flex;flex-direction:column;gap:12px}
+.fq img{max-width:100%;height:auto;background:#fff;border-radius:2px;display:block}
+.fq .ans{flex-wrap:wrap}.fq .ans input{flex:1 1 180px;min-width:0}
+.keyline{border-left:4px solid var(--indigo);padding:8px 12px;border-radius:3px;background:var(--indigo-soft)}
+#login input[type="password"]{font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabs button[aria-pressed="true"]{background:var(--indigo-soft);border-color:var(--indigo);color:var(--indigo);font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap stack">
+  <a class="back" href="./">← 回首頁</a>
+  <div class="stack" style="gap:6px">
+    <div class="eyebrow">TRML 國中數學競賽・平常練</div>
+    <h1>不計時練習</h1>
+    <div class="muted">一次 3 題，慢慢想，錯了可以再答。卡住可以看提示；答對或答錯兩次以後，可以看詳解。這裡的紀錄不算進競速和個人賽的成績。</div>
+  </div>
+  <div class="sheet stack" id="login">
+    <div class="row">
+      <label class="f" for="team">隊伍<select id="team"></select></label>
+      <label class="f" for="name">姓名<select id="name"></select></label>
+      <label class="f" for="pin">分析密碼<input type="password" id="pin" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="4 碼數字"></label>
+    </div>
+    <div class="row"><button class="primary" id="go">開始</button><span id="msg" class="muted" role="status"></span></div>
+  </div>
+  <div id="out" class="stack"></div>
+</div>
+<script src="config.js"></script>
+<script src="gauth.js?v=20261210a"></script>
+<script src="note.js?v=20261119a"></script>
+<script>
+(function(){
+'use strict';
+var C=window.TRML_CONFIG||{}, API=C.apiUrl||'', GAS=C.gasUrl||API, IMG=C.imgBase||'img/', ROOT=IMG.replace(/img\/$/,'');
+var $=function(id){return document.getElementById(id);};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function load(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null;}catch(e){return null;}}
+function solUrl(s){ s=String(s||''); if(!s) return ''; if(s.indexOf('ov:')===0){ var p=s.split(':'); return 'https://drive.google.com/thumbnail?id='+p[1]+'&sz=w1600&v='+(p[2]||1); } return /^(data:|https?:)/.test(s)?s:ROOT+s; }
+function qsrc(q){ var f=q.img||(q.text?'':q.qid+'.png'); return !f?'':/^(https?:|data:|\/)/.test(f)?f:IMG+f; }
+function qname(id){ var m=/^(\d{4})-([SI])0*(\d+)$/.exec(id); return m?m[1]+' '+(m[2]==='S'?'競速':'個人')+'第 '+m[3]+' 題':id; }
+var teams=[], AUTH=null, ITEMS=[], src='redo', topic='', cur=[];
+function fillNames(sel){ var t=teams.filter(function(x){return x.team===$('team').value;})[0];
+  $('name').innerHTML='<option value="">選姓名</option>'+(t?t.members.map(function(n){return '<option>'+esc(n)+'</option>';}).join(''):''); if(sel) $('name').value=sel; }
+if(!API){ $('msg').textContent='還沒接上題庫。'; return; }
+fetch(API+'?action=init').then(function(r){return r.json();}).then(function(d){
+  if(!d.ok) throw new Error(d.error);
+  teams=d.teams; var who=load('trml-who')||{};
+  $('team').innerHTML='<option value="">選隊伍</option>'+teams.map(function(t){return '<option>'+esc(t.team)+'</option>';}).join('');
+  if(who.team) $('team').value=who.team; fillNames(who.name);
+  $('team').onchange=function(){ fillNames(); $('pin').value=''; reset(); };
+  $('name').onchange=function(){ $('pin').value=''; reset(); };
+}).catch(function(e){ $('msg').innerHTML='<span class="err">讀不到名單：'+esc(e.message)+'</span>'; });
+function reset(){ AUTH=null; $('out').innerHTML=''; }
+function call(action,more){ var b={action:action,team:AUTH.team,name:AUTH.name,apin:AUTH.apin}; for(var k in more||{}) b[k]=more[k]; return postJ(GAS,b); }
+function go(){
+  var a={team:$('team').value,name:$('name').value,apin:$('pin').value.trim()};
+  if(!a.team||!a.name){ $('msg').textContent='先選隊伍和姓名。'; return; }
+  if(!a.apin){ $('msg').textContent='請輸入分析密碼。'; return; }
+  AUTH=a; $('msg').textContent='讀取中…'; $('go').disabled=true;
+  call('free').then(function(d){
+    $('go').disabled=false;
+    if(!d.ok){ AUTH=null; $('msg').innerHTML='<span class="err">'+esc(d.error||'讀取失敗')+'</span>'; return; }
+    $('msg').textContent=d.me.name+'・'+d.me.team; ITEMS=d.items; topic='';
+    src=left('redo').length?'redo':'new'; pick(); draw();
+  }).catch(function(){ $('go').disabled=false; $('msg').innerHTML='<span class="err">連不上題庫，請確認網路後再試。</span>'; });
+}
+function of(s){ return ITEMS.filter(function(x){return x.src===s;}); }
+function left(s,t){ return of(s).filter(function(x){return !x.done&&(!t||x.topic===t);}); }
+function pick(){
+  var old=cur.map(function(x){return x.qid;}), L=left(src,topic).map(function(x){ return {x:x,k:(old.indexOf(x.qid)>=0?2:0)+Math.random()}; });
+  L.sort(function(a,b){return a.k-b.k;}); cur=L.slice(0,3).map(function(o){return o.x;});
+}
+function draw(){
+  var n1=left('redo').length, n2=left('new').length, tp={};
+  left(src).forEach(function(x){ tp[x.topic]=(tp[x.topic]||0)+1; });
+  if(topic&&!tp[topic]) tp[topic]=0;
+  $('out').innerHTML='<div class="sheet stack"><div class="tabs" role="group" aria-label="練哪一種題目">'+
+      '<button type="button" data-s="redo" aria-pressed="'+(src==='redo')+'">以前沒做對的（剩 '+n1+' 題）</button>'+
+      '<button type="button" data-s="new" aria-pressed="'+(src==='new')+'">沒寫過的（剩 '+n2+' 題）</button></div>'+
+    '<div class="row"><label class="f" for="tp">題型<select id="tp"><option value="">全部</option>'+Object.keys(tp).sort(function(a,b){return tp[b]-tp[a];}).map(function(t){return '<option value="'+esc(t)+'"'+(t===topic?' selected':'')+'>'+esc(t)+'（'+tp[t]+'）</option>';}).join('')+'</select></label>'+
+      '<button type="button" id="next">換 3 題</button></div>'+
+    (cur.length?cur.map(card).join(''):'<div>'+(topic?'這個題型的題目都做對了，換一個題型。':src==='redo'?'以前沒做對的題目都做對了。可以改做「沒寫過的」。':'這裡的題目都做完了。')+'</div>')+
+    (cur.length?'<div class="row" style="border-top:1px solid var(--line);padding-top:16px"><button type="button" class="primary" id="next2">換 3 題</button></div>':'')+'</div>';
+  Array.prototype.forEach.call($('out').querySelectorAll('[data-s]'),function(b){ b.onclick=function(){ src=b.getAttribute('data-s'); topic=''; pick(); draw(); }; });
+  $('tp').onchange=function(){ topic=this.value; pick(); draw(); };
+  $('next').onclick=function(){ pick(); draw(); };
+  if($('next2')) $('next2').onclick=function(){ pick(); draw(); $('out').scrollIntoView(); };
+  cur.forEach(wire);
+}
+function card(q){
+  return '<section class="fq" data-q="'+esc(q.qid)+'"><div class="row"><b>'+esc(qname(q.qid))+'</b><span class="badge">'+esc(q.topic)+'</span></div>'+
+    (qsrc(q)?'<img src="'+esc(qsrc(q))+'" alt="'+esc(qname(q.qid))+' 題目">':'')+(q.text?'<div class="qbody">'+esc(q.text)+'</div>':'')+
+    '<div class="ans"><input type="text" class="fa" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="答案" aria-label="'+esc(qname(q.qid))+' 答案"><button type="button" class="primary fgo">對答案</button></div>'+
+    '<div class="keys">'+['√','π','/','^','(',')',',','-'].map(function(k){return '<button type="button" data-k="'+k+'" aria-label="輸入 '+k+'">'+k+'</button>';}).join('')+'</div>'+
+    '<div class="row">'+(q.hasKey?'<button type="button" class="fh">看提示</button>':'')+'<span class="fm" role="status"></span></div><div class="fk"></div><div class="fs"></div></section>';
+}
+function wire(q){
+  var el=$('out').querySelector('[data-q="'+q.qid+'"]'), inp=el.querySelector('.fa'), bt=el.querySelector('.fgo'), m=el.querySelector('.fm'), h=el.querySelector('.fh'), usedHint=false;
+  Array.prototype.forEach.call(el.querySelectorAll('[data-k]'),function(b){ b.onclick=function(){ if(inp.disabled) return; var s=inp.selectionStart,e=inp.selectionEnd,k=b.getAttribute('data-k'); inp.value=inp.value.slice(0,s)+k+inp.value.slice(e); inp.focus(); inp.setSelectionRange(s+k.length,s+k.length); }; });
+  if(h) h.onclick=function(){ h.disabled=true; m.textContent='讀取中…';
+    call('freeHint',{qid:q.qid}).then(function(d){ if(!d.ok) throw new Error(d.error); usedHint=true; m.textContent=''; h.style.display='none'; el.querySelector('.fk').innerHTML='<div class="keyline">提示：'+esc(d.key||'這一題還沒有寫提示。')+'</div>'; })
+    .catch(function(e){ h.disabled=false; m.innerHTML='<span class="err">'+esc(e.message||'連不上，請再試一次。')+'</span>'; }); };
+  function send(){ var a=inp.value.trim(); if(bt.disabled) return; if(!a){ m.textContent='先填答案。'; return; }
+    bt.disabled=true; m.textContent='對答案中…';
+    call('freeAns',{qid:q.qid,answer:a,hint:usedHint?1:0}).then(function(d){
+      bt.disabled=false; if(!d.ok) throw new Error(d.error);
+      q.tried++;
+      if(d.correct){ q.done=true; inp.disabled=true; bt.disabled=true; m.innerHTML='<span class="mark-ok">○ 答對了</span>'; }
+      else m.innerHTML='<span class="mark-no">× 不對</span>，'+(d.sol?'可以再想，也可以看詳解。':'再想一次。');
+      var s=el.querySelector('.fs'); if(d.sol&&!s.innerHTML){ s.innerHTML='<details><summary style="cursor:pointer;color:var(--indigo);font-weight:700">看詳解</summary></details>';
+        s.firstChild.addEventListener('toggle',function(){ if(this.open&&!this.querySelector('img')){ var g=new Image(); g.alt=qname(q.qid)+' 詳解'; g.src=solUrl(d.sol); this.appendChild(g); } }); }
+    }).catch(function(e){ bt.disabled=false; m.innerHTML='<span class="err">'+esc(/fetch|JSON/i.test(e.message)?'連不上，請再試一次。':e.message)+'</span>'; }); }
+  bt.onclick=send; inp.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.isComposing) send(); });
+}
+$('go').onclick=go;
+$('pin').addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.isComposing) go(); });
+})();
+</script>
+</body>
+</html>
