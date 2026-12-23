@@ -16,13 +16,15 @@ window.YOUXIN_DRAWER = function (box, API, el) {
   hd.appendChild(el('p', 'small muted', '不綁學期。需要談的時候再開放，那張紙會貼上學生的牆，並標上日期。'));
   sec.appendChild(hd); var grid = el('div', 'drawer'); sec.appendChild(grid); box.appendChild(sec); box.appendChild(logBox);
 
+  var gridS = el('div', 'drawer'), hs = el('div'); hs.appendChild(el('h2', null, '故事')); hs.appendChild(el('p', 'small muted', '數學家遇到為難的事。講到停下來的地方，先讓學生寫，再看後來。約 15 分鐘，可以當主題的開場。'));
+  sec.appendChild(hs); sec.appendChild(gridS);
   Y.topics.forEach(function (t) {
     var c = el('article', 'card dcard' + (t.ev ? ' ev' : ''));
     c.appendChild(el('h3', null, t.title)); c.appendChild(el('p', 'when', t.when)); c.appendChild(el('p', 'small muted', t.note));
     var r = el('div', 'row'), pn = el('div', 'stack'); pn.hidden = true; pn.style.gap = '10px';
     r.appendChild(btn('開放', function () { pn.hidden = !pn.hidden; if (!pn.hidden) panel(t, pn); }, 'primary'));
     var a = el('a', 'btn', t.ev ? '先看題目' : '投影頁'); a.href = t.ev ? t.href + '&try' : t.href.replace(/[?&]s$/, ''); a.target = '_blank'; a.rel = 'noopener'; r.appendChild(a);
-    c.appendChild(r); c.appendChild(pn); grid.appendChild(c);
+    c.appendChild(r); c.appendChild(pn); (t.story ? gridS : grid).appendChild(c);
   });
 
   function panel(t, pn) {

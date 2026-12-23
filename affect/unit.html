@@ -606,7 +606,20 @@ details.ref ul{margin:8px 0 0;padding-left:1.2em;font-size:.9rem}
     function openSheet() {
       $('sheet').hidden = false;
       var box = $('qs'); box.textContent = '';
+      var gates = {}, root = box;   // 先寫再看：section 有 gate 的，那一題寫了、按了按鈕才打開
       M.sections.forEach(function (sec) {
+        if (sec.gate) {
+          if (!gates[sec.gate]) {
+            var gb = el('button', 'primary', '寫好了，看後來'), gm = el('span', 'small'), gr = el('div', 'row'), gx = el('div', 'stack'); gb.type = 'button';
+            gr.appendChild(gb); gr.appendChild(gm); root.appendChild(gr); gx.hidden = true; root.appendChild(gx);
+            gates[sec.gate] = { box: gx, open: function () { gx.hidden = false; gr.hidden = true; } };
+            gb.onclick = function () {
+              if (!TEACHER && !(W[sec.gate].get().text || '').trim()) { gm.textContent = '先寫下你的想法，再往下看。'; $('q-' + sec.gate).scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+              gates[sec.gate].open(); gx.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            };
+          }
+          box = gates[sec.gate].box;
+        } else box = root;
         var h = el('div', 'sechead'), h2 = el('h2', null, sec.title);
         if (sec.when) h2.appendChild(el('span', 'tag', sec.when));
         if (sec.tag) h2.appendChild(el('span', 'tag lock', { share: '可能分享・自願的人說', teacher: '老師會看', class: '同學會讀' }[sec.tag] || sec.tag));
@@ -630,6 +643,7 @@ details.ref ul{margin:8px 0 0;padding-left:1.2em;font-size:.9rem}
         (r.answers || []).forEach(function (a) {
           var w = W[a.qid]; if (!w) return;
           var cur = w.get(); if (!(cur.text || cur.choice)) w.set(a.text || '', a.choice || '');
+          if (gates[a.qid] && a.text) gates[a.qid].open();   // 送出過的，回來就直接打開
         });
         saveDraft();
         $('msg').textContent = r.answers && r.answers.length ? '已帶入你送過的答案，改完可以再送一次。' : '寫多少送多少，送出後還可以回來改。';
