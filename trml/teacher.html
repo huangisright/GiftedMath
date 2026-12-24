@@ -228,6 +228,12 @@ button.ghost{background:transparent;color:var(--indigo)}
     </div>
 
     <div id="vStudent" hidden style="display:flex;flex-direction:column;gap:18px">
+      <div class="sheet" id="prBox">
+        <h2>主題練習：全班進度</h2>
+        <div class="sub">每格是做對幾題（每個主題 8 題），格子越深做對越多；「–」是還沒開始。點姓名看那位學生的檔案。</div>
+        <div class="tbl-wrap"><table class="heat" id="tPr"></table></div>
+        <div class="sub" id="prStuck"></div>
+      </div>
       <details class="sheet" id="apinBox">
         <summary style="cursor:pointer;font-weight:700">分析密碼與 Google 帳號（學生忘記時在這裡查、解除連結）</summary>
         <div class="sub">學生第一次交卷時，結果畫面會顯示一次他的分析密碼（「已顯示」欄記錄時間），之後不再顯示，隊友冒名交卷也看不到。學生忘了就在這裡查給他。如果有人說第一次不是自己交的：到 roster 工作表把他的「分析密碼」清空，系統會產生新密碼，他下次交卷時會再顯示一次。<br>學生可以改用自己的 Google 帳號登入：第一次輸入分析密碼連結，之後不用代碼。連結存在試算表的 gaccts 工作表；連錯了在最右欄按「解除」。</div>
@@ -1811,14 +1817,34 @@ $('yoSet').onclick=function(){
   if(!confirm('要把學生看到的年度從 '+data.year+' 換成 '+y+' 嗎？換了以後，學生頁的隊伍和姓名會變成 '+y+' 年度的名單。之後可以再換回來。')) return;
   b.disabled=true; yoPost({action:'yearSet',year:y}).then(function(d){ data.year=d.year; $('yoMsg').textContent='已切換到 '+d.year+' 年度（原本是 '+d.from+'）。'; }).catch(yoErr).then(function(){ b.disabled=false; });
 };
+var PR_NM=[['f','因數與倍數'],['r','餘數'],['n','計數與機率'],['v','平均數與中位數'],['z','絕對值'],['k','縮短長算式'],['s','數列'],['h','換元與配方'],['q','根與係數'],['t','對稱、旋轉與立體'],['m','面積與相似'],['c','圓']];
+function prTopic(qid){ var m=qid.match(/^ap-([a-z]+)(\d+)/)||[]; if(m[1]==='x') return '混合練習'+'一二三'.charAt(Math.floor((m[2]-1)/8)); return (PR_NM.filter(function(x){return x[0]===m[1];})[0]||[0,'其他'])[1]; }
+function prNo(qid){ var m=qid.match(/^ap-([a-z]+)(\d+)/)||[]; return m[1]==='x'?(m[2]-1)%8+1:+m[2]; }
+// 全班進度（2026-12-24）：學生 × 主題，做對題數；下面列出最多人答錯的題
+function renderPr(){
+  var y=$('fYear').value, P=data.practice||[], ros=data.roster.filter(function(r){return r.year===y&&r.team!=='測試';});
+  var cols=PR_NM.map(function(x){return x[1];}); if(P.some(function(r){return /^ap-x/.test(r.qid);})) cols=cols.concat(['混合練習一','混合練習二','混合練習三']);
+  var A={}; P.forEach(function(r){ var a=A[r.sid]||(A[r.sid]={ok:{},did:{},no:{},n:0,last:''}); a.n++; var d=String(r.time).slice(0,10); if(d>a.last) a.last=d; a.did[r.qid]=1; if(r.correct) a.ok[r.qid]=1; else a.no[r.qid]=(a.no[r.qid]||0)+1; });
+  function cnt(o,t){ return Object.keys(o).filter(function(q){return prTopic(q)===t;}).length; }
+  var rows=ros.map(function(r){ var a=A[r.id]; return {r:r,a:a,sum:a?Object.keys(a.ok).length:0}; });
+  $('tPr').innerHTML='<tr><th class="nm">學生</th>'+cols.map(function(c){return '<th style="white-space:normal;min-width:3.6em;vertical-align:bottom">'+esc(c)+'</th>';}).join('')+'<th>共做對</th><th>最近一次</th></tr>'+rows.map(function(x){
+    return '<tr><th class="nm"><button type="button" class="ghost" data-prs="'+esc(x.r.id)+'" style="padding:2px 8px;white-space:nowrap">'+esc(x.r.team)+'・'+esc(x.r.name)+'</button></th>'+cols.map(function(c){
+      var d=x.a?cnt(x.a.did,c):0, k=x.a?cnt(x.a.ok,c):0; if(!d) return '<td style="text-align:center;color:var(--muted)">–</td>';
+      return '<td title="'+esc(c)+'：做過 '+d+' 題，做對 '+k+' 題" style="text-align:center;background:color-mix(in srgb,var(--indigo) '+Math.round(k/8*32)+'%,transparent)">'+k+'</td>'; }).join('')+
+      '<td style="text-align:center"><b>'+x.sum+'</b></td><td style="white-space:nowrap">'+(x.a?esc(x.a.last):'<span class="muted">還沒開始</span>')+'</td></tr>'; }).join('');
+  var W={}; ros.forEach(function(r){ var a=A[r.id]; if(a) Object.keys(a.no).forEach(function(q){ var w=W[q]||(W[q]={q:q,n:0,open:0}); w.n++; if(!a.ok[q]) w.open++; }); });
+  var L=Object.keys(W).map(function(k){return W[k];}).filter(function(w){return w.n>1;}).sort(function(a,b){return b.open-a.open||b.n-a.n;}).slice(0,8);
+  $('prStuck').innerHTML=L.length?'兩人以上答錯過的題：'+L.map(function(w){return esc(prTopic(w.q))+'第 '+prNo(w.q)+' 題（'+w.n+' 人'+(w.open?'，'+w.open+' 人還沒做對':'')+'）';}).join('、')+'。題目和解法在老師用的 Word 檔。':'';
+  Array.prototype.forEach.call($('tPr').querySelectorAll('[data-prs]'),function(b){ b.onclick=function(){ $('fStu').value=b.getAttribute('data-prs'); renderStudent(); $('stuHead').scrollIntoView({behavior:'smooth'}); }; });
+}
 function prLine(sid){ var l=(data.practice||[]).filter(function(r){return r.sid===sid;}); if(!l.length) return '';
   var q=uniq(l.map(function(r){return r.qid;})), ok=uniq(l.filter(function(r){return r.correct;}).map(function(r){return r.qid;})), hi=uniq(l.filter(function(r){return r.hint;}).map(function(r){return r.qid;}));
-var NM={r:'餘數',m:'面積與相似',c:'圓',f:'因數與倍數',n:'計數與機率',s:'數列'}, by={}; q.forEach(function(x){ var t=NM[(x.match(/^ap-([a-z]+)/)||[])[1]]||'其他', o=by[t]||(by[t]={n:0,ok:0}); o.n++; if(ok.indexOf(x)>=0) o.ok++; });
+  var by={}; q.forEach(function(x){ var t=prTopic(x), o=by[t]||(by[t]={n:0,ok:0}); o.n++; if(ok.indexOf(x)>=0) o.ok++; });
   return '<div class="sub">主題練習：'+Object.keys(by).map(function(t){return esc(t)+' 做對 '+by[t].ok+'／做過 '+by[t].n;}).join('、')+'；看過提示 '+hi.length+' 題；最近一次 '+esc(String(l[l.length-1].time).slice(0,10))+'。不列入下面的統計。</div>'; }
 
 function renderStudent(){
   yoInit();
-  renderApins(); renderSlAll();
+  renderApins(); renderSlAll(); renderPr();
   var sid=$('fStu').value, y=$('fYear').value;
   if(!sid){ $('stuHead').innerHTML='<span class="muted">這個年度的名單是空的。</span>'; $('stuOut').innerHTML=''; return; }
   var me=data.roster.filter(function(r){return r.id===sid&&r.year===y;})[0]||{};

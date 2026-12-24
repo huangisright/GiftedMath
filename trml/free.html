@@ -82,14 +82,16 @@ function go(){
     draw();
   }).catch(function(){ $('go').disabled=false; $('msg').innerHTML='<span class="err">連不上題庫，請確認網路後再試。</span>'; });
 }
-var ORDER=['因數與倍數','餘數','計數與機率','數列','面積與相似','圓'];
+var ORDER=['因數與倍數','餘數','計數與機率','平均數與中位數','絕對值','縮短長算式','數列','換元與配方','根與係數','對稱、旋轉與立體','面積與相似','圓'];
+function isMix(t){ return /^混合練習/.test(t); }
 function of(t){ return ITEMS.filter(function(x){return x.topic===t;}); }
-function themes(){ var l=[]; ITEMS.forEach(function(x){ if(l.indexOf(x.topic)<0) l.push(x.topic); }); return l.sort(function(a,b){ return (ORDER.indexOf(a)+99)%99-(ORDER.indexOf(b)+99)%99; }); }
+function themes(){ var l=[]; ITEMS.forEach(function(x){ if(l.indexOf(x.topic)<0) l.push(x.topic); }); function k(t){ var i=ORDER.indexOf(t); return i>=0?i:isMix(t)?100+'一二三'.indexOf(t.slice(-1)):99; } return l.sort(function(a,b){ return k(a)-k(b); }); }
 function tally(){ Array.prototype.forEach.call($('out').querySelectorAll('[data-t]'),function(b){ var L=of(b.getAttribute('data-t')); b.querySelector('span').textContent='做對 '+L.filter(function(x){return x.done;}).length+'／'+L.length; }); }
+function grid(L,label){ return L.length?'<div class="themes" role="group" aria-label="'+label+'">'+L.map(function(t){ return '<button type="button" data-t="'+esc(t)+'" aria-pressed="'+(t===topic)+'"><b>'+esc(t)+'</b><span class="muted"></span></button>'; }).join('')+'</div>':''; }
 function draw(){
-  $('out').innerHTML='<div class="sheet stack"><div class="themes" role="group" aria-label="選主題">'+themes().map(function(t){ return '<button type="button" data-t="'+esc(t)+'" aria-pressed="'+(t===topic)+'"><b>'+esc(t)+'</b><span class="muted"></span></button>'; }).join('')+'</div>'+(topic?'':'<div class="muted">先選一個主題。</div>')+'</div>'+
+  $('out').innerHTML='<div class="sheet stack">'+grid(themes().filter(function(t){return !isMix(t);}),'選主題')+(themes().some(isMix)?'<div class="muted">混合練習：不同主題的題目混在一起，自己判斷要用哪個方法。解法最後會寫這題用到什麼。</div>'+grid(themes().filter(isMix),'選混合練習'):'')+(topic?'':'<div class="muted">先選一個。</div>')+'</div>'+
     [1,2,3].map(function(n){ var L=of(topic).filter(function(x){return x.step===n;}); if(!L.length) return '';
-      return '<div class="sheet stack step"><h2>第'+'一二三'.charAt(n-1)+'步　'+esc(L[0].stepName)+'</h2>'+L.map(card).join('')+'</div>'; }).join('');
+      return '<div class="sheet stack step"><h2>'+(isMix(topic)?esc(topic):'第'+'一二三'.charAt(n-1)+'步　'+esc(L[0].stepName))+'</h2>'+L.map(card).join('')+'</div>'; }).join('');
   tally();
   Array.prototype.forEach.call($('out').querySelectorAll('[data-t]'),function(b){ b.onclick=function(){ topic=b.getAttribute('data-t'); draw(); }; });
   of(topic).forEach(wire);
