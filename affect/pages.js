@@ -20,6 +20,7 @@ window.YOUXIN = {
     { id: 'G7A-U5', title: '我想說的，跟他收到的', note: '單元五：溝通', href: 'unit.html?u=G7A-U5&s', src: 'units/g7a-u5.js', global: 'YOUXIN_G7A_U5', when: '訊息被誤會；想說的和對方收到的不一樣；跟家人講不通' },
     { id: 'G7A-UP', title: '那個標準是誰訂的', note: '單元＋：完美主義', href: 'unit.html?u=G7A-UP&s', src: 'units/g7a-up.js', global: 'YOUXIN_G7A_UP', when: '考完一直懊惱；東西改不完、不敢交；怕輸' },
     { id: 'G7A-U6', title: '收割：不是重寫，是搬', note: '單元六：本冊收尾，整理成《個人使用說明書》', href: 'unit.html?u=G7A-U6&s', src: 'units/g7a-u6.js', global: 'YOUXIN_G7A_U6', when: '學期末，要整理成《個人使用說明書》' },
+    { id: 'WEEK', title: '同一個星期', note: '情境短劇：科展前一週，先當組員，再當小宇', href: 'week.html?s', src: 'units/week.js', global: 'YOUXIN_WEEK', when: '小組裡有人很積極、有人看起來不積極；分工出現不平衡' },
     { id: 'S-CARDANO', title: '答應過的事，還算不算', note: '故事：卡當與塔塔利亞，三次方程式的祕密', href: 'unit.html?u=S-CARDANO&s', src: 'units/s-cardano.js', global: 'YOUXIN_S_CARDANO', story: true, when: '「上次可以啊」「你又沒說不行」；玩笑、拍照、借東西越過了線' },
     { id: 'S-GAUSS', title: '高斯的一封信', note: '故事：高斯怎麼回波爾約的信', href: 'unit.html?u=S-GAUSS&s', src: 'units/s-gauss.js', global: 'YOUXIN_S_GAUSS', story: true, when: '話說得沒錯，對方卻很受傷；稱讚說不出口' },
     { id: 'S-HARDY', title: '四條奇怪的規則', note: '故事：哈代與李特伍德合作三十五年', href: 'unit.html?u=S-HARDY&s', src: 'units/s-hardy.js', global: 'YOUXIN_S_HARDY', story: true, when: '覺得隊友不積極、出力不一樣；要開始分組合作' },

@@ -134,6 +134,7 @@ th:first-child,td:first-child{text-align:left;white-space:nowrap}
 <script src="units/g7a-m1.js"></script>
 <script src="units/g7a-m2.js"></script>
 <script src="units/g7a-m3.js"></script>
+<script src="units/week.js"></script>
 <script src="units/s-cardano.js"></script>
 <script src="units/s-gauss.js"></script>
 <script src="units/s-hardy.js"></script>
@@ -216,7 +217,7 @@ th:first-child,td:first-child{text-align:left;white-space:nowrap}
       var tot = list.filter(function (a) { return a.choice; }).length || 1;
       qq.options.forEach(function (o) {
         var n = list.filter(function (a) { return a.choice === o; }).length;
-        var r = el('div', 't'); r.appendChild(el('span', null, o));
+        var r = el('div', 't'); if (qq.options.some(function (x) { return x.length > 6; })) r.style.gridTemplateColumns = 'minmax(0,12em) 1fr 3em'; r.appendChild(el('span', null, o));
         var bw = el('div'); var bar = el('div', 'bar'); bar.style.width = (n / tot * 100) + '%'; bw.appendChild(bar); r.appendChild(bw);
         r.appendChild(el('span', null, n + ' 人')); t.appendChild(r);
       });

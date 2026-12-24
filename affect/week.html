@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>同一個星期｜優心手札</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://huangisright.github.io/fonts/isright-hand.css" rel="stylesheet">
+<link rel="stylesheet" href="../iso/style.css">
+<link rel="stylesheet" href="warm.css">
+<style>
+.days{display:flex;gap:8px}
+.days div{flex:1;text-align:center;font-family:var(--hand);border:2px dashed var(--edge);border-radius:var(--wob2);color:var(--ink-3);padding:3px 2px}
+.days .done{border-style:solid;background:var(--hl);color:var(--ink)}
+.days .now{border:2.5px solid var(--ink);color:var(--ink)}
+.play{padding:0;overflow:hidden;border-radius:14px!important}
+.play>svg{display:block;width:100%;height:auto;border-bottom:2.5px solid var(--ink)}
+.play .in{padding:18px clamp(16px,4vw,28px) 24px}
+.play p{margin:0 0 12px}
+.play h2{font-size:1.55rem;margin-bottom:10px}
+.when{color:var(--orange);font-size:.95rem}
+.msg{display:flex;flex-direction:column;align-items:flex-start;margin:0 0 10px}
+.msg b{font-weight:400;font-size:.85rem;color:var(--ink-3)}
+.msg span{border:2px solid var(--ink);background:var(--card);padding:5px 14px;border-radius:4px 18px 16px 18px;max-width:90%}
+.msg.me{align-items:flex-end}.msg.me span{background:var(--indigo-soft);border-radius:18px 4px 18px 16px}
+.opts{display:grid;gap:10px;margin-top:18px}
+.opts button{text-align:left;justify-content:flex-start;padding:11px 16px;min-height:48px}
+.think{font-family:var(--hand);font-size:1.35rem;line-height:1.55;background:var(--hl);padding:14px 18px;margin:16px 0!important;transform:rotate(-.6deg)}
+.play label,.orid label{display:block;margin:14px 0 6px;color:var(--ink-2);font-size:.95rem}
+.play textarea,.orid textarea{min-height:4.2em}
+.link{border-color:transparent;text-decoration:underline;text-underline-offset:4px;color:var(--ink-3)}
+.hairs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0 16px}
+.hairs button{padding:4px;justify-content:center;background:var(--card)}
+.hairs button[aria-pressed=true]{background:var(--hl);outline:3px solid var(--ink)}
+.hairs svg{width:100%;max-width:110px;height:auto;display:block}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
+.pair>div,.pair>button{min-width:0}
+.pair h3{grid-column:1/-1;margin-top:6px}
+.pp{display:block;width:100%;text-align:left;border:0;border-radius:2px!important;background:#fff3bf;color:#2b2320;padding:14px;box-shadow:1px 2px 3px rgba(80,45,25,.25),3px 6px 10px rgba(80,45,25,.14)}
+.pp:hover:not(:disabled){background:#ffeda0}
+.pp.y{background:#dfe7fb}.pp.y:hover:not(:disabled){background:#cfdbf8}
+.pp small{display:block;font-size:.85rem;color:#6d5b52;overflow-wrap:anywhere}
+.pp[aria-pressed=true]{outline:3.5px solid var(--orange)}
+.orid{display:grid;grid-template-columns:48px minmax(0,1fr);gap:0 12px;border-top:1.5px dashed var(--edge);padding-top:16px}
+.orid>b{font-family:var(--hand);font-size:2.6rem;line-height:1;color:var(--orange)}
+.orid h3 small{font-family:var(--body);font-weight:400;font-size:.85rem;color:var(--ink-3);margin-left:8px}
+.orid ul{margin:4px 0 0;padding-left:1.2em}
+@media(max-width:480px){.orid{grid-template-columns:32px minmax(0,1fr)}.orid>b{font-size:2rem}.pp{padding:11px}}
+</style>
+</head>
+<body>
+<div class="wrap stack">
+  <div class="row" style="justify-content:space-between"><div class="eyebrow">優心手札　情境短劇</div><a class="small" href="./" id="home">回我的手札</a></div>
+  <p class="demo" id="mode" hidden></p>
+  <div class="days" id="days" aria-hidden="true" hidden></div>
+  <div class="stack" id="app" aria-live="polite"><p class="muted">讀取中…</p></div>
+  <p class="small muted" style="margin:0">故事和人物都是虛構的。人物插畫：Open Peeps（Pablo Stanley，CC0），上色與場景自製。</p>
+</div>
+<script src="../iso/config.js"></script>
+<script src="../iso/api.js"></script>
+<script src="week-art.js"></script>
+<script src="units/week.js"></script>
+<script>
+(function () {
+  /* ?s 是學生作答（要登入、會送出）；沒有 ?s 是投影／試玩，只留在這台裝置 */
+  var M = window.YOUXIN_WEEK, ART = window.WEEK_ART, API = window.ISO_API, A = M.A, B = M.B, S = A.concat(B);
+  var LIVE = !!API && /[?&]s\b/.test(location.search), ME = null, TEACHER = false, KEY = 'week-try';
+  var $ = function (id) { return document.getElementById(id); }, app = $('app');
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function f(x) { return typeof x === 'function' ? x(s.p) : x; }
+
+  /* ---------- 進度 ----------
+   * i：-1 開場、0–4 當組員、5 換人、6–9 當小宇、10 牆。存成 {題號:{text,choice}}，跟其他單元的草稿同一種格式 */
+  var s;
+  function blank() { return { i: -1, p: {}, w: {}, q: {}, r: '', rt: '', hair: 'ShortMessy' }; }
+  function scene(i) { return i < 5 ? A[i] : B[i - 6]; }
+  function rname(id) { var c = S.filter(function (c) { return c.id === id; })[0]; return c ? (id[0] === 'a' ? '當組員・' : '當小宇・') + c.day : ''; }
+  function pack() {
+    var d = {};
+    S.forEach(function (c) { var k = s.p[c.id]; if (k != null) d[c.id] = { choice: c.o[k][1], text: s.w[c.id] || '' }; });
+    if (s.r || s.rt) d.redo = { choice: rname(s.r), text: s.rt };
+    M.ORID.forEach(function (q) { if (s.q[q.k]) d[q.k] = { choice: '', text: s.q[q.k] }; });
+    return d;
+  }
+  function unpack(d) {
+    var n = blank();
+    S.forEach(function (c) { var v = d[c.id]; if (!v) return; c.o.forEach(function (o, k) { if (o[1] === v.choice) n.p[c.id] = k; }); n.w[c.id] = v.text || ''; });
+    if (d.redo) { S.forEach(function (c) { if (rname(c.id) === d.redo.choice) n.r = c.id; }); n.rt = d.redo.text || ''; }
+    M.ORID.forEach(function (q) { if (d[q.k]) n.q[q.k] = d[q.k].text || ''; });
+    var x = d._ || {}; if (ART.hair[x.hair]) n.hair = x.hair;
+    /* 只停在前面都選過的地方，資料缺一塊也不會壞 */
+    var max = -1, k; for (k = 0; k < 10; k++) { max = k; if (k !== 5 && n.p[scene(k).id] == null) break; if (k === 9) max = 10; }
+    n.i = x.i == null ? (max === 10 ? 10 : -1) : Math.max(-1, Math.min(x.i, max));
+    return n;
+  }
+  function save() { try { var d = pack(); d._ = { i: s.i, hair: s.hair }; localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }
+  function load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
+
+  /* ---------- 畫圖 ---------- */
+  var INK = '#3a2a35', SKIN = '#ffe3cf', uid = 0;
+  var LOOK = { m: ['Hoodie', '#93abed'], a: ['StripedShirt', '#f6ab96'], y: ['ButtonShirt', '#f6d073'] };
+  var HAIR = { a: 'MediumLong', y: 'ShortVolumed' };
+  var BARE = {   // 衣服底色塗滿整個身體，露出皮膚的地方再補上膚色
+    Hoodie: 'M370 430H600V505L490 606 382 492Z',
+    ButtonShirt: 'M370 430H600L578 508 490 660 380 496Z',
+    StripedShirt: 'M370 430H600L620 545Q585 652 452 652 325 652 283 545ZM30 780L195 846V1180H20ZM700 850L775 832 790 1180H704Z'
+  };
+  function man(k, face, x, y, z, flip) {
+    var L = LOOK[k], b = ART.body[L[0]], id = 'c' + (++uid), fill = /<path d="([^"]+)" transform="([^"]+)" fill="#FILL"/.exec(b), at = b.lastIndexOf('<path');
+    var skin = '<clipPath id="' + id + '"><path d="' + fill[1] + '" transform="translate(0 459) ' + fill[2] + '"/></clipPath><path clip-path="url(#' + id + ')" d="' + BARE[L[0]] + '" fill="' + SKIN + '"/>';
+    /* 底色 → 膚色 → 線條 */
+    var g = /transform="[^"]+"/.exec(b)[0], first = b.indexOf('/>') + 2;
+    return '<g transform="translate(' + x + ' ' + y + ') scale(' + (flip ? -z : z) + ' ' + z + ') translate(-425 0)">' +
+      b.slice(0, first).replace(/#FILL/g, L[1]) + '</g>' + skin + '<g ' + g + '>' + b.slice(first).replace(/#FILL/g, L[1]) +
+      '<g transform="translate(225 0)">' + ART.hair[HAIR[k] || s.hair] + '<g transform="translate(159 186)">' + ART.face[face] + '</g></g></g>';
+  }
+  var SKY = { day: ['#cdeaf5', '#f3fbfb', '#8fc3cf'], dusk: ['#ffcf9c', '#ffe9cf', '#c98f86'], night: ['#3a3f78', '#6a639b', '#2c2f5c'] };
+  function line(d, w, c) { return '<path d="' + d + '" fill="none" stroke="' + (c || INK) + '" stroke-width="' + (w || 3.5) + '" stroke-linecap="round" stroke-linejoin="round"/>'; }
+  function shape(d, c, w) { return '<path d="' + d + '" fill="' + c + '" stroke="' + INK + '" stroke-width="' + (w || 3.5) + '" stroke-linecap="round" stroke-linejoin="round"/>'; }
+  /* 窗外：海、遠山、金門老房子的燕尾脊 */
+  function win(x, y, w, h, k) {
+    var c = SKY[k], id = 'w' + (++uid), r = x + w, b = y + h;
+    var out = '<linearGradient id="' + id + '" x2="0" y2="1"><stop stop-color="' + c[0] + '"/><stop offset="1" stop-color="' + c[1] + '"/></linearGradient><clipPath id="' + id + 'c"><path d="M' + x + ' ' + y + 'h' + w + 'v' + h + 'h' + -w + 'z"/></clipPath>';
+    out += '<g clip-path="url(#' + id + 'c)"><path d="M' + x + ' ' + y + 'h' + w + 'v' + h + 'h' + -w + 'z" fill="url(#' + id + ')"/>';
+    out += k === 'night' ? '<circle cx="' + (r - 58) + '" cy="' + (y + 44) + '" r="19" fill="#fff3cf"/><g fill="#fff3cf"><circle cx="' + (x + 50) + '" cy="' + (y + 32) + '" r="2.5"/><circle cx="' + (x + 118) + '" cy="' + (y + 60) + '" r="2"/><circle cx="' + (x + 160) + '" cy="' + (y + 24) + '" r="2.5"/></g>'
+      : '<g fill="#fff" opacity=".85"><path d="M' + (x + 40) + ' ' + (y + 52) + 'q4-20 24-16 8-16 26-8 20-4 20 24z"/><path d="M' + (r - 140) + ' ' + (y + 38) + 'q4-14 18-12 8-12 22-4 16-2 16 16z"/></g>';
+    out += '<path d="M' + x + ' ' + (b - 62) + 'q' + w * .2 + '-34 ' + w * .42 + '-6t' + w * .6 + '-10v90h' + -w + 'z" fill="' + c[2] + '" opacity=".55"/><path d="M' + x + ' ' + (b - 38) + 'h' + w + 'v40h' + -w + 'z" fill="' + c[2] + '"/>';
+    [[.16, 1], [.66, .8]].forEach(function (q) {
+      var hx = x + w * q[0], z = q[1], t = k === 'night' ? '#5a4a6e' : '#d9785c', wl = k === 'night' ? '#80709a' : '#f7e3cd';
+      out += '<g transform="translate(' + hx + ' ' + (b - 6) + ') scale(' + z + ')" stroke="' + INK + '" stroke-width="2.6" stroke-linejoin="round"><path d="M-44 0v-32h88V0z" fill="' + wl + '"/><path d="M-60-34Q-46-44-42-58 0-46 42-58 46-44 60-34z" fill="' + t + '"/><path d="M-56-64Q-40-50 0-50T56-64" fill="none" stroke-width="4.5" stroke-linecap="round"/><path d="M-10 0v-18h20V0z" fill="' + (k === 'night' ? '#ffd98a' : '#a5624e') + '"/></g>';
+    });
+    return out + '</g>' + line('M' + x + ' ' + y + 'l' + w + ' 2-1 ' + h + 'L' + (x - 1) + ' ' + (b - 1) + 'z', 6) + line('M' + (x + w / 2) + ' ' + y + 'l2 ' + h, 4.5) + line('M' + (x - 14) + ' ' + (b + 6) + 'h' + (w + 28), 6);
+  }
+  function books(x, y, a) { return a.map(function (c, k) { var h = 50 + (k * 17) % 22, o = shape('M' + x + ' ' + y + 'v' + -h + 'h15v' + h + 'z', c, 2.8); x += 16; return o; }).join(''); }
+  var BG = {
+    class: function (k) {
+      return '<path d="M0 0h760v430H0z" fill="' + (k === 'dusk' ? '#fbe3cf' : '#fdf1df') + '"/>' + win(210, 34, 340, 190, k) +
+        shape('M-10 40l150-2 2 152-152 2z', '#7f9d86', 5) + line('M18 78q34-10 66 0M18 104h84M18 130q30 8 52 0', 3, '#e9f1e6') + shape('M8 192h124v9H8z', '#e0b48a', 3) +
+        '<circle cx="652" cy="86" r="34" fill="#fffdf7" stroke="' + INK + '" stroke-width="4"/>' + line(k === 'dusk' ? 'M652 86V64M652 86l8 15' : 'M652 86l-20 9M652 86l-9 13', 4) +
+        shape('M598 156h52v62h-52z', '#fff3bf', 2.8) + shape('M664 164h54v46h-54z', '#dfe7fb', 2.8) + line('M608 174h30M608 188h24M674 180h32M674 194h20', 2.4);
+    },
+    lab: function (k) {
+      var o = '<path d="M0 0h760v430H0z" fill="#e6eef0"/>' + win(230, 26, 300, 130, k) + shape('M-10 268h780v22H-10z', '#cda37f', 3.5);
+      [40, 330, 612].forEach(function (x, n) { o += shape('M' + x + ' 178h112l-2 70H' + (x + 2) + 'z', '#4b4766', 4) + shape('M' + (x + 9) + ' 186h94v53h-94z', n === 1 ? '#b7d7dc' : '#d6e6e6', 2.6) + line('M' + (x + 20) + ' 200h44M' + (x + 20) + ' 212h62M' + (x + 20) + ' 224h34', 2.6, '#6d8f98') + shape('M' + (x + 46) + ' 249h20l6 19h-32z', '#4b4766', 3); });
+      return o;
+    },
+    room: function (k) {
+      var n = k === 'night';
+      return '<path d="M0 0h760v430H0z" fill="' + (n ? '#cfc3da' : '#fbe0cc') + '"/>' + win(70, 36, 230, 180, k) +
+        shape('M500 96h230v10H500z', '#c98f66', 3) + books(516, 95, ['#e98f7a', '#f6d073', '#93abed', '#8cc3b0', '#fffdf7', '#e98f7a']) + shape('M650 95c-16-20-10-38 14-38s30 18 14 38z', '#8cc3b0', 3) + line('M664 57v-20M664 48l-10-10M664 46l11-11', 3) +
+        shape('M540 146h70v52h-70z', '#fff3bf', 2.8) + shape('M626 154h62v72h-62z', '#fffdf7', 2.8) + line('M550 162h46M550 176h34M636 206l12-16 10 8 18-24', 2.6) +
+        (n ? '<path d="M596 330l-70-90h140z" fill="#fff3cf" opacity="0"/>' : '');
+    }
+  };
+  function lap(x, code) { return shape('M' + (x - 68) + ' 312q0-8 8-8h120q8 0 8 8l7 74h-150z', '#5a5573', 4) + '<circle cx="' + x + '" cy="344" r="7" fill="#e8e4f0"/>' + shape('M' + (x - 92) + ' 384h184l4 12h-192z', '#46415c', 4); }
+  var PROP = {
+    laptop: function () { return lap(400); }, laptopR: function () { return lap(560); },
+    paper: function () { return shape('M318 376l104-6 16 38-112 4z', '#fffdf7', 3) + line('M334 386l58-3M338 397l74-4', 2.6, '#a898a4'); },
+    paperS: function () { return shape('M560 378l90-4 14 34-98 4z', '#fffdf7', 3) + line('M578 402v-10M592 401v-18M606 400v-7M620 399v-14', 6, '#93abed'); },
+    phone: function () { return shape('M196 380l46-3 12 32-52 3z', '#46415c', 3.5) + shape('M203 385l35-2 8 20-38 2z', '#cdeaf5', 2); },
+    usb: function () { return shape('M462 384h42v16h-42z', '#e98f7a', 3) + shape('M504 387h15v10h-15z', '#e8e4f0', 2.6); },
+    books: function () { return shape('M540 388h112v14H540z', '#8cc3b0', 3) + shape('M550 372h98v15h-98z', '#e98f7a', 3); }
+  };
+  function plate(x, t) { var w = t.length * 23 + 26; return shape('M' + (x - w / 2) + ' 416l' + w + '-1 1 34-' + (w + 2) + ' 1z', '#fffdf7', 3) + '<text x="' + x + '" y="441" text-anchor="middle" font-size="23" fill="' + INK + '" style="font-family:var(--hand)">' + t + '</text>'; }
+  function pic(c, faces, two) {
+    var who = c.who.map(function (w, k) { return [w[0], faces && faces[k] || w[1]]; }), X = who.length === 1 ? [400] : who.length === 2 ? [205, 560] : [140, 385, 630], z = who.length === 3 ? .29 : .325;
+    var NAME = two ? { m: '組員', a: '佳佳', y: '小宇（你）' } : { m: '你', a: '佳佳', y: '小宇' };
+    return '<svg viewBox="0 0 760 456" role="img" aria-label="' + who.map(function (w) { return NAME[w[0]]; }).join('和') + '">' + BG[c.bg](c.sky) +
+      who.map(function (w, k) { return man(w[0], w[1], X[k], 390 - 1040 * z, z, k > 0); }).join('') +
+      shape('M-10 372h780v100H-10z', '#dca479', 4) + line('M40 406h96M620 440h90M250 436h40', 2.5, '#b9805a') +
+      (c.prop || []).map(function (p) { return PROP[p](); }).join('') + who.map(function (w, k) { return plate(X[k], NAME[w[0]]); }).join('') + '</svg>';
+  }
+  var BUST = function (h) { var o = s.hair; s.hair = h; var v = '<svg viewBox="0 0 200 200" aria-hidden="true">' + man('m', 'Smile', 98, 4, .235) + '</svg>'; s.hair = o; return v; };
+
+  /* ---------- 畫面 ---------- */
+  function body(b) { return f(b).map(function (x) { return x.w ? '<div class="msg ' + (x.w === '我' ? 'me' : '') + '"><b>' + esc(x.w) + '</b><span>' + esc(x.t) + '</span></div>' : '<p>' + esc(x) + '</p>'; }).join(''); }
+  function strip() {
+    var i = s.i, two = i > 5, k = two ? i - 6 : i, d = $('days'); d.hidden = i < 0 || i === 5 || i > 9; if (d.hidden) return;
+    d.innerHTML = (two ? B : A).map(function (c, j) { return '<div class="' + (s.p[c.id] != null && j <= k ? 'done ' : '') + (j === k ? 'now' : '') + '">' + c.day + '</div>'; }).join('');
+  }
+  function draw(top) {
+    save(); strip(); var i = s.i;
+    if (i < 0) app.innerHTML = '<section class="card play">' + pic({ bg: 'class', sky: 'dusk', who: [['m', 'Blank'], ['a', 'Calm']], prop: ['paper'] }) + '<div class="in"><h1 style="margin-bottom:22px">同一個星期</h1><p>科展報告週五要交，小組裡有一個人的部分還是空的。你會怎麼過這個星期？</p><p>沒有分數，也沒有最好的結局。照你真的會做的選就好。大約十分鐘。</p><p style="margin-bottom:4px">先選一個你的樣子：</p><div class="hairs">' +
+      ['ShortMessy', 'MediumShort', 'MediumStraight', 'Bun'].map(function (h, k) { return '<button type="button" data-h="' + h + '" aria-label="髮型 ' + (k + 1) + '" aria-pressed="' + (s.hair === h) + '">' + BUST(h) + '</button>'; }).join('') +
+      '</div><button class="primary" data-a="next">開始週一</button>' + (LIVE && !TEACHER ? '<p class="small muted" style="margin:14px 0 0">走完兩遍，你的選擇和理由會送給老師。只有你和老師看得到，不評分。</p>' : '') + '</div></section>';
+    else if (i === 5) app.innerHTML = '<section class="card play">' + pic({ bg: 'room', sky: 'night', who: [['y', 'Tired']], prop: ['laptop'] }, null, true) + '<div class="in"><h2>報告交出去了。</h2><p>不過，這個星期還有另一個版本。</p><p>接下來換你當小宇，從週一重新走一次。你剛才做的事，會出現在他的手機和眼前。</p><p>他原本怎麼做，你已經看過了。這次由你決定，可以和原本不一樣。</p><div class="row"><button class="primary" data-a="next">換成小宇</button><button class="link" data-a="back">回上一步</button></div></div></section>';
+    else if (i > 9) wall();
+    else {
+      var c = scene(i), k = s.p[c.id], o = c.o[k];
+      app.innerHTML = '<section class="card play">' + pic(c, o && o[4], i > 5) + '<div class="in"><div class="when">' + c.t + '</div><h2>' + c.h + '</h2>' + body(c.b) + (o ?
+        '<p style="margin-top:18px"><b>你選了：</b>' + esc(f(o[0])) + '</p>' + body(o[2]) + '<p class="think">' + esc(o[3]) + '</p><label for="why">我為什麼這樣選？（一句話就好，也可以先空著）</label><textarea id="why" maxlength="300">' + esc(s.w[c.id]) + '</textarea><div class="row" style="margin-top:14px"><button class="primary" data-a="next">' + (i === 4 ? '交出報告' : i === 9 ? '走到週五' : '下一天') + '</button><button class="link" data-a="undo">改選別的</button></div>'
+        : '<div class="opts">' + c.o.map(function (x, j) { return '<button type="button" data-o="' + j + '">' + esc(f(x[0])) + '</button>'; }).join('') + '</div><div class="row" style="margin-top:10px"><button class="link" data-a="back">回上一步</button></div>') + '</div></section>';
+    }
+    if (top) window.scrollTo(0, 0);
+  }
+  function paper(c, y) { return '<button type="button" class="pp' + (y ? ' y' : '') + '" data-r="' + c.id + '" aria-pressed="' + (s.r === c.id) + '">' + esc(f(c.o[s.p[c.id]][0])) + (s.w[c.id] ? '<small>我寫的：' + esc(s.w[c.id]) + '</small>' : '') + '</button>'; }
+  function wall() {
+    app.innerHTML = '<h1 style="margin-bottom:14px">兩個星期，貼在一起</h1><p style="margin:0">左邊是你當組員時的選擇，右邊是你當小宇時的選擇。看一看，哪一天兩個人離得最遠？</p>' +
+      A.map(function (c, j) { return '<div class="pair"><h3>' + c.day + '</h3>' + paper(c) + (B[j] ? paper(B[j], 1) : '<div class="pp y">他把隨身碟交給你，說：「對不起，晚了。」</div>') + '</div>'; }).join('') +
+      '<section class="card stack" style="border-radius:14px"><h2>用 ORID 想一遍</h2><p style="margin:0">ORID 又叫焦點討論法。老師帶討論時，問題常常就是照這四步排的：先看清楚發生什麼事，再談感覺、談想法，最後才做決定。</p><p style="margin:0">跳過前面直接下結論，很容易變成在爭誰對誰錯。學會以後，你也可以用它帶小組討論，或自己想事情。</p>' +
+      M.ORID.map(function (q) {
+        return '<div class="orid"><b>' + q.k + '</b><div><h3>' + q.n + '<small>' + q.d + '</small></h3><ul>' + q.q.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' +
+          (q.k === 'D' ? '<label for="redo">' + (s.r ? '如果重來，「' + rname(s.r) + '」那一步我會……' : '如果重來，你會改哪一步？回到上面點一張紙，再寫在這裡。不想改也可以，說說原因。') + '</label><textarea id="redo" maxlength="600">' + esc(s.rt) + '</textarea>' : '') +
+          '<label for="q' + q.k + '">' + (q.k === 'D' ? '我們這組可以約定……' : '我的回答') + '</label><textarea id="q' + q.k + '" data-q="' + q.k + '" maxlength="600">' + esc(s.q[q.k]) + '</textarea></div></div>';
+      }).join('') +
+      '<div class="row">' + (LIVE && !TEACHER ? '<button class="primary" data-a="send" id="send">送出</button>' : '') + '<button class="link" data-a="back">回上一步</button><button class="link" data-a="reset" id="reset">從頭再玩</button></div><p class="small" id="say" role="status" style="margin:0"></p></section>';
+  }
+  function say(t, c) { var e = $('say'); if (e) { e.textContent = t; e.className = 'small ' + (c || ''); } }
+  function send(auto) {
+    if (!LIVE || TEACHER) return;
+    var d = pack(), b = $('send'); if (b) b.disabled = true; say('送出中…');
+    API.call({ action: 'submit', module: M.id, answers: Object.keys(d).map(function (k) { return { qid: k, choice: d[k].choice, text: d[k].text, photo: '' }; }) }).then(function (r) {
+      if (!r.ok) throw new Error(r.error);
+      say(auto ? '你的選擇已經送出。寫完 ORID，再按一次「送出」。' : '已送出（' + new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }) + '）。還可以再改、再送。', 'ok');
+    }).catch(function (e) { say('沒有送出：' + (e.message || '網路有問題') + '。你寫的還在，稍後再按一次「送出」。', 'err'); }).then(function () { var b = $('send'); if (b) b.disabled = false; });
+  }
+  var sure = 0;
+  app.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b || !s) return; var a = b.dataset.a, y = window.scrollY;
+    if (b.dataset.o != null) { s.p[scene(s.i).id] = +b.dataset.o; draw(1); }
+    else if (b.dataset.h) { s.hair = b.dataset.h; draw(); app.querySelector('[data-h="' + s.hair + '"]').focus({ preventScroll: true }); window.scrollTo(0, y); }
+    else if (b.dataset.r) { var r = b.dataset.r; s.r = s.r === r ? '' : r; draw(); window.scrollTo(0, y); app.querySelector('[data-r="' + r + '"]').focus({ preventScroll: true }); }
+    else if (a === 'next') { s.i++; draw(1); if (s.i === 10) send(true); }
+    else if (a === 'back') { s.i--; draw(1); }
+    else if (a === 'undo') { delete s.p[scene(s.i).id]; draw(1); }
+    else if (a === 'send') send();
+    else if (a === 'reset') {
+      if (!sure) { sure = 1; b.textContent = '確定清掉重來？再按一次'; setTimeout(function () { sure = 0; var x = $('reset'); if (x) x.textContent = '從頭再玩'; }, 4000); }
+      else { sure = 0; s = blank(); draw(1); }
+    }
+  });
+  app.addEventListener('input', function (e) {
+    var t = e.target; if (t.id === 'why') s.w[scene(s.i).id] = t.value; else if (t.id === 'redo') s.rt = t.value; else if (t.dataset.q) s.q[t.dataset.q] = t.value; save();
+  });
+
+  /* ---------- 開始 ---------- */
+  function mode(t) { $('mode').hidden = false; $('mode').textContent = t; }
+  function start(d) { s = d ? unpack(d) : blank(); draw(); }
+  function ask(t) { app.innerHTML = '<section class="card stack"><h2>先登入</h2><p style="margin:0">' + esc(t) + '</p><div class="row"><a class="btn" href="./">到優心手札</a></div></section>'; }
+  if (!LIVE) { mode('投影／試玩：可以帶全班一起選，內容只留在這台裝置，不會送出。'); if (!API) $('home').hidden = true; start(load()); return; }
+  (API.demo ? Promise.resolve({ via: 'google' }) : API.restore()).then(function (a) {
+    if (!a || a.via !== 'google') { ask('從優心手札登入後，再點「同一個星期」進來。'); return; }
+    return API.call({ action: 'me' }).then(function (r) {
+      if (!r.ok) throw new Error(r.error);
+      ME = r.profile;
+      if (!ME && (r.role === 'admin' || r.role === 'teacher')) { TEACHER = true; mode('老師預覽：不會送出。'); start(load()); return; }
+      if (!ME) { ask('第一次來，先到優心手札填班級、座號、名字，再點「同一個星期」進來。'); return; }
+      KEY = 'affect-draft-' + M.id + '-' + ME.cls + '-' + ME.seat;
+      var d = load(); if (d) { start(d); return; }
+      return API.call({ action: 'mine', module: M.id }).then(function (r) { var o = {}; (r.answers || []).forEach(function (x) { o[x.qid] = x; }); return o; }, function () { return {}; }).then(start);
+    });
+  }).catch(function (e) { app.innerHTML = ''; ask('連不上：' + e.message + '。請重新整理再試一次。'); });
+})();
+</script>
+</body>
+</html>
