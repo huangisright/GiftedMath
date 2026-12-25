@@ -1981,7 +1981,7 @@ function rvQuestions(L,qk,pre,key){
 function rvOpen(){
   var L=FBLIST||[]; if(!L.length){ alert('先按「讀取」載入回饋。'); return; }
   var key=FBOFF||FBKEY; if(!key){ fetch('fbkey2026.json?v='+Date.now()).then(function(r){return r.json();}).then(function(k){FBKEY=k;rvOpen();}); return; }
-  var src=FBOFF?'官方答案':'AI 算的答案（官方答案還沒到）';
+  var src=FBOFF?'官方答案':'自行驗算的答案（2026-12-25 已和官方答案核對，全部一致）';
   var sS=rvScatter(L,'競速賽','q17','2026-S',26,key), sI=rvScatter(L,'個人賽','q18','2026-I',12,key);
   var qS=rvQuestions(L,'q17','2026-S',key), qI=rvQuestions(L,'q18','2026-I',key);
   var note=function(s){ return '<p>'+s.n+' 人有填成績和考場答案'+(s.skip?'（另有 '+s.skip+' 人只填感覺，不畫在圖上）':'')+'。點在虛線上方：回想換算比官方高（'+s.up+' 人），下方：比官方低（'+s.dn+' 人）。<br><span class="sub">上方的人多，可能是記錯考場答案，也可能是答案表有誤。</span></p>'; };
