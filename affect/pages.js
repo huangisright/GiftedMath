@@ -3,6 +3,7 @@
  *   id     回答存在回答牆的模組代號（不要改，改了舊回答會對不上）
  *   href   作答頁（學生頁要加 ?s）
  *   src    題目檔；global 是題目檔裡的變數名稱（整本看的時候要用）
+ *   quiet  牆上不露出寫了什麼
  *   finale 這一冊的收尾成品
  * 2026-12-22：七上只剩四節，改走「期末三節＋說明書」（M1～M3、manual.html）； */
 window.YOUXIN = {
@@ -31,6 +32,7 @@ window.YOUXIN = {
       id: 'g7a', title: '七年級上學期', finaleTitle: '個人使用說明書',
       finaleNote: '這一冊寫的每一頁，最後都會整理進你的《個人使用說明書》。',
       pages: [
+        { id: 'G7A-IGP', title: 'IGP 會議：換我說', note: '會議前填好：四題，先選怎麼呈現再寫', href: 'igp.html?s', src: 'units/g7a-igp.js', global: 'YOUXIN_G7A_IGP', quiet: true, open: true },
         { id: 'G7A-M1', title: '說明書第一節：量不出來的那一半', note: '期末三節之一：我是誰', href: 'unit.html?u=G7A-M1&s', src: 'units/g7a-m1.js', global: 'YOUXIN_G7A_M1', open: true },
         { id: 'G7A-M2', title: '說明書第二節：我怎麼做事', note: '期末三節之二：時間與那把尺', href: 'unit.html?u=G7A-M2&s', src: 'units/g7a-m2.js', global: 'YOUXIN_G7A_M2', open: true },
         { id: 'G7A-M3', title: '說明書第三節：怎麼跟我相處', note: '期末三節之三：情緒與溝通', href: 'unit.html?u=G7A-M3&s', src: 'units/g7a-m3.js', global: 'YOUXIN_G7A_M3', open: true },

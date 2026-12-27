@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>IGP 會議：換我說｜優心手札</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://huangisright.github.io/fonts/isright-hand.css" rel="stylesheet">
+<link rel="stylesheet" href="../iso/style.css">
+<link rel="stylesheet" href="warm.css">
+<style>
+.q{display:flex;flex-direction:column;gap:12px}
+.q p{margin:0}
+.q .step{font-size:.9rem;color:var(--ink-2)}
+.q .chip{min-height:44px}
+.modeNote{background:var(--orange-soft);border-radius:var(--wob2);padding:8px 14px;font-size:.95rem}
+.hint{font-size:.9rem;color:var(--ink-3)}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:.95rem;color:var(--ink-2)}
+.fld textarea{min-height:3.4em}
+.bar{position:sticky;bottom:0;background:var(--paper);border-top:1.5px dashed var(--edge);padding:12px 0 calc(12px + env(safe-area-inset-bottom))}
+.bar .row{justify-content:space-between}
+/* 老師：會議前的名單 */
+.stu{display:flex;flex-direction:column;gap:12px;border-top:1.5px dashed var(--edge-soft);padding:14px 0}
+.stu:first-child{border-top:0}
+.stu .top{display:flex;justify-content:space-between;align-items:center;gap:8px 14px;flex-wrap:wrap}
+.stu .nm{font-family:var(--hand);font-size:1.2rem}
+.pre{display:flex;flex-direction:column;gap:12px;border-left:3px solid var(--orange);padding-left:16px}
+.pre p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.pre .m{color:var(--orange);font-size:.9rem}
+/* 會議畫面：一次一位學生 */
+#meet{position:fixed;inset:0;z-index:50;background:var(--paper);display:flex;flex-direction:column;padding:clamp(18px,3.2vw,48px);gap:clamp(12px,2vh,24px)}
+#meet .mtop{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink-3)}
+#meet .mbody{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column}
+#meet .in{margin:auto;width:100%;max-width:1200px;display:flex;flex-direction:column;gap:clamp(16px,3vh,34px)}
+#meet h2{font-size:clamp(1.9rem,4.6vw,4.2rem);line-height:1.25}
+#meet .list{display:flex;flex-direction:column;gap:clamp(10px,1.8vh,20px);align-items:stretch;max-width:900px}
+#meet .list button{font-family:var(--hand);font-size:clamp(1.2rem,2.5vw,2.2rem);padding:.5em 1em;text-align:left;background:var(--card)}
+#meet .list button:hover{background:var(--hl)}
+#meet .say{font-size:clamp(1.25rem,2.6vw,2.4rem);line-height:1.6;white-space:pre-wrap;margin:0;overflow-wrap:anywhere;max-width:34em}
+#meet .say.long{font-size:clamp(1.1rem,1.9vw,1.7rem)}
+#meet .say b{display:block;font-family:var(--hand);color:var(--orange);font-size:.8em}
+#meet .say b:not(:first-child){margin-top:.8em}
+#meet .mine{font-family:var(--hand);color:var(--orange);font-size:clamp(1.4rem,3vw,2.8rem);margin:0}
+#meet .mnav{display:flex;justify-content:space-between;gap:10px}
+#meet .mnav button{font-size:clamp(1rem,1.5vw,1.4rem);min-height:48px;min-width:6em;justify-content:center}
+</style>
+</head>
+<body>
+<div class="wrap stack" id="page">
+  <header class="stack" style="gap:6px">
+    <div class="row" style="justify-content:space-between"><div class="eyebrow">優心手札　七年級上學期</div><a class="small" href="./">回手札</a></div>
+    <h1>IGP 會議：換我說</h1>
+  </header>
+  <p class="demo" id="demo" hidden>範例模式：不用登入，答案只存在這台裝置。</p>
+
+  <section class="card stack" id="signin" hidden>
+    <h2>先登入</h2>
+    <div class="row"><button class="primary" id="gBtn">用學校 Google 帳號登入</button><span class="small err" id="gMsg"></span></div>
+  </section>
+
+  <section class="card stack" id="who" hidden>
+    <div class="row" style="justify-content:space-between">
+      <h2 id="whoTitle">你是誰</h2>
+      <span class="small muted"><span id="acct"></span>　<button id="out" type="button" style="padding:2px 10px;font-size:.85rem">登出</button></span>
+    </div>
+    <div class="stack" id="pform" hidden>
+      <p class="small muted" style="margin:0">第一次登入，填一次就好。填好之後要改，請找老師。</p>
+      <div class="row">
+        <label class="f">班級<input type="text" id="cls" placeholder="例如 701" autocomplete="off"></label>
+        <label class="f" style="flex:0 1 110px">座號<input type="text" id="seat" inputmode="numeric" autocomplete="off"></label>
+        <label class="f">名字<input type="text" id="name" autocomplete="off"></label>
+      </div>
+      <div class="row"><button class="primary" id="psave">確定</button><span class="small err" id="pMsg"></span></div>
+    </div>
+    <p class="small" style="margin:0" id="meLine"></p>
+  </section>
+
+  <!-- 學生填寫 -->
+  <section class="stack" id="sheet" hidden>
+    <p style="margin:0">IGP 會議上，你、爸媽和老師會一起談你下學期怎麼學。這四題讓你先想好要說什麼。</p>
+    <p style="margin:0">每一題<b class="hl">先選會議上怎麼呈現，再寫</b>。不管選哪一種，老師都看得到你寫的內容。會議開始前，都可以回來改。</p>
+    <div class="stack" id="qs"></div>
+    <div class="row"><button type="button" id="prev">看我的會議畫面</button><button type="button" id="cue">看我的小抄</button></div>
+    <div class="bar"><div class="row"><span class="small" id="msg" role="status"></span><button class="primary" id="send">存起來</button></div></div>
+  </section>
+
+  <!-- 老師：會議前 -->
+  <section class="stack" id="staff" hidden>
+    <p style="margin:0">這一頁有全班的名字，「會前看」還會打開學生選了不呈現的內容。<b class="hl">先在自己的螢幕按好「開始呈現」，再接上投影。</b></p>
+    <div class="row"><button type="button" id="reload">重新整理</button><a class="btn" href="igp.html?s" target="_blank" rel="noopener">學生填寫的樣子</a><span class="small muted" id="stamp" role="status"></span></div>
+    <div class="card" id="list"></div>
+  </section>
+</div>
+
+<div id="meet" hidden>
+  <div class="mtop"><span id="mName"></span><button type="button" id="mEnd">結束</button></div>
+  <div class="mbody"><div class="in" id="mIn"></div></div>
+  <div class="mnav" id="mNav"></div>
+</div>
+
+<script src="../iso/config.js"></script>
+<script src="units/g7a-igp.js"></script>
+<script src="../iso/api.js"></script>
+<script>
+(function () {
+  var API = window.ISO_API, M = window.YOUXIN_G7A_IGP, STUDENT = new URLSearchParams(location.search).has('s');
+  var SHOW = M.modes[0].id, TALK = M.modes[1].id, HIDE = M.modes[2].id;
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function btn(text, fn, cls) { var b = el('button', cls, text); b.type = 'button'; b.onclick = fn; return b; }
+  if (API.demo) $('demo').hidden = false;
+
+  /* 「格名：內容」一行一格 ↔ 物件；內容自己有換行也收得回來 */
+  function split(q, text) {
+    var o = {}, cur = null;
+    String(text || '').split('\n').forEach(function (ln) {
+      var f = q.fields.filter(function (x) { return ln.indexOf(x + '：') === 0 && !(x in o); })[0];
+      if (f) { cur = f; o[f] = ln.slice(f.length + 1); } else if (cur) o[cur] += '\n' + ln;
+    });
+    return o;
+  }
+
+  /* ---------- 會議畫面（學生預覽、老師呈現共用） ----------
+   * 只收「顯示文字」且有寫的、和「我自己講」的。其他題目不列、不留空格，也不說少了幾題。 */
+  function visible(ans) {
+    return M.questions.filter(function (q) { var a = ans[q.id]; return a && (a.choice === TALK || (a.choice === SHOW && (a.text || '').trim())); });
+  }
+  var closeMeet = null;
+  function words(q, text) {
+    var p = el('p', 'say' + (text.length > 150 ? ' long' : ''));
+    if (!q.fields) { p.textContent = text; return p; }
+    var o = split(q, text);
+    q.fields.forEach(function (f) { if ((o[f] || '').trim()) { p.appendChild(el('b', null, f)); p.appendChild(document.createTextNode(o[f].trim())); } });
+    return p;
+  }
+  function meet(name, qs, body, endText, onEnd) {
+    var at = -1;
+    $('mName').textContent = name; $('mEnd').textContent = endText; $('mEnd').hidden = false;
+    $('page').hidden = true; $('meet').hidden = false;
+    closeMeet = function () { closeMeet = null; if (onEnd) onEnd(); else { $('meet').hidden = true; $('page').hidden = false; } };
+    $('mEnd').onclick = function () { if (closeMeet) closeMeet(); };
+    function go(i) { at = i; draw(); }
+    function draw() {
+      var box = $('mIn'), nav = $('mNav'); box.textContent = ''; nav.textContent = '';
+      if (at < 0) {
+        box.appendChild(el('h2', null, name));
+        var l = el('div', 'list'); qs.forEach(function (q, i) { l.appendChild(btn(q.title, function () { go(i); })); }); box.appendChild(l);
+      } else { box.appendChild(el('h2', null, qs[at].title)); box.appendChild(body(qs[at])); }
+      if (at >= 0) nav.appendChild(btn('← ' + (at ? '上一題' : '回開頭'), function () { go(at - 1); })); else nav.appendChild(el('span'));
+      if (at < qs.length - 1) nav.appendChild(btn(at < 0 ? '開始 →' : '下一題 →', function () { go(at + 1); }, 'primary'));
+      $('mIn').parentNode.scrollTop = 0;
+    }
+    draw();
+    document.onkeydown = function (e) {
+      if ($('meet').hidden || !closeMeet) return;
+      if (e.key === 'ArrowRight' && at < qs.length - 1) go(at + 1);
+      if (e.key === 'ArrowLeft' && at >= 0) go(at - 1);
+      if (e.key === 'Escape') closeMeet();
+    };
+  }
+  function screenOf(ans) { return function (q) { return ans[q.id].choice === TALK ? el('p', 'mine', '這一題，我自己說。') : words(q, ans[q.id].text.trim()); }; }
+
+  /* ---------- 登入 ---------- */
+  $('gBtn').onclick = function () {
+    $('gMsg').textContent = '開啟 Google 登入視窗…'; $('gBtn').disabled = true;
+    API.google().then(function (a) { $('gMsg').textContent = ''; signedIn(a); })
+      .catch(function (e) { $('gMsg').textContent = 'Google 登入沒有完成：' + e.message; })
+      .then(function () { $('gBtn').disabled = false; });
+  };
+  $('out').onclick = function () { API.logout().then(function () { location.reload(); }); };
+  function signedIn(acct) {
+    $('signin').hidden = true; $('who').hidden = false;
+    $('acct').textContent = API.demo ? '範例模式' : (acct && acct.email || ''); $('out').hidden = API.demo;
+    $('meLine').textContent = '讀取中…';
+    API.call({ action: 'me' }).then(function (r) {
+      if (!r.ok) throw new Error(r.error);
+      var staff = r.role === 'admin' || r.role === 'teacher';
+      if (!STUDENT) {
+        if (staff) { $('who').hidden = true; $('staff').hidden = false; load(); return; }
+        location.replace('igp.html?s'); return;     // 學生打開會議頁，帶去填寫頁
+      }
+      if (r.profile) { showMe(r.profile); return; }
+      if (staff && !API.demo) {
+        $('whoTitle').textContent = '老師預覽'; $('meLine').textContent = '你用老師帳號登入，可以試填和看會議畫面，但不會存。';
+        openSheet({ cls: '老師', seat: '0', name: r.gname || '老師' }, true); return;
+      }
+      $('pform').hidden = false; $('meLine').textContent = ''; $('name').value = (acct && acct.name) || '';
+    }).catch(function (e) { $('meLine').textContent = '連不上：' + e.message; });
+  }
+  function showMe(p) { $('pform').hidden = true; $('whoTitle').textContent = p.name; $('meLine').textContent = p.cls + ' 班　' + p.seat + ' 號'; openSheet(p, false); }
+  $('psave').onclick = function () {
+    var cls = $('cls').value.trim(), seat = $('seat').value.trim(), name = $('name').value.trim();
+    if (!cls || !seat || !name) { $('pMsg').textContent = '班級、座號、名字都要填。'; return; }
+    $('psave').disabled = true; $('pMsg').textContent = '';
+    API.call({ action: 'profile', cls: cls, seat: seat, name: name }).then(function (r) { if (!r.ok) throw new Error(r.error); showMe(r.profile); })
+      .catch(function (e) { $('pMsg').textContent = e.message; }).then(function () { $('psave').disabled = false; });
+  };
+
+  /* ---------- 學生填寫 ---------- */
+  function openSheet(ME, preview) {
+    var DK = 'affect-draft-' + M.id + '-' + ME.cls + '-' + ME.seat, W = {}, saved = {};
+    function say(t, c) { $('msg').textContent = t; $('msg').className = 'small ' + (c || ''); }
+    M.questions.forEach(function (q, i) {
+      var c = el('section', 'card q'), mode = '', chips = el('div', 'chips'), note = el('p', 'modeNote'), write = el('div', 'stack'), tas = [];
+      c.appendChild(el('h2', null, (i + 1) + '　' + q.title));
+      c.appendChild(el('p', 'step', '會議上怎麼呈現？'));
+      M.modes.forEach(function (m) { var b = btn(m.id, function () { mode = m.id; paint(); changed(); }, 'chip'); chips.appendChild(b); });
+      chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', q.title + '：會議上怎麼呈現');
+      c.appendChild(chips); c.appendChild(note);
+      write.style.gap = '8px'; write.appendChild(el('p', null, q.prompt)); write.appendChild(el('p', 'hint', q.hint));
+      (q.fields || ['']).forEach(function (f) {
+        var t = el('textarea'); t.maxLength = 1200; t.oninput = changed; tas.push(t);
+        if (f) { var l = el('label', 'fld', f); l.appendChild(t); write.appendChild(l); } else { t.setAttribute('aria-label', q.title); write.appendChild(t); }
+      });
+      c.appendChild(write); $('qs').appendChild(c);
+      function paint() {
+        var m = M.modes.filter(function (x) { return x.id === mode; })[0];
+        [].forEach.call(chips.children, function (b) { var on = b.textContent === mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+        note.hidden = write.hidden = !m; if (m) { note.textContent = m.note; tas.forEach(function (t) { t.placeholder = m.ph; }); }
+      }
+      W[q.id] = {
+        get: function () {
+          var v = tas.map(function (t) { return t.value.trim(); });
+          return { choice: mode, text: q.fields ? (v.some(Boolean) ? q.fields.map(function (f, k) { return f + '：' + v[k]; }).join('\n') : '') : v[0] };
+        },
+        set: function (a) { mode = M.modes.some(function (m) { return m.id === a.choice; }) ? a.choice : ''; var o = q.fields ? split(q, a.text) : null; tas.forEach(function (t, k) { t.value = (o ? o[q.fields[k]] : a.text) || ''; }); paint(); }
+      };
+      paint();
+    });
+    function all() { var o = {}; M.questions.forEach(function (q) { o[q.id] = W[q.id].get(); }); return o; }
+    function same(a, b) { b = b || {}; return (a.choice || '') === (b.choice || '') && (a.text || '') === (b.text || ''); }
+    function changed() {
+      if (preview) return;
+      var a = all(), d = {}; M.questions.forEach(function (q) { if (!same(a[q.id], saved[q.id])) d[q.id] = a[q.id]; });
+      try { if (Object.keys(d).length) localStorage.setItem(DK, JSON.stringify(d)); else localStorage.removeItem(DK); } catch (e) { }
+      say(Object.keys(d).length ? '改了還沒存' : '');
+    }
+    $('prev').onclick = function () {
+      var a = all(), qs = visible(a);
+      if (!qs.length) { say('目前沒有要呈現的題目，會議上不會開你的畫面。'); return; }
+      meet(ME.name, qs, screenOf(a), '關閉預覽');
+    };
+    $('cue').onclick = function () {
+      var a = all(), qs = M.questions.filter(function (q) { return a[q.id].choice === TALK; });
+      if (!qs.length) { say('選「我自己講」的題目才有小抄。'); return; }
+      meet('我的小抄', qs, function (q) { return a[q.id].text ? words(q, a[q.id].text) : el('p', 'say', '（這一題沒有寫小抄）'); }, '關閉小抄');
+    };
+    $('send').onclick = function () {
+      if (preview) { say('老師預覽不會存。'); return; }
+      var a = all(), out = M.questions.filter(function (q) { return a[q.id].choice && !same(a[q.id], saved[q.id]); });
+      if (!out.length) { say(M.questions.some(function (q) { return a[q.id].choice; }) ? '都存好了。' : '先選第 1 題會議上怎麼呈現。'); return; }
+      $('send').disabled = true; say('存檔中…');
+      API.call({ action: 'submit', module: M.id, answers: out.map(function (q) { return { qid: q.id, choice: a[q.id].choice, text: a[q.id].text }; }) }).then(function (r) {
+        if (!r.ok) throw new Error(r.error);
+        out.forEach(function (q) { saved[q.id] = a[q.id]; }); changed();
+        if ($('msg').textContent) return;           // 存檔途中又改了字
+        var no = [], empty = [];
+        M.questions.forEach(function (q, i) { if (!a[q.id].choice) no.push(i + 1); else if (a[q.id].choice !== TALK && !a[q.id].text) empty.push(i + 1); });
+        say('存好了。' + (no.length ? '第 ' + no.join('、') + ' 題還沒選。' : '') + (empty.length ? '第 ' + empty.join('、') + ' 題選了但還沒寫。' : ''), 'ok');
+      }).catch(function (e) { say('沒有存成功：' + e.message + '　再按一次試試。', 'err'); }).then(function () { $('send').disabled = false; });
+    };
+    if (preview) { $('sheet').hidden = false; return; }
+    API.call({ action: 'mine', module: M.id }).then(function (r) {
+      if (!r.ok) throw new Error(r.error);
+      r.answers.forEach(function (x) { if (W[x.qid]) { saved[x.qid] = { choice: x.choice, text: x.text }; W[x.qid].set(x); } });
+      var d = {}; try { d = JSON.parse(localStorage.getItem(DK) || '{}'); } catch (e) { }
+      Object.keys(d).forEach(function (k) { if (W[k]) W[k].set(d[k]); });
+      $('sheet').hidden = false; changed();
+    }).catch(function (e) { $('meLine').textContent = '讀不到之前寫的：' + e.message + '　請重新整理。'; });
+  }
+
+  /* ---------- 老師：會議前的名單 ---------- */
+  function fetchAll() {
+    return Promise.all([API.call({ action: 'list', module: M.id }), API.call({ action: 'students' })]).then(function (rs) {
+      rs.forEach(function (r) { if (!r.ok) throw new Error(r.error); });
+      var by = {};
+      rs[1].list.forEach(function (s) { if (String(s.cls)[0] === '7' || API.demo) by[s.email] = { key: s.email, cls: s.cls, seat: s.seat, name: s.name, ans: {} }; });
+      rs[0].answers.forEach(function (a) { var k = a.email || 'demo'; (by[k] = by[k] || { key: k, cls: a.cls, seat: a.seat, name: a.name, ans: {} }).ans[a.qid] = a; });
+      return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return String(a.cls).localeCompare(String(b.cls)) || (+a.seat || 0) - (+b.seat || 0); });
+    });
+  }
+  function load() {
+    $('stamp').textContent = '讀取中…';
+    fetchAll().then(function (l) { $('stamp').textContent = '更新於 ' + new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }); drawList(l); })
+      .catch(function (e) { $('stamp').textContent = '讀不到：' + e.message; });
+  }
+  $('reload').onclick = load;
+  function drawList(l) {
+    var box = $('list'); box.textContent = '';
+    if (!l.length) { box.appendChild(el('p', 'muted', '還沒有七年級學生登入過。')); return; }
+    l.forEach(function (s) {
+      var n = M.questions.filter(function (q) { var a = s.ans[q.id]; return a && a.choice && (a.choice === TALK || a.text); }).length;
+      var d = el('div', 'stu'), t = el('div', 'top'), L = el('div'), R = el('div', 'row'), pre = el('div', 'pre'); pre.hidden = true;
+      L.appendChild(el('span', 'nm', s.name)); L.appendChild(el('span', 'small muted', '　' + s.cls + '・' + s.seat + ' 號　' + (n ? '填了 ' + n + '／' + M.questions.length + ' 題' : '還沒填')));
+      if (n) {
+        var b = btn('會前看', function () { pre.hidden = !pre.hidden; b.textContent = pre.hidden ? '會前看' : '收起來'; }); R.appendChild(b);
+        var err = el('span', 'small err');
+        if (visible(s.ans).length) R.appendChild(btn('開始呈現', function () { present(s.key, this, err); }, 'primary'));
+        else R.appendChild(el('span', 'small muted', '沒有要呈現的題目'));
+        R.appendChild(err);
+        M.questions.forEach(function (q) {
+          var a = s.ans[q.id], x = el('div'); x.appendChild(el('b', null, q.title));
+          x.appendChild(el('p', 'm', !a || !a.choice ? '還沒選' : a.choice === HIDE ? '不呈現：會議上請不要提到' : a.choice === TALK ? '我自己講：下面是他的小抄' : '顯示文字'));
+          if (a && a.text) x.appendChild(el('p', null, a.text)); pre.appendChild(x);
+        });
+      }
+      t.appendChild(L); t.appendChild(R); d.appendChild(t); d.appendChild(pre); box.appendChild(d);
+    });
+  }
+  /* 按下去才重新讀一次：學生可能剛剛改了選擇。讀不到就不開，免得投出他已經收回的內容 */
+  function present(key, b, err) {
+    b.disabled = true; err.textContent = '';
+    fetchAll().then(function (l) {
+      var s = l.filter(function (x) { return x.key === key; })[0], qs = s ? visible(s.ans) : [];
+      if (!qs.length) { err.textContent = '他剛剛改成都不呈現了。'; return; }
+      meet(s.name, qs, screenOf(s.ans), '結束', curtain);
+    }).catch(function (e) { err.textContent = '讀不到最新的選擇，再按一次：' + e.message; }).then(function () { b.disabled = false; });
+  }
+  /* 結束後先停在空白畫面，不會直接跳回全班名單 */
+  function curtain() {
+    $('mName').textContent = ''; $('mEnd').hidden = true; $('mNav').textContent = '';
+    var box = $('mIn'); box.textContent = ''; box.appendChild(el('h2', null, 'IGP 會議'));
+    $('mNav').appendChild(el('span')); $('mNav').appendChild(btn('回學生名單（老師用）', function () { $('meet').hidden = true; $('page').hidden = false; load(); }));
+  }
+
+  if (API.demo) signedIn(null);
+  else API.restore().then(function (a) { if (a && (a.via === 'google' || !STUDENT)) signedIn(a); else $('signin').hidden = false; }).catch(function () { $('signin').hidden = false; });
+})();
+</script>
+</body>
+</html>

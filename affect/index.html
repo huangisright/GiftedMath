@@ -221,7 +221,7 @@
       a.appendChild(pc); tx = el('div', 'tx'); a.appendChild(tx);
     }
     tx.appendChild(el('span', 't', p.title)); if (p.note) tx.appendChild(el('span', 'n', p.note));
-    var sn = p.finale ? [by.nick, by.title].filter(Boolean).join('｜') : p.ev ? '' : snippet(p.id); if (sn) tx.appendChild(el('p', 'mine', sn));
+    var sn = p.finale ? [by.nick, by.title].filter(Boolean).join('｜') : p.ev || p.quiet ? '' : snippet(p.id); if (sn) tx.appendChild(el('p', 'mine', sn));
     var s = el('span', 'st', !open ? '還沒開放' : TEACHER ? '開放中' : n ? (p.finale ? '寫過了，可以再改' : '寫了 ' + n + ' 題') : d ? '寫到一半' : '還沒寫');
     if (open && !TEACHER) s.className += n ? ' ok' : ' todo'; tx.appendChild(s);
     o.appendChild(a);
