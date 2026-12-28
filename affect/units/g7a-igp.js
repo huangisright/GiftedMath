@@ -21,7 +21,7 @@ window.YOUXIN_G7A_IGP = {
       hint: '還沒解決也可以寫。' },
     { id: 'goal', kind: 'text', label: '目標', title: '下學期想做到的一件事', prompt: '選一件就好，再寫第一步要做什麼。', fields: ['我想做到', '第一步'],
       hint: '寫成看得出有沒有做到的樣子：「每週弄懂一題錯題」比「更認真」清楚。' },
-    { id: 'help', kind: 'text', label: '幫忙', title: '希望大人怎麼幫我', prompt: '想請老師做的、想請爸媽做的，都可以。不希望他們做的也可以寫。',
+    { id: 'help', kind: 'text', label: '幫忙', title: '希望大家怎麼幫我', prompt: '想請老師、爸媽或同學做什麼？不希望他們做的也可以寫。',
       hint: '例如：「我說還在想的時候，先不要告訴我答案。」' }
   ]
 };
