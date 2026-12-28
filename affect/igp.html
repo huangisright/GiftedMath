@@ -78,8 +78,8 @@
 
   <!-- 學生填寫 -->
   <section class="stack" id="sheet" hidden>
-    <p style="margin:0">IGP 會議上，你、爸媽和老師會一起談你下學期怎麼學。這四題讓你先想好要說什麼，會議上由你自己講。</p>
-    <p style="margin:0">每一題<b class="hl">先選會議上怎麼呈現，再寫</b>。不管選哪一種，老師都看得到你寫的內容。會議開始前，都可以回來改。</p>
+    <p style="margin:0">IGP 會議上，你、爸媽和老師會一起談你下學期怎麼學。這四題讓你先想好要說什麼，會議上四題都由你自己講。</p>
+    <p style="margin:0">每一題<b class="hl">先選畫面要不要放文字，再寫</b>。不管選哪一種，老師都看得到你寫的內容。會議開始前，都可以回來改。</p>
     <div class="stack" id="qs"></div>
     <div class="row"><button type="button" id="prev">看我的會議畫面</button><button type="button" id="cue">看我的小抄</button></div>
     <div class="bar"><div class="row"><span class="small" id="msg" role="status"></span><button class="primary" id="send">存起來</button></div></div>
@@ -87,7 +87,7 @@
 
   <!-- 老師：會議前 -->
   <section class="stack" id="staff" hidden>
-    <p style="margin:0">這一頁有全班的名字，「會前看」還會打開學生選了不呈現的內容。<b class="hl">先在自己的螢幕按好「開始呈現」，再接上投影。</b></p>
+    <p style="margin:0">這一頁有全班的名字，「會前看」還會打開學生的小抄。<b class="hl">先在自己的螢幕按好「開始呈現」，再接上投影。</b></p>
     <div class="row"><button type="button" id="reload">重新整理</button><a class="btn" href="igp.html?s" target="_blank" rel="noopener">學生填寫的樣子</a><span class="small muted" id="stamp" role="status"></span></div>
     <div class="card" id="list"></div>
   </section>
@@ -105,7 +105,7 @@
 <script>
 (function () {
   var API = window.ISO_API, M = window.YOUXIN_G7A_IGP, STUDENT = new URLSearchParams(location.search).has('s');
-  var SHOW = M.modes[0].id, TALK = M.modes[1].id, HIDE = M.modes[2].id;
+  var SHOW = M.modes[0].id, TALK = M.modes[1].id;
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function btn(text, fn, cls) { var b = el('button', cls, text); b.type = 'button'; b.onclick = fn; return b; }
@@ -122,10 +122,7 @@
   }
 
   /* ---------- 會議畫面（學生預覽、老師呈現共用） ----------
-   * 只收「顯示文字」且有寫的、和「我自己講」的。其他題目不列、不留空格，也不說少了幾題。 */
-  function visible(ans) {
-    return M.questions.filter(function (q) { var a = ans[q.id]; return a && (a.choice === TALK || (a.choice === SHOW && (a.text || '').trim())); });
-  }
+   * 四題都列。只有選「顯示文字」而且有寫的才放內容；其他（自由發揮、還沒選）只放題目。 */
   var closeMeet = null;
   function words(q, text) {
     var p = el('p', 'say' + (text.length > 150 ? ' long' : ''));
@@ -159,7 +156,7 @@
       if (e.key === 'Escape') closeMeet();
     };
   }
-  function screenOf(ans) { return function (q) { return ans[q.id].choice === TALK ? el('p', 'mine', '聽我說。') : words(q, ans[q.id].text.trim()); }; }
+  function screenOf(ans) { return function (q) { var a = ans[q.id]; return a && a.choice === SHOW && (a.text || '').trim() ? words(q, a.text.trim()) : el('p', 'mine', '聽我說。'); }; }
 
   /* ---------- 登入 ---------- */
   $('gBtn').onclick = function () {
@@ -204,9 +201,9 @@
     M.questions.forEach(function (q, i) {
       var c = el('section', 'card q'), mode = '', chips = el('div', 'chips'), note = el('p', 'modeNote'), write = el('div', 'stack'), tas = [];
       c.appendChild(el('h2', null, (i + 1) + '　' + q.title));
-      c.appendChild(el('p', 'step', '會議上怎麼呈現？'));
+      c.appendChild(el('p', 'step', '畫面要不要放文字？'));
       M.modes.forEach(function (m) { var b = btn(m.label, function () { mode = m.id; paint(); changed(); }, 'chip'); b.dataset.m = m.id; chips.appendChild(b); });
-      chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', q.title + '：會議上怎麼呈現');
+      chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', q.title + '：畫面要不要放文字');
       c.appendChild(chips); c.appendChild(note);
       write.style.gap = '8px'; write.appendChild(el('p', null, q.prompt)); write.appendChild(el('p', 'hint', q.hint));
       (q.fields || ['']).forEach(function (f) {
@@ -237,9 +234,7 @@
       say(Object.keys(d).length ? '改了還沒存' : '');
     }
     $('prev').onclick = function () {
-      var a = all(), qs = visible(a);
-      if (!qs.length) { say('目前沒有要呈現的題目，會議上不會開你的畫面。'); return; }
-      meet(ME.name, qs, screenOf(a), '關閉預覽');
+      meet(ME.name, M.questions, screenOf(all()), '關閉預覽');
     };
     $('cue').onclick = function () {
       var a = all(), qs = M.questions.filter(function (q) { return a[q.id].choice === TALK; });
@@ -249,7 +244,7 @@
     $('send').onclick = function () {
       if (preview) { say('老師預覽不會存。'); return; }
       var a = all(), out = M.questions.filter(function (q) { return a[q.id].choice && !same(a[q.id], saved[q.id]); });
-      if (!out.length) { say(M.questions.some(function (q) { return a[q.id].choice; }) ? '都存好了。' : '先選第 1 題會議上怎麼呈現。'); return; }
+      if (!out.length) { say(M.questions.some(function (q) { return a[q.id].choice; }) ? '都存好了。' : '先選第 1 題畫面要不要放文字。'); return; }
       $('send').disabled = true; say('存檔中…');
       API.call({ action: 'submit', module: M.id, answers: out.map(function (q) { return { qid: q.id, choice: a[q.id].choice, text: a[q.id].text }; }) }).then(function (r) {
         if (!r.ok) throw new Error(r.error);
@@ -263,7 +258,7 @@
     if (preview) { $('sheet').hidden = false; return; }
     API.call({ action: 'mine', module: M.id }).then(function (r) {
       if (!r.ok) throw new Error(r.error);
-      r.answers.forEach(function (x) { if (W[x.qid]) { saved[x.qid] = { choice: x.choice, text: x.text }; W[x.qid].set(x); } });
+      r.answers.forEach(function (x) { if (W[x.qid]) { W[x.qid].set(x); saved[x.qid] = W[x.qid].get(); } });
       var d = {}; try { d = JSON.parse(localStorage.getItem(DK) || '{}'); } catch (e) { }
       Object.keys(d).forEach(function (k) { if (W[k]) W[k].set(d[k]); });
       $('sheet').hidden = false; changed();
@@ -290,21 +285,18 @@
     var box = $('list'); box.textContent = '';
     if (!l.length) { box.appendChild(el('p', 'muted', '還沒有七年級學生登入過。')); return; }
     l.forEach(function (s) {
-      var n = M.questions.filter(function (q) { var a = s.ans[q.id]; return a && a.choice && (a.choice === TALK || a.text); }).length;
+      var n = M.questions.filter(function (q) { var a = s.ans[q.id]; return a && (a.choice === TALK || (a.choice === SHOW && a.text)); }).length;
       var d = el('div', 'stu'), t = el('div', 'top'), L = el('div'), R = el('div', 'row'), pre = el('div', 'pre'); pre.hidden = true;
       L.appendChild(el('span', 'nm', s.name)); L.appendChild(el('span', 'small muted', '　' + s.cls + '・' + s.seat + ' 號　' + (n ? '填了 ' + n + '／' + M.questions.length + ' 題' : '還沒填')));
-      if (n) {
+      if (Object.keys(s.ans).length) {
         var b = btn('會前看', function () { pre.hidden = !pre.hidden; b.textContent = pre.hidden ? '會前看' : '收起來'; }); R.appendChild(b);
-        var err = el('span', 'small err');
-        if (visible(s.ans).length) R.appendChild(btn('開始呈現', function () { present(s.key, this, err); }, 'primary'));
-        else R.appendChild(el('span', 'small muted', '沒有要呈現的題目'));
-        R.appendChild(err);
         M.questions.forEach(function (q) {
           var a = s.ans[q.id], x = el('div'); x.appendChild(el('b', null, q.title));
-          x.appendChild(el('p', 'm', !a || !a.choice ? '還沒選' : a.choice === HIDE ? '不呈現：會議上請不要提到' : a.choice === TALK ? M.modes[1].label + '：下面是他的小抄' : M.modes[0].label));
+          x.appendChild(el('p', 'm', a && a.choice === TALK ? M.modes[1].label + (a.text ? '：下面是他的小抄' : '') : a && a.choice === SHOW ? M.modes[0].label + (a.text ? '' : '（還沒寫，會議畫面只有題目）') : '還沒選，會議畫面只有題目' + (a && a.choice ? '（他先前選過「不呈現」，請他重選）' : '')));
           if (a && a.text) x.appendChild(el('p', null, a.text)); pre.appendChild(x);
         });
       }
+      var err = el('span', 'small err'); R.appendChild(btn('開始呈現', function () { present(s.key, this, err); }, 'primary')); R.appendChild(err);
       t.appendChild(L); t.appendChild(R); d.appendChild(t); d.appendChild(pre); box.appendChild(d);
     });
   }
@@ -312,9 +304,9 @@
   function present(key, b, err) {
     b.disabled = true; err.textContent = '';
     fetchAll().then(function (l) {
-      var s = l.filter(function (x) { return x.key === key; })[0], qs = s ? visible(s.ans) : [];
-      if (!qs.length) { err.textContent = '他剛剛改成都不呈現了。'; return; }
-      meet(s.name, qs, screenOf(s.ans), '結束', curtain);
+      var s = l.filter(function (x) { return x.key === key; })[0];
+      if (!s) { err.textContent = '找不到這位學生，請重新整理。'; return; }
+      meet(s.name, M.questions, screenOf(s.ans), '結束', curtain);
     }).catch(function (e) { err.textContent = '讀不到最新的選擇，再按一次：' + e.message; }).then(function () { b.disabled = false; });
   }
   /* 結束後先停在空白畫面，不會直接跳回全班名單 */
