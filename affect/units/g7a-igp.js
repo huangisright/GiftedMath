@@ -15,13 +15,14 @@ window.YOUXIN_G7A_IGP = {
     { id: '我自己講', label: '不放文字，自由發揮', note: '畫面上只有題目，讓大家知道你在講哪一題，內容由你自由發揮。下面可以打自己的草稿，不會投出來，只有你和老師看得到。', ph: '寫幾個關鍵字就好，也可以空著' }
   ],
   questions: [
-    { id: 'gain', kind: 'text', label: '收穫', title: '這學期最有收穫的一件事', prompt: '哪一件事讓你覺得「還好有做」？做了什麼，後來哪裡不一樣？',
+    { id: 'gain', kind: 'text', label: '收穫', title: '這學期，我最有收穫的事', prompt: '哪一件事讓你覺得「還好有做」？做了什麼，後來哪裡不一樣？',
       hint: '寫一件真的發生過的事，任何一堂課、比賽、活動都可以。' },
-    { id: 'stuck', kind: 'text', label: '卡住', title: '這學期卡住的地方', prompt: '哪一件事讓你卡住？你怎麼處理，現在到哪裡了？',
+    { id: 'stuck', kind: 'text', label: '卡住', title: '這學期，我卡住的地方', prompt: '哪一件事讓你卡住？你怎麼處理，現在到哪裡了？',
       hint: '還沒解決也可以寫。' },
-    { id: 'goal', kind: 'text', label: '目標', title: '下學期想做到的一件事', prompt: '選一件就好，再寫第一步要做什麼。', fields: ['我想做到', '第一步'],
+    { id: 'goal', kind: 'text', label: '目標', title: '下學期，我想做到的事', prompt: '選一件就好，再寫第一步要做什麼。', fields: ['我想做到', '第一步'], names: { '第一步': '第一步，我會' },   // fields 是存檔用的格名，不要改；names 是畫面上的名稱
+     
       hint: '寫成看得出有沒有做到的樣子：「每週弄懂一題錯題」比「更認真」清楚。' },
-    { id: 'help', kind: 'text', label: '幫忙', title: '希望大家怎麼幫我', prompt: '想請老師、爸媽或同學做什麼？不希望他們做的也可以寫。',
+    { id: 'help', kind: 'text', label: '幫忙', title: '希望大家這樣幫我', prompt: '想請老師、爸媽或同學做什麼？不希望他們做的也可以寫。',
       hint: '例如：「我說還在想的時候，先不要告訴我答案。」' },
     /* free：選填，不選呈現方式，不進會議畫面，只有本人和老師看得到 */
     { id: 'free', kind: 'text', free: true, label: '其他', title: '其他想法或回饋', prompt: '還有什麼想說的？對這學期的課、對老師、對會議的想法都可以。',

@@ -28,20 +28,31 @@
 .pre{display:flex;flex-direction:column;gap:12px;border-left:3px solid var(--orange);padding-left:16px}
 .pre p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .pre .m{color:var(--orange);font-size:.9rem}
+/* 投影：選同學 */
+.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:26px 20px;padding-top:14px}
+.names button{font-family:var(--hand);font-size:1.5rem;min-height:92px;justify-content:center}
+/* 紙：跟紀錄牆同一組紙色 */
+.paper{position:relative;color:#2b2320;border:0;border-radius:0!important;box-shadow:1px 2px 3px rgba(80,45,25,.25),4px 8px 14px rgba(80,45,25,.16);transform:rotate(var(--r,0deg))}
+.paper::before{content:"";position:absolute;top:-11px;left:50%;width:84px;height:24px;margin-left:-42px;background:rgba(255,226,160,.88);box-shadow:0 1px 2px rgba(80,45,25,.18);transform:rotate(-3deg)}
+.k0,.k0:hover:not(:disabled){background:#fffdf7}.k1,.k1:hover:not(:disabled){background:#fde3da}.k2,.k2:hover:not(:disabled){background:#fff3bf}.k3,.k3:hover:not(:disabled){background:#e9f0e2}
 /* 會議畫面：一次一位學生 */
-#meet{position:fixed;inset:0;z-index:50;background:var(--paper);display:flex;flex-direction:column;padding:clamp(18px,3.2vw,48px);gap:clamp(12px,2vh,24px)}
+#meet{position:fixed;inset:0;z-index:50;background:var(--paper);display:flex;flex-direction:column;padding:clamp(16px,2.6vw,40px);gap:clamp(10px,2vh,22px)}
 #meet .mtop{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink-3)}
 #meet .mbody{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column}
-#meet .in{margin:auto;width:100%;max-width:1200px;display:flex;flex-direction:column;gap:clamp(16px,3vh,34px)}
-#meet h2{font-size:clamp(1.9rem,4.6vw,4.2rem);line-height:1.25}
-#meet .list{display:flex;flex-direction:column;gap:clamp(10px,1.8vh,20px);align-items:stretch;max-width:900px}
-#meet .list button{font-family:var(--hand);font-size:clamp(1.2rem,2.5vw,2.2rem);padding:.5em 1em;text-align:left;background:var(--card)}
-#meet .list button:hover{background:var(--hl)}
-#meet .say{font-size:clamp(1.25rem,2.6vw,2.4rem);line-height:1.6;white-space:pre-wrap;margin:0;overflow-wrap:anywhere;max-width:34em}
-#meet .say.long{font-size:clamp(1.1rem,1.9vw,1.7rem)}
-#meet .say b{display:block;font-family:var(--hand);color:var(--orange);font-size:.8em}
-#meet .say b:not(:first-child){margin-top:.8em}
-#meet .mine{font-family:var(--hand);color:var(--orange);font-size:clamp(1.4rem,3vw,2.8rem);margin:0}
+#meet .in{margin:auto;width:100%;max-width:1240px;padding:16px 10px;display:flex;flex-direction:column;gap:clamp(22px,4.5vh,48px)}
+#meet h2{font-size:clamp(1.8rem,4.2vw,3.8rem);line-height:1.25}
+#meet .sub{font-size:clamp(1.1rem,2vw,1.8rem);margin:.3em 0 0;color:var(--ink-2)}
+#meet .wallp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:30px 24px}
+#meet .wallp .paper{padding:34px 20px 20px;min-height:clamp(150px,30vh,300px);display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:10px;text-align:left;font-family:var(--body)}
+#meet .wallp .h{font-family:var(--hand);font-size:clamp(1.2rem,1.9vw,1.8rem);line-height:1.35}
+#meet .wallp .say{font-size:clamp(1rem,1.35vw,1.3rem);line-height:1.5}
+@media (max-width:900px){#meet .wallp{grid-template-columns:1fr 1fr}}
+#meet .one{padding:clamp(34px,5vw,72px) clamp(22px,5vw,80px);display:flex;flex-direction:column;gap:clamp(16px,3vh,34px);max-width:1080px;width:100%;margin:0 auto;min-height:46vh}
+#meet .say{font-size:clamp(1.25rem,2.6vw,2.4rem);line-height:1.6;white-space:pre-wrap;margin:0;overflow-wrap:anywhere}
+#meet .one .say.long{font-size:clamp(1.1rem,1.9vw,1.7rem)}
+#meet .say b{display:block;font-family:var(--hand);color:#a5492f;font-size:.8em}
+#meet .say b:not(:first-child){margin-top:.7em}
+#meet .mine{font-family:var(--hand);color:#a5492f;font-size:clamp(1.4rem,3vw,2.8rem);margin:0}
 #meet .mnav{display:flex;justify-content:space-between;gap:10px}
 #meet .mnav button{font-size:clamp(1rem,1.5vw,1.4rem);min-height:48px;min-width:6em;justify-content:center}
 </style>
@@ -78,18 +89,25 @@
 
   <!-- 學生填寫 -->
   <section class="stack" id="sheet" hidden>
-    <p style="margin:0">IGP 會議上，你、爸媽和老師會一起談你下學期怎麼學。這四題讓你先想好要說什麼，會議上四題都由你自己講。</p>
+    <p style="margin:0">IGP 會議上，你、爸媽、導師和資優班老師會一起談你下學期怎麼學。這四題讓你先想好要說什麼，會議上四題都由你自己講。</p>
     <p style="margin:0">每一題<b class="hl">先選畫面要不要放文字，再寫</b>。不管選哪一種，老師都看得到你寫的內容。會議開始前，都可以回來改。</p>
     <div class="stack" id="qs"></div>
     <div class="row"><button type="button" id="prev">看我的會議畫面</button><button type="button" id="cue">看我的草稿</button></div>
     <div class="bar"><div class="row"><span class="small" id="msg" role="status"></span><button class="primary" id="send">存起來</button></div></div>
   </section>
 
-  <!-- 老師：會議前 -->
+  <!-- 會議當天投影：只有名字，沒有進度 -->
   <section class="stack" id="staff" hidden>
-    <p style="margin:0">這一頁有全班的名字，「會前看」還會打開學生的草稿和只給老師看的想法。<b class="hl">先在自己的螢幕按好「開始呈現」，再接上投影。</b></p>
-    <div class="row"><button type="button" id="reload">重新整理</button><a class="btn" href="igp.html?s" target="_blank" rel="noopener">學生填寫的樣子</a><span class="small muted" id="stamp" role="status"></span></div>
-    <div class="card" id="list"></div>
+    <p style="margin:0;font-size:1.2rem">這學期過得怎麼樣、下學期想怎麼走，請同學自己說給大家聽。</p>
+    <div class="names" id="names"></div>
+    <p class="small err" id="nMsg" role="status" style="margin:0"></p>
+    <div class="row" style="margin-top:30px"><button type="button" class="small" id="prepBtn">會前準備</button><span class="small muted" id="stamp" role="status"></span></div>
+    <!-- 老師自己看：進度、草稿、只給老師看的想法 -->
+    <div class="stack" id="prep" hidden>
+      <p class="small" style="margin:0"><b class="hl">這一區請在自己的螢幕看，不要投影。</b>裡面有學生的進度、草稿，和只給老師看的想法。</p>
+      <div class="row"><button type="button" id="reload">重新整理</button><a class="btn" href="igp.html?s" target="_blank" rel="noopener">打開學生填寫頁</a></div>
+      <div class="card" id="list"></div>
+    </div>
   </section>
 </div>
 
@@ -124,40 +142,51 @@
 
   /* ---------- 會議畫面（學生預覽、老師呈現共用） ----------
    * 四題都列。只有選「顯示文字」而且有寫的才放內容；其他（自由發揮、還沒選）只放題目。 */
+  function name(q, f) { return q.names && q.names[f] || f; }
   var closeMeet = null;
   function words(q, text) {
     var p = el('p', 'say' + (text.length > 150 ? ' long' : ''));
     if (!q.fields) { p.textContent = text; return p; }
     var o = split(q, text);
-    q.fields.forEach(function (f) { if ((o[f] || '').trim()) { p.appendChild(el('b', null, f)); p.appendChild(document.createTextNode(o[f].trim())); } });
+    q.fields.forEach(function (f) { if ((o[f] || '').trim()) { p.appendChild(el('b', null, name(q, f))); p.appendChild(document.createTextNode(o[f].trim())); } });
     return p;
   }
-  function meet(name, qs, body, endText, onEnd) {
-    var at = -1;
-    $('mName').textContent = name; $('mEnd').textContent = endText; $('mEnd').hidden = false;
+  /* cover：會議畫面有封面和最後的總覽；看草稿時沒有 */
+  function meet(who, qs, body, endText, cover, onEnd) {
+    var first = cover ? -1 : 0, last = cover ? qs.length : qs.length - 1, at = first;
+    function wall(full) {
+      var w = el('div', 'wallp');
+      qs.forEach(function (q, i) {
+        var c = btn('', function () { go(i); }, 'paper k' + i % 4); c.style.setProperty('--r', [-1.4, 1, -0.8, 1.6][i % 4] + 'deg');
+        c.appendChild(el('span', 'h', q.title)); var b = full && body(q); if (b && b.className !== 'mine') c.appendChild(b);
+        w.appendChild(c);
+      });
+      return w;
+    }
+    $('mName').textContent = who; $('mEnd').textContent = endText; $('mEnd').hidden = false;
     $('page').hidden = true; $('meet').hidden = false;
     closeMeet = function () { closeMeet = null; if (onEnd) onEnd(); else { $('meet').hidden = true; $('page').hidden = false; } };
     $('mEnd').onclick = function () { if (closeMeet) closeMeet(); };
     function go(i) { at = i; draw(); }
     function draw() {
       var box = $('mIn'), nav = $('mNav'); box.textContent = ''; nav.textContent = '';
-      if (at < 0) {
-        box.appendChild(el('h2', null, name));
-        var l = el('div', 'list'); qs.forEach(function (q, i) { l.appendChild(btn(q.title, function () { go(i); })); }); box.appendChild(l);
-      } else { box.appendChild(el('h2', null, qs[at].title)); box.appendChild(body(qs[at])); }
-      if (at >= 0) nav.appendChild(btn('← ' + (at ? '上一題' : '回開頭'), function () { go(at - 1); })); else nav.appendChild(el('span'));
-      if (at < qs.length - 1) nav.appendChild(btn(at < 0 ? '開始 →' : '下一題 →', function () { go(at + 1); }, 'primary'));
+      if (at < 0 || at === qs.length) {
+        var h = el('div'); h.appendChild(el('h2', null, at < 0 ? who : '謝謝大家聽我說'));
+        h.appendChild(el('p', 'sub', at < 0 ? '這學期的我，和下學期想做的事' : '想聽聽大家的想法')); box.appendChild(h); box.appendChild(wall(at > 0));
+      } else { var one = el('div', 'paper one k' + at % 4); one.appendChild(el('h2', null, qs[at].title)); one.appendChild(body(qs[at])); box.appendChild(one); }
+      nav.appendChild(at > first ? btn('← 上一頁', function () { go(at - 1); }) : el('span'));
+      if (at < last) nav.appendChild(btn(at < 0 ? '開始 →' : '下一頁 →', function () { go(at + 1); }, 'primary'));
       $('mIn').parentNode.scrollTop = 0;
     }
     draw();
     document.onkeydown = function (e) {
       if ($('meet').hidden || !closeMeet) return;
-      if (e.key === 'ArrowRight' && at < qs.length - 1) go(at + 1);
-      if (e.key === 'ArrowLeft' && at >= 0) go(at - 1);
+      if (e.key === 'ArrowRight' && at < last) go(at + 1);
+      if (e.key === 'ArrowLeft' && at > first) go(at - 1);
       if (e.key === 'Escape') closeMeet();
     };
   }
-  function screenOf(ans) { return function (q) { var a = ans[q.id]; return a && a.choice === SHOW && (a.text || '').trim() ? words(q, a.text.trim()) : el('p', 'mine', '聽我說。'); }; }
+  function screenOf(ans) { return function (q) { var a = ans[q.id]; return a && a.choice === SHOW && (a.text || '').trim() ? words(q, a.text.trim()) : el('p', 'mine', '我來說給大家聽。'); }; }
 
   /* ---------- 登入 ---------- */
   $('gBtn').onclick = function () {
@@ -209,7 +238,7 @@
       write.style.gap = '8px'; write.appendChild(el('p', null, q.prompt)); write.appendChild(el('p', 'hint', q.hint));
       (q.fields || ['']).forEach(function (f) {
         var t = el('textarea'); t.maxLength = 1200; t.oninput = changed; tas.push(t);
-        if (f) { var l = el('label', 'fld', f); l.appendChild(t); write.appendChild(l); } else { t.setAttribute('aria-label', q.title); write.appendChild(t); }
+        if (f) { var l = el('label', 'fld', name(q, f)); l.appendChild(t); write.appendChild(l); } else { t.setAttribute('aria-label', q.title); write.appendChild(t); }
       });
       c.appendChild(write); $('qs').appendChild(c);
       function paint() {
@@ -235,7 +264,7 @@
       say(Object.keys(d).length ? '改了還沒存' : '');
     }
     $('prev').onclick = function () {
-      meet(ME.name, MQ, screenOf(all()), '關閉預覽');
+      meet(ME.name, MQ, screenOf(all()), '關閉預覽', true);
     };
     $('cue').onclick = function () {
       var a = all(), qs = MQ.filter(function (q) { return a[q.id].choice === TALK; });
@@ -283,9 +312,10 @@
   }
   $('reload').onclick = load;
   function drawList(l) {
-    var box = $('list'); box.textContent = '';
+    var box = $('list'), nb = $('names'); box.textContent = nb.textContent = ''; $('nMsg').textContent = '';
     if (!l.length) { box.appendChild(el('p', 'muted', '還沒有七年級學生登入過。')); return; }
-    l.forEach(function (s) {
+    l.forEach(function (s, i) {
+      var c = btn(s.name, function () { present(s.key, this, $('nMsg')); }, 'paper k' + i % 4); c.style.setProperty('--r', [-1.4, 1, -0.8, 1.6][i % 4] + 'deg'); nb.appendChild(c);
       var n = MQ.filter(function (q) { var a = s.ans[q.id]; return a && (a.choice === TALK || (a.choice === SHOW && a.text)); }).length;
       var d = el('div', 'stu'), t = el('div', 'top'), L = el('div'), R = el('div', 'row'), pre = el('div', 'pre'); pre.hidden = true;
       L.appendChild(el('span', 'nm', s.name)); L.appendChild(el('span', 'small muted', '　' + s.cls + '・' + s.seat + ' 號　' + (n ? '填了 ' + n + '／' + MQ.length + ' 題' : '還沒填') + (s.ans.free && s.ans.free.text ? '　有寫其他想法' : '')));
@@ -297,7 +327,6 @@
           if (a && a.text) x.appendChild(el('p', null, a.text)); pre.appendChild(x);
         });
       }
-      var err = el('span', 'small err'); R.appendChild(btn('開始呈現', function () { present(s.key, this, err); }, 'primary')); R.appendChild(err);
       t.appendChild(L); t.appendChild(R); d.appendChild(t); d.appendChild(pre); box.appendChild(d);
     });
   }
@@ -307,15 +336,17 @@
     fetchAll().then(function (l) {
       var s = l.filter(function (x) { return x.key === key; })[0];
       if (!s) { err.textContent = '找不到這位學生，請重新整理。'; return; }
-      meet(s.name, MQ, screenOf(s.ans), '結束', curtain);
+      meet(s.name, MQ, screenOf(s.ans), '結束', true, curtain);
     }).catch(function (e) { err.textContent = '讀不到最新的選擇，再按一次：' + e.message; }).then(function () { b.disabled = false; });
   }
-  /* 結束後先停在空白畫面，不會直接跳回全班名單 */
+  /* 結束後先停在這裡，按了才回到選同學 */
   function curtain() {
     $('mName').textContent = ''; $('mEnd').hidden = true; $('mNav').textContent = '';
-    var box = $('mIn'); box.textContent = ''; box.appendChild(el('h2', null, 'IGP 會議'));
-    $('mNav').appendChild(el('span')); $('mNav').appendChild(btn('回學生名單（老師用）', function () { $('meet').hidden = true; $('page').hidden = false; load(); }));
+    var box = $('mIn'); box.textContent = ''; box.appendChild(el('h2', null, '謝謝你的分享')); box.firstChild.style.textAlign = 'center';
+    $('mNav').appendChild(el('span')); $('mNav').appendChild(btn('下一位同學 →', function () { $('meet').hidden = true; $('page').hidden = false; prep(false); load(); }));
   }
+  function prep(on) { $('prep').hidden = !on; $('prepBtn').textContent = on ? '收起會前準備' : '會前準備'; }
+  $('prepBtn').onclick = function () { prep($('prep').hidden); };
 
   if (API.demo) signedIn(null);
   else API.restore().then(function (a) { if (a && (a.via === 'google' || !STUDENT)) signedIn(a); else $('signin').hidden = false; }).catch(function () { $('signin').hidden = false; });
